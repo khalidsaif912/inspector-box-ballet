@@ -82,7 +82,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
   });
 
   it("applies IATA, food and live-animal separation", () => {
-    expect(u.clash({ imp: "RFL", div: "3" }, { imp: "RCM", div: "8" })).toBe("iata");
+    expect(u.clash({ imp: "RFL", div: "3" }, { imp: "ROX", div: "5.1" })).toBe("iata");
     expect(u.clash({ imp: "RGX", div: "1.3G" }, { imp: "RFG", div: "2.1" })).toBe("iata");
     expect(u.clash({ imp: "EAT", div: "" }, { imp: "RPB", div: "6.1" })).toBe("toxic");
     expect(u.clash({ imp: "AVI", div: "" }, { imp: "ICE", div: "9" })).toBe("ice");
@@ -104,13 +104,15 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(c("AVI", "AVI", "cat", "dog")).toBe("avi-pets");
     expect(c("AVI", "AVI", "lab", "fish")).toBe("avi-lab");
     expect(c("AVI", "AVI", "bird", "fish")).toBe("");
-    // البيض المخصب: بعيداً عن السموم والمشع والثلج الجاف والسوائل المبرّدة
-    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RPB", div: "6.1" })).toBe("toxic");
-    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RCL", div: "2.2" })).toBe("rcl");
+    // جدول الطيران العُماني: البيض المخصب X مع الثلج الجاف و4 مع المشع، ولا شيء مع السموم أو RCL
     expect(u.clash({ imp: "HEG", div: "" }, { imp: "ICE", div: "9" })).toBe("ice");
-    // الأفلام غير المحمضة والأعضاء البشرية بعيداً عن المشع
+    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
+    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RPB", div: "6.1" })).toBe("");
+    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RCL", div: "2.2" })).toBe("");
+    expect(u.clash({ imp: "AVI", div: "", sp: "dog" }, { imp: "RCL", div: "2.2" })).toBe("rcl");
+    // الأفلام غير المحمضة بعيداً عن المشع (ملاحظة 3)، والأعضاء LHO خارج الجدول
     expect(u.clash({ imp: "FIL", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
-    expect(u.clash({ imp: "LHO", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
+    expect(u.clash({ imp: "LHO", div: "" }, { imp: "RRY", div: "7" })).toBe("");
     // البضائع الخاصة غير الخطرة لا تتعارض مع المتفجرات، أما السوائل المبرّدة 2.2 فتتعارض
     expect(c("VAL", "RGX")).toBe("");
     expect(u.clash({ imp: "RCL", div: "2.2" }, { imp: "RGX", div: "1.3G" })).toBe("iata");
@@ -177,7 +179,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
   it("reports adjacent forbidden pairs", () => {
     const pieces: Piece[] = [
       { id: "A", imp: "RFL", div: "3", kind: "dg", cao: false },
-      { id: "B", imp: "RCM", div: "8", kind: "dg", cao: false },
+      { id: "B", imp: "ROX", div: "5.1", kind: "dg", cao: false },
     ];
     const side = u.check(pieces, ["A", "B", null, null, null, null, null, null, null], []);
     expect(side.pairs).toEqual([{ a: 0, b: 1, why: "iata" }]);

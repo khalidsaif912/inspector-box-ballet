@@ -4,20 +4,12 @@
   const isLithium = (item) => item.imp === "RLI";
 
   // مصدر واحد: صفوف لوحة الرسم تُشتق من conflict نفسها فلا تختلف عنها أبداً.
-  // X pairs حسب جدول الفرز التعليمي المبني على IATA DGR Table 9.3.A / 9.3.2.
-  const segregationPairs = new Set([
-    "2.1+9",
-    "3+5.1",
-    "3+8",
-    "3+9",
-    "4.1+5.1",
-    "4.1+9",
-    "4.2+5.1",
-    "4.3+8",
-    "5.1+8",
-    "5.1+9",
-    "5.2+9",
-  ]);
+  // مطابق لجدول الفرز المعلّق في مستودع الطيران العُماني ساتس للشحن (Segregation Chart, Including DGR 9.3.A):
+  //   • X بين: 3+5.1 · 4.2+5.1 · 4.3+8، والفئة 1 (عدا 1.4S) مع 2.x و3 و4.x و5.x و8.
+  //   • ملاحظة 1: بطاريات الليثيوم UN3480/UN3090 (Section IA/IB) بعيداً عن 1 (عدا 1.4S) و2.1 و3 و4.1 و5.1.
+  //   • 1.4S خارج الجدول: لا تحتاج فصلاً عن أي شيء.
+  const segregationPairs = new Set(["3+5.1", "4.2+5.1", "4.3+8"]);
+  const lithiumSegregatesFrom = new Set(["2.1", "3", "4.1", "5.1"]);
   const classOneSegregatesFrom = new Set([
     "2.1",
     "2.2",
@@ -164,21 +156,17 @@
       const da = a && a.div,
         db = b && b.div;
       if (!da || !db || da === db) return false;
-      if (is1_4S(da) || is1_4S(db)) {
-        const other = is1_4S(da) ? db : da;
-        return isExplosive(other);
-      }
+      if (is1_4S(da) || is1_4S(db)) return false;
       if (isExplosive(da) || isExplosive(db)) {
         const other = isExplosive(da) ? db : da;
         if (isExplosive(other)) return true;
         if (other === "9") return isLithium(isExplosive(da) ? b : a);
         return classOneSegregatesFrom.has(other);
       }
+      if (isLithium(a) && db !== "9") return lithiumSegregatesFrom.has(db);
+      if (isLithium(b) && da !== "9") return lithiumSegregatesFrom.has(da);
       const key = da < db ? da + "+" + db : db + "+" + da;
-      if (!segregationPairs.has(key)) return false;
-      if (da === "9" && !isLithium(a)) return false;
-      if (db === "9" && !isLithium(b)) return false;
-      return true;
+      return segregationPairs.has(key);
     },
   };
   const emergency = {
@@ -422,7 +410,7 @@
   ];
   const segregation = {
     edition: "IATA DGR 67th Edition — 2026",
-    table: "Table 9.3.A · 9.3.2",
+    table: "Table 9.3.A · Oman Air SATS",
     codes: hazardCodes,
     rows: hazardCodes.map((c) => ({
       imp: c.imp,
@@ -471,13 +459,14 @@
     // كل زوج هنا يجب ألا يتجاور على المنصة (أي علامة في الجدول: ● مسافة 1 م، ✖ ULD مختلف، ✖✖ عنبر مختلف).
     const FOOD = new Set(["EAT", "PEM", "PEP", "PES"]);
     const group = (imp) => (FOOD.has(imp) ? "EAT" : imp);
+    // جدول الطيران العُماني ساتس للشحن (الأعمدة FIL · HUM · EAT · HEG · AVI) + DGR 9.3.11 للسموم والمعدية:
     const SEP = {
-      RPB: ["EAT", "AVI", "HEG"], // 6.1 سامّة — DGR 9.3.11 و 9.3.12
-      RIS: ["EAT", "AVI", "HEG"], // 6.2 معدية
-      RRY: ["AVI", "HEG", "FIL", "LHO"], // 7 مشعّة (الفئة الصفراء)
-      ICE: ["AVI", "HEG"], // ثلج جاف — DGR 9.3.10
-      RCL: ["AVI", "HEG"], // سوائل مبرّدة
-      HUM: ["EAT", "AVI"], // رفات بشري
+      RPB: ["EAT", "AVI"], // 6.1 سامّة: لا مع الأغذية ولا الحيوانات (DGR 9.3.11)
+      RIS: ["EAT", "AVI"], // 6.2 معدية
+      RRY: ["AVI", "HEG", "FIL"], // 7 مشعّة: ملاحظة 3 مع الأفلام، و4 مع الحيوانات والبيض
+      ICE: ["AVI", "HEG"], // ثلج جاف: X
+      RCL: ["AVI"], // سوائل مبرّدة: X
+      HUM: ["EAT", "AVI"], // ملاحظة 5
     };
     const sepReason = { RPB: "toxic", RIS: "toxic", RRY: "rry", ICE: "ice", RCL: "rcl", HUM: "hum" };
     const neighbors = (i) => {

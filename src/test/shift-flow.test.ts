@@ -152,7 +152,7 @@ describe("A full shift, driven only by the shared rules", () => {
 
   it("punishes an IATA conflict and resets the streak", () => {
     const hz = zone("hz1", true);
-    hz.items.push({ data: { isHz: true, imp: "RXS", div: "1.4S" } });
+    hz.items.push({ data: { isHz: true, imp: "RFL", div: "3" } });
     shift.score = 100;
     shift.streak = 5;
     shift.combo = 2;

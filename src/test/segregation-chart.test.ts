@@ -68,10 +68,10 @@ describe("DGR segregation chart", () => {
     expect(general && general.x).toEqual([]);
   });
 
-  it("keeps 1.4S segregated only from other explosives", () => {
+  it("keeps 1.4S out of the chart: it needs no segregation", () => {
     const row = table.rows.find((r) => r.imp === "RXS");
     expect(row).toBeTruthy();
-    (row as Row).x.forEach((code) => expect(byImp.get(code)!.startsWith("1.")).toBe(true));
+    expect((row as Row).x).toEqual([]);
   });
 
   it("covers all nine classes exactly once as a class number", () => {

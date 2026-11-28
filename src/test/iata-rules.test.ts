@@ -13,16 +13,24 @@ const rules = context["WarehouseRules"] as Rules;
 
 const dg = (div: string, imp = "") => ({ div, imp });
 
-describe("IATA segregation (Table 9.3.A)", () => {
+// مطابق لجدول الفرز في مستودع الطيران العُماني ساتس للشحن (Including DGR 9.3.A)
+describe("IATA segregation (Table 9.3.A, Oman Air SATS chart)", () => {
   it("segregates the pairs marked X in the table", () => {
     expect(rules.conflict(dg("3"), dg("5.1"))).toBe(true);
-    expect(rules.conflict(dg("3"), dg("8"))).toBe(true);
-    expect(rules.conflict(dg("4.1"), dg("5.1"))).toBe(true);
     expect(rules.conflict(dg("4.2"), dg("5.1"))).toBe(true);
     expect(rules.conflict(dg("4.3"), dg("8"))).toBe(true);
-    expect(rules.conflict(dg("5.1"), dg("8"))).toBe(true);
-    expect(rules.conflict(dg("2.1"), dg("9", "RLI"))).toBe(true);
-    expect(rules.conflict(dg("5.2"), dg("9", "RLI"))).toBe(true);
+    // ملاحظة 1: الليثيوم مع 2.1 و3 و4.1 و5.1
+    for (const d of ["2.1", "3", "4.1", "5.1"])
+      expect(rules.conflict(dg(d), dg("9", "RLI"))).toBe(true);
+  });
+
+  it("leaves the pairs that the chart leaves blank", () => {
+    expect(rules.conflict(dg("3"), dg("8"))).toBe(false);
+    expect(rules.conflict(dg("4.1"), dg("5.1"))).toBe(false);
+    expect(rules.conflict(dg("5.1"), dg("8"))).toBe(false);
+    expect(rules.conflict(dg("5.2"), dg("9", "RLI"))).toBe(false);
+    expect(rules.conflict(dg("2.2"), dg("9", "RLI"))).toBe(false);
+    expect(rules.conflict(dg("8"), dg("9", "RLI"))).toBe(false);
   });
 
   it("does not invent pairs that are blank in the table", () => {
@@ -34,7 +42,8 @@ describe("IATA segregation (Table 9.3.A)", () => {
 
   it("treats 1.4S as excluded from the class 1 row", () => {
     expect(rules.conflict(dg("1.4S"), dg("3"))).toBe(false);
-    expect(rules.conflict(dg("1.4S"), dg("1.3G"))).toBe(true);
+    expect(rules.conflict(dg("1.4S"), dg("1.3G"))).toBe(false);
+    expect(rules.conflict(dg("1.4S"), dg("9", "RLI"))).toBe(false);
     expect(rules.conflict(dg("1.3G"), dg("2.2"))).toBe(true);
     expect(rules.conflict(dg("1.3G"), dg("6.1"))).toBe(false);
   });

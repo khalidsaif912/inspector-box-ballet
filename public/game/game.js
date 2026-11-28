@@ -719,7 +719,7 @@ g.fillText(I18N.t('جدول فرز المواد الخطرة', 'DANGEROUS GOODS 
 g.direction = 'ltr'; g.fillStyle = '#eaffef'; g.font = '900 27px ' + MONO;
 g.fillText('DANGEROUS GOODS SEGREGATION CHART', w / 2, 105);
 g.fillStyle = '#8ff0b8'; g.font = '900 23px ' + MONO;
-g.fillText('IATA DGR 67th Edition — 2026  ·  Table 9.3.A  ·  Section 9.3.2', w / 2, 143);
+g.fillText('IATA DGR 9.3.A  ·  Oman Air SATS Segregation Chart', w / 2, 143);
 /* ===== رؤوس الأعمدة ===== */
 const CH = 34, hTop = 18 + HEAD, top = hTop + CH;
 g.fillStyle = '#0f3f2a'; g.fillRect(18, hTop, w - 36, CH);
@@ -2934,10 +2934,10 @@ function uldText(){
   $('uld-title').textContent = I18N.T('تحميل ULD — ' + f.id + ' ' + f.from + '→' + f.to + ' (ركاب)', 'ULD load — ' + f.id + ' ' + f.from + '→' + f.to + ' (pax)');
   $('uld-sub').textContent = I18N.T(U.seconds + ' ث · +' + U.reward + ' · فشل −' + U.failPenalty + ' · ترك −' + U.quitPenalty, U.seconds + 's · +' + U.reward + ' · fail −' + U.failPenalty + ' · quit −' + U.quitPenalty);
   $('uld-rules').innerHTML = [
-    I18N.T('لا تجاور متعارضين (IATA 9.3.A والشحنات الخاصة) — القطري مسموح', 'No incompatible neighbours (IATA 9.3.A + special cargo) — diagonal OK'),
-    I18N.T('6.1 و6.2 بعيداً عن الأغذية والحيوانات والبيض HEG', '6.1/6.2 away from food, animals & HEG'),
+    I18N.T('لا تجاور متعارضين (جدول الطيران العُماني ساتس + DGR 9.3.A) — القطري مسموح', 'No incompatible neighbours (Oman Air SATS chart + DGR 9.3.A) — diagonal OK'),
+    I18N.T('6.1 و6.2 بعيداً عن الأغذية والحيوانات', '6.1/6.2 away from food & animals'),
     I18N.T('HUM بعيداً عن الأغذية والحيوانات · الحيوانات بعيداً عن الأغذية', 'HUM away from food & animals · animals away from food'),
-    I18N.T('ICE وRCL بعيداً عن الحيوانات والبيض · القطط ≠ الكلاب · المختبر وحده', 'ICE & RCL away from animals & eggs · cats ≠ dogs · lab animals alone'),
+    I18N.T('ICE بعيداً عن الحيوانات والبيض · RCL بعيداً عن الحيوانات · القطط ≠ الكلاب · المختبر وحده', 'ICE away from animals & eggs · RCL away from animals · cats ≠ dogs · lab animals alone'),
     I18N.T('رحلة ركاب: نزّل كل CAO', 'Pax flight: off-load all CAO')
   ].map(t => '<li>' + t + '</li>').join('');
   $('uld-deck-cap').textContent = I18N.T('منصة PMC', 'PMC pallet');
@@ -3159,15 +3159,15 @@ function uldSubmit(){
 if(uldEl.ok) uldEl.ok.addEventListener('click', uldSubmit);
 /* --- تلميحات (3 × −50) وزر الحل (−100). الخصم كامل حتى لو صار الرصيد سالباً --- */
 const ULD_WHY = {
-  toxic: ['السموم 6.1 والمعدية 6.2 لا تجاور الأغذية ولا الحيوانات ولا البيض المخصب', 'Toxic 6.1 / infectious 6.2 never next to food, animals or hatching eggs'],
-  hum: ['الرفات البشري HUM لا يجاور الأغذية ولا الحيوانات الحية', 'Human remains (HUM) never next to food or live animals'],
-  'avi-food': ['الحيوانات الحية تبعد متراً على الأقل عن الأغذية', 'Live animals stay at least 1 m from food'],
-  'avi-lab': ['حيوانات المختبر تُفصل عن باقي الحيوانات', 'Laboratory animals are kept apart from other animals'],
-  'avi-pets': ['القطط والكلاب لا يرى بعضها بعضاً', 'Cats and dogs must be out of sight of each other'],
-  ice: ['الثلج الجاف ICE يطرد CO₂: بعيداً عن الحيوانات والبيض المخصب', 'Dry ice (ICE) gives off CO₂: keep it from animals and hatching eggs'],
-  rcl: ['السوائل المبرّدة RCL بعيداً عن الحيوانات والبيض المخصب', 'Cryogenic liquid (RCL) away from animals and hatching eggs'],
-  rry: ['المواد المشعة بعيداً عن الحيوانات والبيض والأفلام والأعضاء', 'Radioactive material away from animals, eggs, film and organs'],
-  iata: ['فئتان متعارضتان في جدول IATA 9.3.A', 'Incompatible classes in IATA Table 9.3.A']
+  toxic: ['السموم 6.1 والمعدية 6.2 لا تجاور الأغذية ولا الحيوانات (DGR 9.3.11)', 'Toxic 6.1 / infectious 6.2 never next to food or animals (DGR 9.3.11)'],
+  hum: ['الرفات البشري HUM لا يجاور الأغذية ولا الحيوانات الحية (ملاحظة 5)', 'Human remains (HUM) never next to food or live animals (note 5)'],
+  'avi-food': ['الحيوانات الحية لا تُحمَّل قرب الأغذية غير المحكمة الإغلاق (ملاحظة 5)', 'Live animals not close to food unless hermetically sealed (note 5)'],
+  'avi-lab': ['حيوانات المختبر تُفصل عن باقي الحيوانات (ملاحظة 6)', 'Laboratory animals are kept apart from other animals (note 6)'],
+  'avi-pets': ['الحيوانات المتعادية طبيعياً تُفصل: القطط والكلاب (ملاحظة 6)', 'Natural enemies are segregated: cats and dogs (note 6)'],
+  ice: ['الثلج الجاف ICE يطلق CO₂: لا يجاور الحيوانات ولا البيض المخصب (60 سم على الأقل)', 'Dry ice (ICE) gives off CO₂: not next to animals or hatching eggs (60 cm minimum)'],
+  rcl: ['السوائل المبرّدة RCL لا تجاور الحيوانات الحية (60 سم على الأقل)', 'Cryogenic liquid (RCL) not next to live animals (60 cm minimum)'],
+  rry: ['المواد المشعة بعيداً عن الحيوانات والبيض المخصب (ملاحظة 4) والأفلام (ملاحظة 3)', 'Radioactive material away from animals and hatching eggs (note 4) and film (note 3)'],
+  iata: ['فئتان متعارضتان في جدول DGR 9.3.A (60 سم على الأقل)', 'Incompatible classes in DGR Table 9.3.A (60 cm minimum)']
 };
 function uldCharge(cost, tag){
   score -= cost; snd('error'); penaltyFx(cost, false);

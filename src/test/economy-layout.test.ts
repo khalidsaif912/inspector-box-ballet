@@ -118,8 +118,14 @@ describe("Placement decisions", () => {
     expect(verdict).toMatchObject({ ok: false, conflict: true, reason: "hazardous-only" });
   });
 
-  it("refuses mixing a 1.3G explosive with a 1.4S explosive", () => {
-    const verdict = rules.placement.decide(hzZone, fireworks, [{ data: explosive }]);
+  it("lets 1.4S share a container with a 1.3G explosive (1.4S is outside the chart)", () => {
+    expect(rules.placement.decide(hzZone, fireworks, [{ data: explosive }]).ok).toBe(true);
+  });
+
+  it("refuses mixing a 1.3G explosive with a flammable liquid", () => {
+    const verdict = rules.placement.decide(hzZone, fireworks, [
+      { data: { isHz: true, t: "h3", imp: "RFL", div: "3" } },
+    ]);
     expect(verdict).toMatchObject({ ok: false, conflict: true, reason: "iata-conflict" });
   });
 
