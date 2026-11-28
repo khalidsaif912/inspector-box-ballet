@@ -1,0 +1,36 @@
+name: Firebase preview link
+
+# أي فرع غير main يُنشر على رابط معاينة مؤقت (7 أيام) لتجربة التعديل قبل وصوله للاعبين.
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare site
+        run: bash scripts/prepare-site.sh
+      - name: Deploy preview channel
+        id: deploy
+        if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: game1-21af4
+          channelId: ${{ github.ref_name }}
+          expires: 7d
+      - name: Preview link
+        if: env.HAS_KEY == 'true'
+        run: echo "### Preview — ${{ steps.deploy.outputs.details_url }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Firebase key missing
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set yet — no preview link."

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const workflow = readFileSync(".github/workflows/pages.yml", "utf8");
+// خطوة تجهيز النشر مشتركة بين GitHub Pages و Firebase Hosting
+const workflow = readFileSync("scripts/prepare-site.sh", "utf8");
 const PAGES = ["public/game.html", "public/index.html", "public/m1/pairs.html"];
 const TOKEN = "deadbeef";
 

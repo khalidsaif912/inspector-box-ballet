@@ -72,7 +72,8 @@ const Online = {
   /* يسجل نتيجة اللعبة ويرفع الرقم القياسي إن تجاوزه */
   async submit(score){
     const p = this.player();
-    if(!on() || !p || !(score >= 0)) return;
+    if(!on() || !p || typeof score !== 'number' || score !== score) return;
+    score = Math.max(0, Math.round(score));   // لغز ULD قد يُنزل النتيجة تحت الصفر، وقواعد Firestore لا تقبل السالب
     if(!p.guest && !(score > 0)) return;   // الضيف تُسجَّل نتيجته حتى لو صفراً ليظهر أنه لعب
     const now = new Date(), u = url('players/' + p.id); let cur = null;
     try { cur = dec(await send('GET', u)); } catch(e){}

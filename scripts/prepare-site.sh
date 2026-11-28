@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# يجهّز مجلد _site للنشر من public/: نفس الملفات تماماً لـ GitHub Pages و Firebase Hosting.
+# الاستخدام: bash scripts/prepare-site.sh [رقم النسخة]  (الافتراضي: أول 8 أحرف من GITHUB_SHA)
+set -euo pipefail
+rm -rf _site
+mkdir _site
+cp -R public/. _site/
+touch _site/.nojekyll
+# كل ملف JS/CSS محلي يجب أن يحمل نسخة، وإلا خدمه الـ service worker من الكاش
+# القديم بجانب bundles جديدة (game.js جديد مع game-rules.js قديم).
+V="${1:-${GITHUB_SHA:-local0000}}"; V="${V::8}"
+for f in _site/game.html _site/index.html _site/m1/pairs.html; do
+  sed -i "s|game/game.css|game/game.css?v=$V|g; s|game/touch-ui.js|game/touch-ui.js?v=$V|g; s|game/game.js|game/game.js?v=$V|g; s|game/crew-rig.js|game/crew-rig.js?v=$V|g; s|game/character-rig.js|game/character-rig.js?v=$V|g; s|game/mixamo-rig.js|game/mixamo-rig.js?v=$V|g; s|game/inspector-rig.js|game/inspector-rig.js?v=$V|g; s|game/game-rules.js|game/game-rules.js?v=$V|g; s|game/progress-rules.js|game/progress-rules.js?v=$V|g; s|game/quiz-rules.js|game/quiz-rules.js?v=$V|g; s|game/progress-game.js|game/progress-game.js?v=$V|g; s|game/shift-report.js|game/shift-report.js?v=$V|g; s|game/music.js|game/music.js?v=$V|g; s|game/game-hub.js|game/game-hub.js?v=$V|g; s|game/online.js|game/online.js?v=$V|g; s|game/i18n.js|game/i18n.js?v=$V|g; s|vendor/three.min.js|vendor/three.min.js?v=$V|g; s|vendor/GLTFLoader.js|vendor/GLTFLoader.js?v=$V|g; s|vendor/DRACOLoader.js|vendor/DRACOLoader.js?v=$V|g; s|vendor/gltf-draco.js|vendor/gltf-draco.js?v=$V|g; s|game/ui.css|game/ui.css?v=$V|g; s|theme.js|theme.js?v=$V|g; s|sw.js|sw.js?v=$V|g" "$f"
+done
+# غيّر اسم الكاش كي يمسح activate الكاش القديم بدل أن يتراكم بلا حد.
+sed -i -E "s|const VERSION = \"([^\"]+)\"|const VERSION = \"\1-$V\"|" _site/sw.js
+# حارس: أي مرجع محلي بلا ?v= يعني نشراً غير آمن.
+for f in _site/game.html _site/index.html _site/m1/pairs.html; do
+  left=$(grep -Eo '(src|href)="[^":]*\.(js|css)"' "$f" || true)
+  if [ -n "$left" ]; then
+    echo "unversioned asset reference in $f:" >&2
+    echo "$left" >&2
+    exit 1
+  fi
+done
+test -f _site/index.html
+test -f _site/m1/pairs.html
+grep -o 'game/game\.\(css\|js\)?v=[a-f0-9]*' _site/game.html
+grep -o 'game/game-rules\.js?v=[a-f0-9]*' _site/game.html
+grep -o 'const VERSION = "[^"]*"' _site/sw.js
