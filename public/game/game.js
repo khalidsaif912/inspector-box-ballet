@@ -3113,7 +3113,7 @@ document.addEventListener('keydown', e => {
 if(uldEl.undo) uldEl.undo.addEventListener('click', uldUndo);
 if(uldEl.reset) uldEl.reset.addEventListener('click', uldClear);
 function uldOpen(){
-  if(uldP.active) return;
+  if(uldP.active || gameRules.uld.locked) return;
   const U = gameRules.uld, b = U.build(Math.random);
   uldP.active = true; uldP.closing = 0; uldP.t = U.seconds; uldP.sel = null; uldP.tries = 0;
   uldP.pieces = b.pieces; uldP.loc = {}; uldP.flight = uldFlight(); uldP.hints = 0; uldP.hintId = null;
@@ -3270,13 +3270,14 @@ if(uldEl.root) uldEl.root.addEventListener('pointerdown', e => e.stopPropagation
 const ULD_ST = { x: -29.0, z: 2.7, reach: 3.0, near: false, g: null, scr: null, sign: null, t: 0 };
 function uldScreenPaint(){
   const s = ULD_ST.scr; if(!s) return;
-  const g = s.g, ok = uldP.done;
-  g.fillStyle = ok ? '#0d3b22' : '#0b1d2b'; g.fillRect(0, 0, 256, 160);
-  g.strokeStyle = ok ? '#2fe06d' : '#38c6ff'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 150);
+  const g = s.g, ok = uldP.done, lock = gameRules.uld.locked;
+  g.fillStyle = lock ? '#3b0d0d' : ok ? '#0d3b22' : '#0b1d2b'; g.fillRect(0, 0, 256, 160);
+  g.strokeStyle = lock ? '#ff5c4a' : ok ? '#2fe06d' : '#38c6ff'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 150);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = ok ? '#7dffae' : '#9fe6ff'; g.font = '900 34px ui-monospace,monospace'; g.fillText('ULD PLAN', 128, 44);
+  g.fillStyle = lock ? '#ffb0a6' : ok ? '#7dffae' : '#9fe6ff'; g.font = '900 34px ui-monospace,monospace'; g.fillText('ULD PLAN', 128, 44);
   g.fillStyle = '#fff'; g.font = '900 40px system-ui,sans-serif';
-  g.fillText(ok ? '✓ OK' : '✋ +' + gameRules.uld.reward, 128, 104);
+  g.font = lock ? '900 34px system-ui,sans-serif' : g.font;
+  g.fillText(lock ? '🔒 CLOSED' : ok ? '✓ OK' : '✋ +' + gameRules.uld.reward, 128, 104);
   s.tex.needsUpdate = true;
 }
 function uldStationBuild(){
@@ -3334,6 +3335,7 @@ function uldCanOpen(){
   return run && !uldP.active && !fire.active && !caoQ.active && !cardP.active && !frzP.active && !STUDY.on && !FD.on && !introHold && !liftAnim.active && !demo.insp && !(window.Prog && Prog.busy());
 }
 function uldStationUse(){
+  if(gameRules.uld.locked){ snd('error'); toast(I18N.T('🔒 محطة خطة تحميل ULD مغلقة مؤقتاً — قيد المراجعة', '🔒 The ULD load-plan station is closed for now — under review'), '#ff8a5c', 2000); return; }
   if(uldP.done){ toast(I18N.T('✅ خطة تحميل هذه الوردية معتمدة مسبقاً', '✅ This shift’s load plan is already approved'), '#69f0ae', 1800); return; }
   if(!uldCanOpen()){ snd('error'); toast(I18N.T('⏳ ليس الآن — أنهِ ما بين يديك أولاً', '⏳ Not now — finish what you’re doing first'), '#ffd54a', 1600); return; }
   uldOpen();
@@ -3344,7 +3346,8 @@ function uldStationTick(dt){
   if(ULD_ST.sign) ULD_ST.sign.position.y = 3.1 + Math.sin(ULD_ST.t * 2.2) * .08;
   const nr = run && !FD.on && uldStationNear();
   if(nr && !ULD_ST.near && !uldP.active){
-    if(uldP.done) toast(I18N.T('✅ خطة ULD معتمدة لهذه الوردية', '✅ ULD plan approved for this shift'), '#69f0ae', 1400);
+    if(gameRules.uld.locked) toast(I18N.T('🔒 محطة خطة تحميل ULD مغلقة مؤقتاً — قيد المراجعة', '🔒 The ULD load-plan station is closed for now — under review'), '#ff8a5c', 2000);
+    else if(uldP.done) toast(I18N.T('✅ خطة ULD معتمدة لهذه الوردية', '✅ ULD plan approved for this shift'), '#69f0ae', 1400);
     else toast(I18N.T('📋 محطة خطة تحميل ULD — اضغط ✋ للبدء (+' + gameRules.uld.reward + ')', '📋 ULD load-plan station — press ✋ to start (+' + gameRules.uld.reward + ')'), '#ffd54a', 2400);
   }
   ULD_ST.near = nr;

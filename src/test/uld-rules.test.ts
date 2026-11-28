@@ -24,6 +24,7 @@ type Uld = {
   build(rng?: () => number): { pieces: Piece[]; solutions: number };
   pools(): { allowed: Piece[]; special: Piece[]; cao: Piece[] };
   check(pieces: Piece[], board: (string | null)[], offload: string[]): Check;
+  locked: boolean;
   hintCost: number;
   maxHints: number;
   solveCost: number;
@@ -239,5 +240,9 @@ describe("ULD load-plan puzzle (200 points)", () => {
     ];
     const h = u.hint(pieces, ["A", "B", null, null, null, null, null, null, null], []);
     expect(h).toMatchObject({ kind: "clash", id: "B", other: "A", why: "ice", to: "tray" });
+  });
+
+  it("stays locked until the Oman Air reference is confirmed", () => {
+    expect(u.locked).toBe(true);
   });
 });

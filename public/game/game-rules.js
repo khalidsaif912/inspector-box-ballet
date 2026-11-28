@@ -618,6 +618,8 @@
         all.forEach((p, i) => (p.id = "P" + i));
         return { pieces: all, solutions: best.solutions };
       },
+      // مقفل مؤقتاً: قواعد الفصل قيد المطابقة مع مرجع الطيران العُماني
+      locked: true,
       hintCost: 50,
       maxHints: 3,
       solveCost: 100,
