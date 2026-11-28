@@ -1,0 +1,66 @@
+name: Deploy game to Firebase (transom-cargo-game.web.app)
+
+# النسخة الرئيسية للعبة: كل دفع إلى main يُنشر مباشرة على https://transom-cargo-game.web.app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-live
+  cancel-in-progress: true
+
+jobs:
+  # نفس الملفات التي يجهّزها scripts/prepare-site.sh لنسخة GitHub Pages.
+  # لا تعمل إلا بعد إضافة السر FIREBASE_SERVICE_ACCOUNT في إعدادات المستودع؛ قبل ذلك تُتخطّى بلا خطأ.
+  firebase:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare site
+        run: bash scripts/prepare-site.sh
+      # الاسم الجميل: https://transom-cargo-game.web.app — يُنشأ مرة واحدة إن لم يكن موجوداً
+      - name: Ensure the transom-cargo-game site exists
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          if npx -y firebase-tools hosting:sites:get transom-cargo-game --project game1-21af4 >/dev/null 2>&1; then
+            echo "site transom-cargo-game already exists"
+          else
+            npx -y firebase-tools hosting:sites:create transom-cargo-game --project game1-21af4
+          fi
+          rm -f "$RUNNER_TEMP/sa.json"
+      - name: Deploy to Firebase Hosting (live)
+        if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: game1-21af4
+          channelId: live
+      # الموقع الافتراضي game1-21af4.web.app لا يُحذف في Firebase، فنعطّله مرة واحدة (يعرض Site Not Found).
+      # قاعدة البيانات وتسجيل الدخول لا يتأثران.
+      - name: Keep the default site game1-21af4.web.app disabled
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://game1-21af4.web.app/game.html || true)
+          echo "game1-21af4.web.app/game.html → HTTP $code"
+          if [ "$code" = "200" ]; then
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+            npx -y firebase-tools hosting:disable --site game1-21af4 --project game1-21af4 --force
+            rm -f "$RUNNER_TEMP/sa.json"
+          fi
+      - name: Firebase key missing
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set — skipped the Firebase deploy."

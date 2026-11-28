@@ -1,5 +1,7 @@
-name: Deploy game to GitHub Pages and Firebase
+name: Copy the game to GitHub Pages (on request)
 
+# النسخة الرئيسية على Firebase (firebase.yml). نسخة GitHub Pages تُحدَّث عند الطلب فقط:
+# إما بتشغيل هذا الـ workflow يدوياً، أو بدفع commit إلى main تحتوي رسالته على [pages].
 on:
   push:
     branches: [main]
@@ -18,6 +20,7 @@ jobs:
   # البناء والنشر في مهمتين منفصلتين: deploy-pages داخل نفس المهمة كان لا يجد
   # الـ artifact بعد رفعه مباشرة ("Found 0 artifact(s)").
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pages]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,40 +40,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-
-  # نسخة ثانية على Firebase Hosting (game1-21af4.web.app) من نفس الملفات تماماً.
-  # لا تعمل إلا بعد إضافة السر FIREBASE_SERVICE_ACCOUNT في إعدادات المستودع؛ قبل ذلك تُتخطّى بلا خطأ.
-  firebase:
-    runs-on: ubuntu-latest
-    env:
-      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Prepare site
-        run: bash scripts/prepare-site.sh
-      # الاسم الجميل: https://transom-cargo-game.web.app — يُنشأ مرة واحدة إن لم يكن موجوداً
-      - name: Ensure the transom-cargo-game site exists
-        if: env.HAS_KEY == 'true'
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          if npx -y firebase-tools hosting:sites:get transom-cargo-game --project game1-21af4 >/dev/null 2>&1; then
-            echo "site transom-cargo-game already exists"
-          else
-            npx -y firebase-tools hosting:sites:create transom-cargo-game --project game1-21af4
-          fi
-          rm -f "$RUNNER_TEMP/sa.json"
-      - name: Deploy to Firebase Hosting (live)
-        if: env.HAS_KEY == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: game1-21af4
-          channelId: live
-      - name: Firebase key missing
-        if: env.HAS_KEY != 'true'
-        run: echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set yet — skipped the Firebase deploy. GitHub Pages still deployed."
 
