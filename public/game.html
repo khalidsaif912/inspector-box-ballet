@@ -230,6 +230,9 @@
 <button class="setting-item" type="button" id="chars-room" title="غرفة الشخصيات" aria-label="غرفة الشخصيات">
 <span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>غرفة الشخصيات</span>
 </button>
+<button class="setting-item" type="button" id="share-game" title="مشاركة اللعبة" aria-label="مشاركة اللعبة" aria-haspopup="dialog" aria-controls="share-dlg">
+<span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة اللعبة</span>
+</button>
 </aside>
 <aside class="panel" id="p-guide" aria-labelledby="p-guide-t">
 <h2 class="panel-t" id="p-guide-t"><span aria-hidden="true">📖</span> الدليل</h2>
@@ -245,6 +248,17 @@
 </aside>
 </div>
 <div class="pager-dots" id="pager-dots" role="tablist" aria-label="النوافذ"><button type="button" class="pd on" data-i="0" aria-label="الدخول والشخصية"></button><button type="button" class="pd" data-i="1" aria-label="مهام اليوم"></button><button type="button" class="pd" data-i="2" aria-label="المتصدرون"></button><button type="button" class="pd" data-i="3" aria-label="الإعدادات"></button><button type="button" class="pd" data-i="4" aria-label="الدليل"></button></div>
+</div>
+<div id="share-dlg" class="share-dlg" role="dialog" aria-modal="true" aria-labelledby="share-t" hidden>
+<div class="share-card">
+<button type="button" class="share-x" id="share-x" aria-label="إغلاق">✕</button>
+<h2 id="share-t">📤 مشاركة اللعبة</h2>
+<p class="share-sub">امسح الباركود بكاميرا الجوال، أو انسخ الرابط وأرسله</p>
+<div class="share-qr" id="share-qr" role="img" aria-label="باركود رابط اللعبة"></div>
+<div class="share-link"><input id="share-url" type="text" readonly dir="ltr" aria-label="رابط اللعبة"><button type="button" id="share-copy">📋 نسخ الرابط</button></div>
+<div class="share-acts"><button type="button" id="share-native" hidden>📤 مشاركة</button><a id="share-dl" download="transom-cargo-game-qr.gif">⬇️ حفظ الباركود</a></div>
+<p class="share-msg" id="share-msg" aria-live="polite"></p>
+</div>
 </div>
 <div id="jam-banner" role="alert" aria-live="assertive">
 <div class="jb-t">⚠️ توقف الحزام عن العمل</div>

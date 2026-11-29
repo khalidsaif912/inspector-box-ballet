@@ -35,6 +35,7 @@ const SHELL = [
   "./vendor/GLTFLoader.js",
   "./vendor/DRACOLoader.js",
   "./vendor/gltf-draco.js",
+  "./vendor/qrcode.js",
   "./vendor/draco/draco_wasm_wrapper.js",
   "./vendor/draco/draco_decoder.wasm",
   "./game/models/airport-crew.glb",

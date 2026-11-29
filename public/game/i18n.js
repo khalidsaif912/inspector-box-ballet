@@ -41,6 +41,14 @@
 
     /* ---- loading / start ---- */
     'مستودع الشحن الجوي': 'Air Cargo Warehouse',
+    'مشاركة اللعبة': 'Share the game',
+    '📤 مشاركة اللعبة': '📤 Share the game',
+    'امسح الباركود بكاميرا الجوال، أو انسخ الرابط وأرسله': 'Scan the code with a phone camera, or copy the link and send it',
+    'باركود رابط اللعبة': 'QR code of the game link',
+    'رابط اللعبة': 'Game link',
+    '📋 نسخ الرابط': '📋 Copy link',
+    '📤 مشاركة': '📤 Share',
+    '⬇️ حفظ الباركود': '⬇️ Save QR code',
     'جاري تجهيز مستودع الشحن الجوي وتصنيف الشحنات...': 'Preparing the air cargo warehouse and classifying shipments...',
     'تلميح: حافظ على فصل المواد الخطرة لتجنب الغرامات!': 'Tip: keep dangerous goods segregated to avoid fines!',
     'تلميح: المسافة أو E أو F للالتقاط والتفاعل.': 'Tip: Space, E or F to pick up and interact.',

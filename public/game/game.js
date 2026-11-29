@@ -5571,6 +5571,46 @@ syncMenu();
 /* زر غرفة الشخصيات في بطاقة البداية: يفتح صفحة المعاينة (من الغلاف المضيف أو مباشرة) */
 const roomBtn = $('chars-room');
 if(roomBtn) roomBtn.onclick = e => { e.stopPropagation(); try { if(parent !== window){ parent.location.href = 'characters.html'; return; } } catch(err){} location.href = 'characters.html'; };
+/* زر مشاركة اللعبة في الإعدادات: باركود + نسخ الرابط + مشاركة الجوال. الرابط دائماً العنوان الرئيسي على Firebase. */
+(() => {
+const btn = $('share-game'), dlg = $('share-dlg');
+if(!btn || !dlg) return;
+const URL_MAIN = 'https://transom-cargo-game.web.app';
+const qrBox = $('share-qr'), inp = $('share-url'), msg = $('share-msg'), nat = $('share-native'), dl = $('share-dl');
+const say = t => { msg.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { msg.textContent = ''; }, 2600); };
+const draw = () => {
+  if(qrBox.dataset.done) return;
+  try {
+    const q = qrcode(0, 'M'); q.addData(URL_MAIN); q.make();
+    qrBox.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    dl.href = q.createDataURL(10, 4); qrBox.dataset.done = '1';
+  } catch(e){ qrBox.textContent = URL_MAIN; dl.hidden = true; }
+};
+const loadQr = cb => {
+  if(window.qrcode) return cb();
+  const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = cb; s.onerror = cb; document.head.appendChild(s);
+};
+const open = e => {
+  if(e) e.stopPropagation();
+  inp.value = URL_MAIN; nat.hidden = !navigator.share; msg.textContent = '';
+  dlg.hidden = false; loadQr(draw); $('share-copy').focus();
+};
+const close = () => { dlg.hidden = true; btn.focus(); };
+const copy = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(URL_MAIN); ok = true; } catch(err){}
+  if(!ok){ try { inp.focus(); inp.select(); ok = document.execCommand('copy'); } catch(err){} }
+  say(ok ? I18N.T('✅ نُسخ الرابط', '✅ Link copied') : I18N.T('حدّد الرابط وانسخه يدوياً', 'Select the link and copy it'));
+};
+btn.addEventListener('click', open);
+$('share-x').addEventListener('click', close);
+$('share-copy').addEventListener('click', copy);
+nat.addEventListener('click', async () => {
+  try { await navigator.share({ title: I18N.T('مستودع الشحن', 'Cargo Warehouse'), text: I18N.T('جرّب لعبة مستودع الشحن', 'Try the Cargo Warehouse game'), url: URL_MAIN }); } catch(err){}
+});
+dlg.addEventListener('click', e => { if(e.target === dlg) close(); });
+dlg.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } });
+})();
 const shellBtn = $('shell'); if(shellBtn) shellBtn.onclick = e => { e.stopPropagation(); exitToShell(); };
 let loadingDone = false;
 loading.phase(88, I18N.t('تسخين الشيدرات والمؤثرات...'));
