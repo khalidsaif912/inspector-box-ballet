@@ -5592,7 +5592,7 @@ const loadQr = cb => {
 };
 const open = e => {
   if(e) e.stopPropagation();
-  inp.value = URL_MAIN; nat.hidden = !navigator.share; msg.textContent = '';
+  inp.value = URL_MAIN; msg.textContent = '';
   dlg.hidden = false; loadQr(draw); $('share-copy').focus();
 };
 const close = () => { dlg.hidden = true; btn.focus(); };
@@ -5606,7 +5606,13 @@ btn.addEventListener('click', open);
 $('share-x').addEventListener('click', close);
 $('share-copy').addEventListener('click', copy);
 nat.addEventListener('click', async () => {
-  try { await navigator.share({ title: I18N.T('مستودع الشحن', 'Cargo Warehouse'), text: I18N.T('جرّب لعبة مستودع الشحن', 'Try the Cargo Warehouse game'), url: URL_MAIN }); } catch(err){}
+  const text = I18N.T('جرّب لعبة مستودع الشحن', 'Try the Cargo Warehouse game');
+  if(navigator.share){
+    try { await navigator.share({ title: I18N.T('مستودع الشحن', 'Cargo Warehouse'), text, url: URL_MAIN }); return; }
+    catch(err){ if(err && err.name === 'AbortError') return; }
+  }
+  /* أجهزة بلا قائمة مشاركة (الكمبيوتر غالباً): واتساب */
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + URL_MAIN), '_blank', 'noopener');
 });
 dlg.addEventListener('click', e => { if(e.target === dlg) close(); });
 dlg.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } });

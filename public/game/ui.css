@@ -1569,7 +1569,7 @@ html[lang="en"] #ov.start .pager>*{direction:ltr}
 .share-link input{flex:1;min-width:0;padding:7px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#12181d;color:#fff;font:700 12px ui-monospace,monospace}
 .share-link button,.share-acts button,.share-acts a{all:unset;box-sizing:border-box;cursor:pointer;padding:7px 12px;border-radius:7px;font-weight:900;font-size:13px;text-align:center}
 .share-link button{background:linear-gradient(180deg,#2fe06d,#17a24a);color:#06240f;white-space:nowrap}
-.share-acts{display:flex;gap:6px;justify-content:center}
+.share-acts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .share-acts button,.share-acts a{flex:1;background:#34414b;color:#e8eef2;border:1px solid rgba(255,255,255,.15)}
 .share-acts [hidden]{display:none}
 .share-link button:focus-visible,.share-acts button:focus-visible,.share-acts a:focus-visible,.share-x:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
