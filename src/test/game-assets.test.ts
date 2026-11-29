@@ -268,7 +268,9 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("if(streak >= 10 && streak % 10 === 0) startFever();");
     expect(game).toContain("const pen = gameRules.economy.penalty(conflict);");
     expect(rules).toContain("critBonus: CRIT.bonus");
-    expect(game).toContain("time += 5;");
+    // مكافآت الوقت تمر كلها عبر الإرهاق (gameRules.economy.timeGain)
+    expect(game).toContain("tGain(5);");
+    expect(game).toContain("function tGain(base){ const g = gameRules.economy.timeGain(base, score); time += g; return g; }");
     expect(game).toContain("score += 50;");
   });
 
@@ -276,7 +278,7 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("const BREATH_SPAWN=[0,5,4.8,4.4,4]");
     expect(game).toContain("RUSH_EVERY=25, RUSH_COUNT=3");
     expect(game).toContain("RUSH_GAP=[0,2,1.9,1.7,1.5]");
-    expect(game).toContain("spawnT = BREATH_SPAWN[stage];");
+    expect(game).toContain("spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);");
     expect(game).toContain("rushT = RUSH_EVERY; rushN = RUSH_COUNT; rushDelay = 0;");
     expect(game).toContain("spawnT = Math.max(spawnT, BREATH_SPAWN[stage] * 1.4);");
     expect(game).not.toContain("SPAWN_AT");

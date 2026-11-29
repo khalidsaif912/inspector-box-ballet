@@ -15,6 +15,17 @@ const rules = context["WarehouseRules"] as {
     penalty(conflict: boolean): number;
     streakWindow(stage: number): number;
     mystery(r: number): { kind: string; amount: number };
+    fatigue(score: number): number;
+    timeGain(base: number, score: number): number;
+    overload: {
+      from: number;
+      belt: number;
+      spawn: number;
+      critChance: number;
+      freezerBoost: number;
+      mistakeTime: number;
+    };
+    isOverload(score: number): boolean;
   };
   placement: {
     decide(zone: Zone, item: Item, placed: unknown[]): Verdict;
@@ -223,5 +234,38 @@ describe("Shift scoreboard", () => {
     expect(rules.scoreboard.hubStars(5)).toBe(3);
     expect(rules.scoreboard.hubStars(3)).toBe(2);
     expect(rules.scoreboard.hubStars(2)).toBe(1);
+  });
+});
+
+describe("Fatigue and peak pressure (the shift always ends)", () => {
+  const e = rules.economy;
+  it("cuts the time per correct parcel from +3 to +2, +1 and finally 0", () => {
+    expect(e.timeGain(3, 0)).toBe(3);
+    expect(e.timeGain(3, 1999)).toBe(3);
+    expect(e.timeGain(3, 2000)).toBe(2);
+    expect(e.timeGain(3, 4000)).toBe(1);
+    expect(e.timeGain(3, 6000)).toBe(0);
+    expect(e.timeGain(3, 50000)).toBe(0);
+  });
+
+  it("scales every time bonus the same way", () => {
+    expect(e.timeGain(12, 0)).toBe(12);
+    expect(e.timeGain(12, 2500)).toBe(8);
+    expect(e.timeGain(12, 4500)).toBe(4);
+    expect(e.timeGain(15, 7000)).toBe(0);
+  });
+
+  it("never grants time once exhausted, so the clock only runs down", () => {
+    for (let s = 6000; s < 20000; s += 997) expect(e.timeGain(18, s)).toBe(0);
+  });
+
+  it("turns on peak pressure at 5000 points", () => {
+    expect(e.isOverload(4999)).toBe(false);
+    expect(e.isOverload(5000)).toBe(true);
+    expect(e.overload.belt).toBeGreaterThan(1);
+    expect(e.overload.spawn).toBeLessThan(1);
+    expect(e.overload.critChance).toBeGreaterThan(0.45);
+    expect(e.overload.freezerBoost).toBeGreaterThan(1);
+    expect(e.overload.mistakeTime).toBeGreaterThan(0);
   });
 });

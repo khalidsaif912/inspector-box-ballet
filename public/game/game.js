@@ -1838,7 +1838,25 @@ demo.truck=true;truckState=gameRules.reset();truckState.trips=1;truckState.elaps
 /* جولة حية دون إيقاف سير اللعبة */
 showIntro(I18N.T('<b class="t">🚜 الرافعة الشوكية</b>تُسقط أجساماً غريبة (FOD)؛ اجمعها وضعها في الصندوق الأحمر.<small>جولة تدريبية مباشرة — انتبه أثناء العمل!</small>', '<b class="t">🚜 Forklift Operating</b>Drops foreign objects (FOD); collect them and put them in the red bin.<small>Live training round — stay alert!</small>'), 4500, false);
 }
-const beltSpeed=()=> gameRules.layout.beltSpeed(stage, feverT > 0) * (window.Prog ? Prog.beltK() : 1);
+const beltSpeed=()=> gameRules.layout.beltSpeed(stage, feverT > 0) * (window.Prog ? Prog.beltK() : 1) * (OVL() ? gameRules.economy.overload.belt : 1);
+/* الإرهاق وضغط الذروة (قواعدهما في gameRules.economy) */
+const OVL = () => gameRules.economy.isOverload(score);
+function tGain(base){ const g = gameRules.economy.timeGain(base, score); time += g; return g; }
+function ovlMistake(){ if(!OVL()) return; const t = gameRules.economy.overload.mistakeTime; time = Math.max(0, time - t); spawnFloatTag('−' + t + I18N.T(' ث ⏱', 's ⏱'), '#ff5252'); }
+let fatigueSeen = 1, ovlSeen = false;
+function fatigueCheck(){
+  const k = gameRules.economy.fatigue(score);
+  if(k < fatigueSeen){
+    fatigueSeen = k;
+    const per = gameRules.economy.timeGain(3, score);
+    toast(per > 0 ? I18N.T('😮‍💨 الإرهاق بدأ: الوقت لكل طرد +' + per + ' ث', '😮‍💨 Fatigue: each parcel now gives +' + per + 's')
+                  : I18N.T('😮‍💨 إرهاق كامل: لا وقت إضافي بعد الآن — اجمع ما تستطيع!', '😮‍💨 Exhausted: no more extra time — score all you can!'), '#ffb74d', 2800);
+  }
+  if(!ovlSeen && OVL()){
+    ovlSeen = true; snd('fever');
+    toast(I18N.T('🔥 ضغط الذروة: الحزام أسرع، شحنات مبرّدة وتجميد أكثر، والخطأ يكلّف ' + gameRules.economy.overload.mistakeTime + ' ث', '🔥 Peak pressure: faster belt, more chilled and frozen parcels, mistakes cost ' + gameRules.economy.overload.mistakeTime + 's'), '#ff7043', 3400);
+  }
+}
 let sortedCount=0, totalProcessed=0;
 const px = pl.position, key = {}, joy = {x:0, y:0};
 const tc = {};
@@ -2059,7 +2077,7 @@ R.domElement.addEventListener('pointerdown', e => {
 function mystery(it){
 rm(it);
 const r = Math.random();
-if(r < 0.25){ time += 12; snd('ship'); spawnFloatTag(I18N.T('+12 ث ⏱','+12s ⏱'),'#64ffda'); toast('🎁 مفاجأة: +12 ثانية','#64ffda'); }
+if(r < 0.25){ const g = tGain(12); snd('ship'); spawnFloatTag(I18N.T('+' + g + ' ث ⏱','+' + g + 's ⏱'),'#64ffda'); toast(I18N.T('🎁 مفاجأة: +' + g + ' ثانية', '🎁 Surprise: +' + g + 's'),'#64ffda'); }
 else if(r < 0.5){ score += 60; snd('ship'); toast('🎁 مفاجأة: +60 نقطة','#ffd54a'); }
 else if(r < 0.7){ combo = gameRules.economy.comboMax; snd('ship'); toast('🎁 مفاجأة: كومبو ×5 🔥','#ff9800'); }
 else if(r < 0.85){ slowT = 8; snd('ship'); toast('🎁 مفاجأة: الحزام يبطؤ ٨ ثوانٍ 🐢','#80d8ff'); }
@@ -2106,7 +2124,7 @@ if(items.some(i => i.st === 'belt' && i.m.position.x < bsp.x + BELT_GAP)) return
 const list = stage===4 ? HZ : ((stage>=2 && Math.random() < (stage===3?0.6:0.45)) ? HZ : I);
 let raw = (stage>=2 && stage<4 && Math.random() < 0.13 && !items.some(i => i.data.isMys)) ? MYS : list[Math.random()*list.length | 0];
 /* طرد مجمّد عشوائي: واحد فقط في كل مرة، ولا يظهر أثناء حمل/انتظار لغز الباب */
-if(raw !== MYS && gameRules.freezer.shouldSpawn({ processed: totalProcessed, present: items.some(i => i.data.isFrz) || frzP.active, rng: Math.random })) raw = FRZ_RAW;
+if(raw !== MYS && gameRules.freezer.shouldSpawn({ processed: totalProcessed, present: items.some(i => i.data.isFrz) || frzP.active, rng: Math.random, boost: OVL() ? gameRules.economy.overload.freezerBoost : 1 })) raw = FRZ_RAW;
 /* شحنات CAO (أسئلة المفتش) تظهر فقط في الأوقات المجدولة العشوائية (٣ مرات) ومتباعدة؛ غير ذلك تُستبدل بشحنة خطرة عادية */
 const caoDue = evt.caoIdx < gameRules.cao.maxAsks && evt.t >= evt.caoAt[evt.caoIdx] && !fire.active && !inspector.active && !caoQ.active &&
   !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 25;
@@ -2133,7 +2151,7 @@ if(window.Prog) Prog.onSpawn(it);   // شحنة VIP عند حدث الوردية
 /* ===== طرد حرج بمؤقت تفجير (15%) ===== */
 /* المؤقت خاص بطرود سلسلة التبريد (❄️) فقط. نسبة الاختيار 45% من طرود التبريد
    ≈ 15% من إجمالي الطرود العادية (التبريد ثلث قائمة الشحن العادي) */
-const CRIT_CHANCE = .45, CRIT_TIME = gameRules.economy.critTime, CRIT_PENALTY = gameRules.economy.critPenalty;
+const CRIT_BASE = .45, CRIT_TIME = gameRules.economy.critTime, CRIT_PENALTY = gameRules.economy.critPenalty;
 const critHaloTex = canvasTex(128, 128, (g, w, h) => {
 const gr = g.createRadialGradient(w/2, h/2, w*.1, w/2, h/2, w/2);
 gr.addColorStop(0, 'rgba(255,70,40,.9)'); gr.addColorStop(.55, 'rgba(255,100,30,.35)'); gr.addColorStop(1, 'rgba(255,40,0,0)');
@@ -2166,7 +2184,7 @@ tag.sec = Math.round(Math.max(0, tleft) * 8); tag.t.needsUpdate = true;
 function makeCrit(it){
 // المؤقت للطرود التي تحتاج سلسلة تبريد فقط (منطقة ❄️ تبريد) — لا للطرود العامة أو القابلة للتلف
 if(it.data.t !== 'cold' || it.data.isFod || it.data.isMys) return;
-if(Math.random() >= CRIT_CHANCE || items.some(i => i.crit)) return;
+if(Math.random() >= (OVL() ? gameRules.economy.overload.critChance : CRIT_BASE) || items.some(i => i.crit)) return;
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:critHaloTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
 halo.position.y = .05; halo.scale.set(2.3, 2.3, 1); it.m.add(halo);
 const tag = critTagCanvas();
@@ -2209,7 +2227,7 @@ const lost = Math.min(score, CRIT_PENALTY);
 score = Math.max(0, score - CRIT_PENALTY);
 streak = 0; streakT = 0; combo = 1;
 totalProcessed++;
-logMistake({ k: 'chill', a: it.data, pts: CRIT_PENALTY });
+logMistake({ k: 'chill', a: it.data, pts: CRIT_PENALTY }); ovlMistake();
 addShake(.6); snd('error');
 hitStopNow(.05); screenFlash('red');
 penaltyFx(lost, true);
@@ -2364,6 +2382,10 @@ if(stkOn) $('stkbar').style.width = Math.max(0, Math.min(100, (streakT / streakW
 const tsec = Math.max(0, Math.ceil(time));
 $('tm').textContent = String(Math.floor(tsec/60)).padStart(2,'0') + ':' + String(tsec%60).padStart(2,'0');
 $('tmbox').classList.toggle('urgent', time <= 20);
+{ const per = gameRules.economy.timeGain(3, score), b = $('tmbox');
+  b.dataset.fat = per < 3 ? '+' + per : ''; b.classList.toggle('fat', per < 3); b.classList.toggle('ovl', OVL());
+  b.title = per < 3 ? I18N.T('الإرهاق: كل طرد صحيح يضيف +' + per + ' ث', 'Fatigue: each correct parcel adds +' + per + 's') : '';
+  fatigueCheck(); }
 const insp = $('inspect');
 const shownItem = held ? held.data : (!liftAnim.active && near ? near.data : null);
 if(shownItem){
@@ -2478,7 +2500,7 @@ if(!z.full) return;
 z.items.forEach(x => rm(x));
 z.items = []; z.full = false; if(z.hz) drawZoneSign(z);
 score += 50;
-time += 15;
+tGain(15);
 spawnFloatTag(I18N.T('+50 و +15 ث ⏱','+50 & +15s ⏱'), '#69f0ae');
 toast(I18N.T('🚚 شُحنت ','🚚 Shipped ') + z.n + I18N.T(' (+50 و +15 ث)',' (+50 and +15s)'), '#69f0ae');
 hud();
@@ -2610,7 +2632,7 @@ function frzDeliver(it){
   const r = gameRules.freezer.reward;
   totalProcessed++; sortedCount++;
   const base = 0;
-  score += r.score; time += 3 + r.time;
+  score += r.score; tGain(3 + r.time);
   streak++; streakT = streakWindow(); maxStreak = Math.max(maxStreak, streak); combo = gameRules.economy.comboAfter(streak);
   if(streak >= 10 && streak % 10 === 0) startFever();
   if(it.crit) clearCrit(it);
@@ -3231,11 +3253,11 @@ function uldWin(){
   uldP.closing = 1;
   fwShow(7); snd('cardwin');
   uldEl.grid.dataset.stamp = I18N.T('معتمدة ✔', 'APPROVED ✔'); uldEl.grid.classList.add('ok'); uldP.sel = null; uldRender();
-  score += U.reward; time += U.timeBonus;
+  score += U.reward; const uT = tGain(U.timeBonus);
   uldP.done = true; uldScreenPaint();
   spawnFloatTag('+' + U.reward + ' 📋', '#ffd54a', 'big');
   uldEl.info.textContent = I18N.T('✅ خطة سليمة! وقّع المشرف على NOTOC', '✅ Safe plan! The supervisor signed the NOTOC');
-  toast(I18N.T('📋 خطة تحميل ULD معتمدة +' + U.reward + ' و +' + U.timeBonus + ' ث', '📋 ULD load plan approved +' + U.reward + ' and +' + U.timeBonus + 's'), '#69f0ae', 2600);
+  toast(I18N.T('📋 خطة تحميل ULD معتمدة +' + U.reward + ' و +' + uT + ' ث', '📋 ULD load plan approved +' + U.reward + ' and +' + uT + 's'), '#69f0ae', 2600);
   hud();
   uldP.closing = setTimeout(uldHide, 1700);
 }
@@ -3691,12 +3713,12 @@ const p = Math.round(gameRules.economy.sortReward({ isHz: !!d.isHz, combo, fever
 score += p;
 streak++; streakT = streakWindow(); maxStreak = Math.max(maxStreak, streak);
 combo = gameRules.economy.comboAfter(streak);
-time += 3;
+tGain(3);
 balletOnSort();
 let critMsg = '';
 if(it.crit){
 /* Large tier: hit-stop + ضربة اهتزاز + وميض ذهبي + رقم كبير بارتداد */
-score += gameRules.economy.critBonus; time += 5;
+score += gameRules.economy.critBonus; tGain(5);
 const heatB = window.Prog ? Prog.heatBonus() : 0;
 if(heatB){ score += heatB; setTimeout(() => spawnFloatTag('+' + heatB + ' 🌡️', '#ffb74d'), 260); }
 snd('fever');
@@ -3736,6 +3758,7 @@ combo = 1; streak = 0; streakT = 0;
 const mk = verdict.reason === 'cao-pax' ? 'cao' : verdict.reason === 'hazardous-only' ? 'hz-only' : conflictWith ? 'iata' : d.isHz ? 'hz-general' : 'zone';
 logMistake({ k: mk, a: d, b: conflictWith, zone: z.k, pts: pen });
 }
+ovlMistake();
 progEmit('sort', { ok: false }); if(d.isHz || conflict) progEmit('dgr', { ok: false });
 if(window.Prog) Prog.onSorted(it, false);
 snd('error');
@@ -4013,7 +4036,7 @@ if(n>=3) resetTruck();
 if(silent) safeSpawnPlayer();
 else if(!FD.on && blockedAt(px.x, px.z)){ const spot = findFreeSpot(px.x, px.z); px.set(spot.x, 0, spot.z); }
 if(!silent){
-snd('ship'); time += 10;
+snd('ship'); tGain(10);
 spawnFloatTag(I18N.T('+10 ث ⏱','+10s ⏱'),'#64ffda');
 tip(n===2?'stage2':n===3?'stage3':'stage4', n===2?'🚀 المرحلة ٢: إيقاع العمل والطرود الباردة':n===3?'⚡ المرحلة ٣: الضغط وساعات الذروة':'💥 المرحلة ٤: مستوى الخبراء — مواد خطرة فقط','#64ffda');
 }
@@ -4033,7 +4056,7 @@ shipQueue = [];
 resetFreezer(); resetEvents();
 Z.forEach(z => { z.items = []; z.n_ = 0; z.full = false; if(z.hz && z.signCv) drawZoneSign(z); });
 slowT = 0; beltSlowT = 0; beltSlowUsed = false; beltBtnMat.color.setHex(0x14e0b0); beltBtnMat.emissiveIntensity = 1; beltBtnHalo.scale.setScalar(1);
-score = 0; combo = 1; time = 100; spawnT = 0; held = null; stage = 1;
+score = 0; combo = 1; time = 100; spawnT = 0; held = null; stage = 1; fatigueSeen = 1; ovlSeen = false;
 streak = 0; streakT = 0; maxStreak = 0; rushT = 25; rushN = 0; rushDelay = 0;
 balletReset();
 $('streak').classList.remove('on');
@@ -5092,7 +5115,7 @@ CAO_BUBBLE.classList.remove('in');
 if(ok){
 sortedCount++;
 const p = gameRules.cao.reward;
-score += p; time += 2;
+score += p; tGain(2);
 streak++; streakT = streakWindow(); maxStreak = Math.max(maxStreak, streak);
 combo = gameRules.economy.comboAfter(streak);
 snd('ok', 1.3); screenFlash('gold');
@@ -5201,12 +5224,12 @@ function quizAnswer(i){
   QUIZ_BUBBLE.classList.remove('in');
   progEmit('dgr', { ok });
   if(ok){
-    score += IQ.reward; time += IQ.timeBonus;
+    score += IQ.reward; const qT = tGain(IQ.timeBonus);
     streak++; streakT = streakWindow(); maxStreak = Math.max(maxStreak, streak);
     combo = gameRules.economy.comboAfter(streak);
     snd('ok', 1.3); screenFlash('gold');
     spawnFloatTag('+' + IQ.reward + ' 🎓', '#69f0ae');
-    caoSay(I18N.T('إجابة صحيحة، أحسنت! «', 'Correct, well done! “') + right + I18N.T('». +', '”. +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + IQ.timeBonus + I18N.T(' ث.', 's.'), true);
+    caoSay(I18N.T('إجابة صحيحة، أحسنت! «', 'Correct, well done! “') + right + I18N.T('». +', '”. +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + qT + I18N.T(' ث.', 's.'), true);
   } else {
     const lost = Math.min(score, IQ.penalty);
     score = Math.max(0, score - IQ.penalty);
@@ -5368,7 +5391,7 @@ if(demo.truckIn <= 0) startTruckDemo();
 if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.keypad && !STUDY.on && !jam.active){
 spawnT -= dt;
 if(spawnT <= 0){
-if(spawn() === false) spawnT = .25; else spawnT = BREATH_SPAWN[stage];
+if(spawn() === false) spawnT = .25; else spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);
 }
 }
 if(stage >= 2 && !fire.active && !STUDY.on && !jam.active){

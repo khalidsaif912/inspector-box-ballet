@@ -249,6 +249,11 @@
   const SORT_BASE = { hazardous: 25, regular: 10 };
   const PENALTY = { conflict: 35, mismatch: 15 };
   const CRIT = { bonus: 75, penalty: 40, time: 18, chillTimeBonus: 5 };
+  const FATIGUE = [
+    { until: 2000, k: 1 },
+    { until: 4000, k: 2 / 3 },
+    { until: 6000, k: 1 / 3 },
+  ];
   const economy = {
     comboMax: COMBO_MAX,
     critBonus: CRIT.bonus,
@@ -272,6 +277,23 @@
     },
     penalty(conflict) {
       return conflict ? PENALTY.conflict : PENALTY.mismatch;
+    },
+    // ===== الإرهاق: مكافآت الوقت تتناقص مع النقاط فتنتهي الوردية حتماً =====
+    // حتى 2000: كاملة · حتى 4000: الثلثان · حتى 6000: الثلث · بعدها: لا وقت إضافي (النقاط تستمر)
+    fatigueSteps: FATIGUE.map((f) => ({ until: f.until, k: f.k })),
+    fatigue(score) {
+      const s = Number(score) || 0;
+      for (const f of FATIGUE) if (s < f.until) return f.k;
+      return 0;
+    },
+    // الوقت الفعلي لمكافأة أساسها base ثانية عند هذه النقاط
+    timeGain(base, score) {
+      return Math.max(0, Math.round((Number(base) || 0) * economy.fatigue(score)));
+    },
+    // ===== ضغط الذروة من 5000 نقطة: حزام أسرع، طرود أكثر، مبرّدة بمؤقت وتجميد أكثر، والخطأ يكلّف وقتاً =====
+    overload: { from: 5000, belt: 1.2, spawn: 0.8, critChance: 0.75, freezerBoost: 2.5, mistakeTime: 5 },
+    isOverload(score) {
+      return (Number(score) || 0) >= economy.overload.from;
     },
     // نتيجة صندوق المفاجآت حسب رقم عشوائي في [0,1)
     mystery(r) {
@@ -800,7 +822,7 @@
         if (!ctx || ctx.present) return false;
         if ((ctx.processed || 0) < freezer.minProcessed) return false;
         const rnd = typeof ctx.rng === "function" ? ctx.rng : Math.random;
-        return rnd() < freezer.spawnChance;
+        return rnd() < Math.min(1, freezer.spawnChance * (ctx.boost || 1));
       },
       reward: { score: 50, time: 8 },
       // فتح الباب بحل اللغز، وغرامة فوات الطرد المجمّد أو ترك الباب مقفلاً.
