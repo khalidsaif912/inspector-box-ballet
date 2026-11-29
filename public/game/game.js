@@ -172,9 +172,24 @@ if(actx){
 syncAudioUI();
 if(announce){
   const n = VOL_NAME[ch], ico = v === 0 ? '🔇' : v < .5 ? '🔈' : v < 1 ? '🔉' : '🔊';
-  try { toast(ico + ' ' + I18N.T(n[0], n[1]) + ': ' + (v ? Math.round(v * 100) + '%' : I18N.T('صامت', 'muted')), '#8fd0ff'); } catch(e){}
+  try { volTip(ch, ico + ' ' + I18N.T(n[0], n[1]) + ': ' + (v ? Math.round(v * 100) + '%' : I18N.T('صامت', 'muted'))); } catch(e){}
   if(ch === 'snd' && v) snd('pick');   // عيّنة قصيرة بالمستوى الجديد
 }
+}
+/* مستوى الصوت يظهر كبطاقة واضحة تحت الزر الذي ضُغط (لا في وسط الشاشة فوق الأزرار) */
+let volTipT = 0;
+function volTip(ch, text){
+  let el = document.getElementById('vol-tip');
+  if(!el){ el = document.createElement('div'); el.id = 'vol-tip'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.textContent = text;
+  const btn = [...document.querySelectorAll('#' + ch + ',[data-audio="' + ch + '"]')].find(b => b.offsetWidth > 0);
+  if(btn){
+    const r = btn.getBoundingClientRect(), w = el.offsetWidth || 150;
+    el.style.top = Math.round(r.bottom + 10) + 'px';
+    el.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
+  } else { el.style.top = '72px'; el.style.left = Math.round(innerWidth / 2 - (el.offsetWidth || 150) / 2) + 'px'; }
+  el.classList.add('on');
+  clearTimeout(volTipT); volTipT = setTimeout(() => el.classList.remove('on'), 1400);
 }
 /* ضغطة واحدة = درجة أخفض، وبعد الصامت يعود إلى ١٠٠٪ */
 function stepVol(ch){
