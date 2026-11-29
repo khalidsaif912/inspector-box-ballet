@@ -4120,7 +4120,7 @@ if(window.Prog) Prog.roundStart();
 $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
-px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck();
+px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset();
 FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
@@ -4766,6 +4766,13 @@ afterLoad(() => {
 g.scale.setScalar(1.08); g.visible = false; S.add(g);
 return I_;
 })();
+/* موظف متجول بدفتر (ambient-staff.js): دور ثانوي بلا نقاط ولا كلام. يُحمَّل بعد المفتش كي لا يزاحمه على الشبكة */
+const CLERK_V = 1;
+setTimeout(() => {
+  if(!window.AmbientStaff) return;
+  const url = (matchMedia('(pointer: coarse)').matches ? 'game/models/clerk-mobile.glb' : 'game/models/clerk.glb') + '?v=' + CLERK_V;
+  AmbientStaff.load(url).then(root => S.add(root)).catch(err => console.warn('[clerk] unavailable:', err));
+}, 6000);
 function resetInspector(){
   inspector.active = false;
   inspector.g.visible = false;
@@ -5445,6 +5452,7 @@ if(feverT > 0){ feverT = Math.max(0, feverT - dt); if(feverT === 0) $('stage').c
 shakeTrauma = Math.max(0, shakeTrauma - dt * TRAUMA_DECAY);
 /* لوحة الفرز: تُحسب قبل حركة هذا الإطار حتى تُجمّد الساعة فور الوقوف أمامها */
 updateStudy(dt);
+if(window.AmbientStaff) AmbientStaff.update(dt, { run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){
