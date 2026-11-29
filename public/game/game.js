@@ -4729,7 +4729,9 @@ afterLoad(() => {
     console.warn('[inspector] Omani inspector unavailable, using previous Mixamo inspector:', err);
     attachInspector(window.MixamoInspector.create(), 'game/models/inspector-mx.glb', 0, 'Mixamo').catch(tryOld);
   };
-  const omaniUrl = matchMedia('(pointer: coarse)').matches ? 'game/models/inspector-omani-mobile.glb' : 'game/models/inspector-omani.glb';
+  /* ?v= يتغيّر مع كل تعديل للمجسّم: ملفات glb تُخزَّن في المتصفح يوماً كاملاً فلا يصل التحديث بدونه */
+  const OMANI_V = 2;
+  const omaniUrl = (matchMedia('(pointer: coarse)').matches ? 'game/models/inspector-omani-mobile.glb' : 'game/models/inspector-omani.glb') + '?v=' + OMANI_V;
   if(window.MixamoInspector) attachInspector(window.MixamoInspector.create({ clean: true, clips: { Idle: 'idle', Walking: 'walk', Running: 'run', Female_Bend_Over_Pick_Up_Inspect: 'look_down', Agree_Gesture: 'thumbs', Finger_Wag_No: 'head_no' }, walkTs: 1, walkNat: 3.5 }), omaniUrl, 0, 'Omani').catch(tryMx);
   else tryOld('no loader');
 });
