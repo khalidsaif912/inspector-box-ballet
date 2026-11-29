@@ -1,9 +1,10 @@
 /* ===== موظف متجول (دور ثانوي) =====
-   موظف يحمل دفتراً يتجول في ممرات المشاة الآمنة، يقف أمام مناطق الفرز ليراجع دفتره ثم يكمل.
+   موظف يحمل دفتراً يعبر المستودع مرتين كل 3 دقائق. لا يقف إلا أمام مناطق فيها طرود مرتّبة في أماكنها،
+   وليس عندها كلها: يختار منطقة أو اثنتين في كل عبور ويسجّل ملاحظة في دفتره ثم يكمل ويخرج من الطرف الآخر.
    لا يعطي نقاطاً ولا يخصمها ولا يتكلم: دوره أن يجعل المستودع حيّاً فقط.
 
    منفصل عن منطق اللعبة: game.js يستدعي AmbientStaff.update(dt, ctx) مرة كل إطار و reset() مع كل وردية.
-   - يظهر بعد قليل من بدء الوردية (APPEAR_AT) داخلاً من طرف المستودع.
+   - العبور الأول بعد FIRST_PASS ثانية من بدء الوردية، ثم عبور كل PASS_EVERY ثانية.
    - يمشي في ممر المشاة الآمن نفسه الذي يستعمله المفتش، فلا يدخل مناطق الفرز ولا الحزام.
    - يتوقف ويفسح الطريق للاعب وللرافعة الشوكية وللمفتش.
    - عند إنذار الحريق يخرج من المستودع، ويعود بعد انتهائه.
@@ -13,7 +14,9 @@
   "use strict";
 
   const H = 3.15; // قامة الموظف في اللعبة (مثل المفتش تقريباً)
-  const APPEAR_AT = 18; // ثانية بعد بداية الوردية
+  const FIRST_PASS = 20; // ثانية بعد بداية الوردية
+  const PASS_EVERY = 90; // عبوران كل 3 دقائق
+  const MAX_STOPS = 2; // لا يقف عند كل المناطق
   const FADE = 0.3;
   // السرعة الطبيعية لكل مشية بأمتار المجسّم (مقيسة من حركة القدم أثناء ملامسة الأرض)
   const NATURAL = { Walking: 1.21, Texting_Walk: 1.04 };
@@ -38,8 +41,9 @@
     pauseT: 0,
     pauseClip: "Listening_Gesture",
     blockedT: 0,
-    away: false,
-    lastStop: -1,
+    route: [],
+    clock: 0,
+    nextPass: FIRST_PASS,
     feet: [],
     feetRest: [],
     lift: 0,
@@ -140,6 +144,24 @@
             S.actions[clip.name] = a;
           });
           if (!S.actions.Idle_3 || !S.actions.Walking) return reject(new Error(url + ": clips missing"));
+          // «يكتب ملاحظة»: الجزء العلوي من Texting_Walk (يداه أمامه على الدفتر) فوق وقفة ثابتة من Idle_3
+          const tw = S.actions.Texting_Walk && S.actions.Texting_Walk.getClip();
+          if (tw) {
+            const UP = /(Spine|Neck|Head|Shoulder|Arm|Hand)/;
+            const idle = S.actions.Idle_3.getClip();
+            const tracks = tw.tracks.filter((t) => UP.test(t.name)).map((t) => t.clone());
+            idle.tracks.forEach((t) => {
+              if (UP.test(t.name)) return;
+              const n = t.getValueSize();
+              tracks.push(new t.constructor(t.name, [0], Array.from(t.values.slice(0, n))));
+            });
+            const a = mixer.clipAction(new THREE.AnimationClip("Writing", tw.duration, tracks));
+            a.enabled = true;
+            a.setEffectiveWeight(0);
+            a.setEffectiveTimeScale(0.7);
+            a.play();
+            S.actions.Writing = a;
+          }
           S.mixer = mixer;
           S.model = model;
           S.root = root;
@@ -172,25 +194,35 @@
     S.cur = next;
   }
 
-  // نقاط التوقف: أمام كل منطقة فرز على حافة الممر الآمن، ونقاط متفرقة في الممر نفسه
-  function pickStop(ctx) {
-    const safe = ctx.safe;
-    const zones = (ctx.zones || []).filter((z) => z.k !== "fod");
-    const near = Math.random() < 0.6; // نميل إلى مكان قريب من اللاعب ليراه
-    const pool = [];
-    zones.forEach((z) => pool.push({ x: z.x, z: safe.minZ + 0.4, face: Math.PI, read: true }));
-    for (let i = 0; i < 6; i++)
-      pool.push({ x: -28 + Math.random() * 56, z: safe.zebraZ + (Math.random() - 0.5) * 2.4, face: null, read: Math.random() < 0.5 });
-    let cand = pool.filter((p, i) => i !== S.lastStop && Math.abs(p.x - S.x) > 4);
-    if (near) {
-      const n = cand.filter((p) => Math.abs(p.x - ctx.px.x) < 14);
-      if (n.length) cand = n;
+  // مناطق فيها طرود موضوعة في أماكنها (ليست FOD)
+  function stocked(ctx) {
+    return (ctx.zones || []).filter((z) => z.k !== "fod" && z.items && z.items.some(Boolean));
+  }
+
+  // مسار العبور: من طرف إلى الطرف الآخر، مع وقفة أو اثنتين عند مناطق مرتّبة يختارها عشوائياً
+  function planPass(ctx) {
+    const fromLeft = ctx.px ? ctx.px.x > 0 : Math.random() < 0.5; // يدخل من الجهة البعيدة فيمرّ أمام اللاعب
+    const dir = fromLeft ? 1 : -1;
+    const pool = stocked(ctx).slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const p = cand[Math.floor(Math.random() * cand.length)] || pool[0];
-    S.lastStop = pool.indexOf(p);
-    p.x = Math.max(-EDGE_X + 1.5, Math.min(EDGE_X - 1.5, p.x));
-    p.z = Math.max(safe.minZ + 0.3, Math.min(safe.maxZ - 0.3, p.z));
-    return p;
+    const n = pool.length ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0;
+    const stops = pool
+      .slice(0, Math.min(MAX_STOPS, n))
+      .sort((p, q) => (p.x - q.x) * dir)
+      .map((z) => ({ x: Math.max(-EDGE_X + 1.5, Math.min(EDGE_X - 1.5, z.x)), z: ctx.safe.minZ + 0.4, face: Math.PI, zone: z }));
+    const lane = ctx.safe.zebraZ;
+    stops.push({ x: dir * (EDGE_X + 2), z: lane, exit: true });
+    S.x = -dir * (EDGE_X + 2);
+    S.z = lane;
+    S.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    S.route = stops;
+    S.to = S.route.shift();
+    S.gait = "Walking";
+    S.state = "walk";
+    show(true);
   }
 
   function show(on) {
@@ -202,20 +234,11 @@
   function reset() {
     S.state = "off";
     S.to = null;
-    S.away = false;
+    S.route = [];
+    S.clock = 0;
+    S.nextPass = FIRST_PASS;
     S.blockedT = 0;
     show(false);
-  }
-
-  function enter(ctx) {
-    const fromLeft = Math.random() < 0.5;
-    S.x = fromLeft ? -EDGE_X : EDGE_X;
-    S.z = ctx.safe.zebraZ;
-    S.yaw = fromLeft ? Math.PI / 2 : -Math.PI / 2;
-    S.state = "walk";
-    S.to = pickStop(ctx);
-    S.gait = "Walking";
-    show(true);
   }
 
   // هل يجب أن يفسح الطريق الآن؟ (لاعب أو رافعة أو مفتش قريب أمامه)
@@ -241,11 +264,13 @@
       if (!ctx.run) S.state = "off";
       return;
     }
-    if (S.state === "off") {
-      if (ctx.evtT < APPEAR_AT) return;
-      enter(ctx);
-    }
     if (dt <= 0) return;
+    S.clock += dt;
+    if (S.state === "off") {
+      if (S.clock < S.nextPass || ctx.fireActive) return;
+      S.nextPass = S.clock + PASS_EVERY;
+      planPass(ctx);
+    }
 
     // إنذار الحريق: يغادر من أقرب طرف ثم يختفي، ويعود بعد انتهاء الإنذار
     if (ctx.fireActive && S.state !== "leave" && S.state !== "gone") {
@@ -254,7 +279,7 @@
       S.gait = "Walking";
     }
     if (!ctx.fireActive && S.state === "gone") {
-      S.state = "off";
+      S.state = "off"; // ينتظر موعد العبور التالي
       return;
     }
     if (S.state === "gone") return;
@@ -270,20 +295,20 @@
         S.blockedT += dt;
         turnTo(Math.atan2(b.x - S.x, b.z - S.z), dt, 3);
         play("Idle_3", FADE);
-        if (S.blockedT > 2.5) {
-          S.to = pickStop(ctx);
-          S.blockedT = 0;
-        }
       } else if (dist < 0.15) {
-        if (S.state === "leave") {
-          S.state = "gone";
+        if (S.state === "leave" || S.to.exit) {
+          S.state = S.state === "leave" ? "gone" : "off";
           show(false);
           return;
         }
+        // وصل إلى منطقة: إن لم تعد فيها طرود يكمل طريقه، وإلا يكتب ملاحظة
+        if (!S.to.zone.items.some(Boolean)) {
+          S.to = S.route.shift();
+          return;
+        }
         S.state = "pause";
-        S.pauseT = 4 + Math.random() * 4;
-        S.pauseClip = S.to.read ? (Math.random() < 0.8 ? "Listening_Gesture" : "Hand_on_Hip_Gesture") : "Idle_3";
-        play(S.pauseClip, 0.4);
+        S.pauseT = 5 + Math.random() * 2.5;
+        play(S.actions.Writing ? "Writing" : "Listening_Gesture", 0.5);
       } else {
         S.blockedT = 0;
         const gait = S.state === "leave" ? "Walking" : S.gait;
@@ -299,8 +324,8 @@
       S.pauseT -= dt;
       if (S.to.face !== null && S.to.face !== undefined) turnTo(S.to.face, dt, 3);
       if (S.pauseT <= 0) {
-        S.to = pickStop(ctx);
-        S.gait = S.to.read ? "Texting_Walk" : Math.random() < 0.5 ? "Texting_Walk" : "Walking";
+        S.to = S.route.shift();
+        S.gait = S.route.length ? "Texting_Walk" : "Walking";
         S.state = "walk";
       }
     }
