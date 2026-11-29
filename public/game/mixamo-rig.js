@@ -292,11 +292,18 @@
     });
   }
 
-  function createInspector() {
+  /* opts (اختياري) لمجسّم مفتش نظيف مُرقَّم مسبقاً (مثل inspector-omani.glb من Meshy):
+     clean: true  → يُبقي مواد PBR الأصلية (لون + تضاريس + خشونة) ويتخطى طبقة الترميم والبطانة وتصحيح الإبط
+                    لأنها مضبوطة على إسقاط وأبعاد المجسّم القديم فقط.
+     clips: { 'اسم المقطع في الملف': 'الاسم الذي تطلبه اللعبة' } مثل { Walking: 'walk', Idle: 'idle' }.
+     walkTs: سرعة تشغيل حركة المشي حين لا تمرّر اللعبة السرعة (المشي في المجسّم الجديد أسرع بطبيعته). */
+  function createInspector(opts) {
+    opts = opts || {};
+    var CLEAN = !!opts.clean;
     var S = { mixer: null, actions: {}, cur: null, loaded: false, root: null, armL: null, armR: null, foreL: null, foreR: null, head: null };
     var vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), vT = new THREE.Vector3(), vDown = new THREE.Vector3(0, -1, 0), qW = new THREE.Quaternion(), qA = new THREE.Quaternion(), qP = new THREE.Quaternion();
     function load(url) {
-      var restoP = loadResto(url.replace(/[^/]*$/, 'inspector-resto.jpg'));
+      var restoP = CLEAN ? Promise.resolve(null) : loadResto(url.replace(/[^/]*$/, 'inspector-resto.jpg'));
       return new Promise(function (resolve, reject) {
         if (!THREE.GLTFLoader) return reject(new Error('GLTFLoader missing'));
         new THREE.GLTFLoader().load(url, function (gltf) {
@@ -309,7 +316,16 @@
             function camSide(r, sc, cam) { camL.setFromMatrixPosition(cam.matrixWorld); this.worldToLocal(camL); camL.y -= 1.0; RU.restoCam.value = THREE.MathUtils.smoothstep(camL.z / Math.max(camL.length(), 1e-4), -0.25, 0.25); }
             S.resto = RU;
             var shellOf = [];
-            model.traverse(function (o) {
+            if (CLEAN) model.traverse(function (o) {
+              if (!o.isMesh && !o.isSkinnedMesh) return;
+              o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+              [].concat(o.material).forEach(function (m) {
+                if (m.map) m.map.anisotropy = 4;
+                if ('metalness' in m) m.metalness = 0;   // قماش وجلد: لا لمعان معدني دون خريطة بيئة
+                m.needsUpdate = true;
+              });
+            });
+            if (!CLEAN) model.traverse(function (o) {
               if (o.isMesh || o.isSkinnedMesh) {
                 o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
                 var m = [].concat(o.material)[0];
@@ -350,9 +366,9 @@
               });
               var a = mixer.clipAction(clip);
               a.enabled = true; a.setEffectiveWeight(0); a.play();
-              S.actions[clip.name] = a;
+              S.actions[(opts.clips && opts.clips[clip.name]) || clip.name] = a;
             });
-            if (!S.actions.idle) throw new Error('inspector-mx.glb: idle clip missing');
+            if (!S.actions.idle) throw new Error(url + ': idle clip missing');
             S.mixer = mixer; S.cur = 'idle'; S.actions.idle.setEffectiveWeight(1);
             model.traverse(function (o) { if (o.name === 'mixamorigHead') S.head = o; if (o.name === 'mixamorigLeftArm') S.armL = o; if (o.name === 'mixamorigRightArm') S.armR = o; if (o.name === 'mixamorigLeftForeArm') S.foreL = o; if (o.name === 'mixamorigRightForeArm') S.foreR = o; });
             S.root = root; S.loaded = true;
@@ -373,7 +389,7 @@
         to.reset(); to.setEffectiveWeight(1); to.crossFadeFrom(from, 0.25, true);
         S.cur = next;
       }
-      S.actions[S.cur].setEffectiveTimeScale(S.cur === 'walk' ? (p.speed ? p.speed / 2.5 : 1.4) : (p.ts || 1));
+      S.actions[S.cur].setEffectiveTimeScale(S.cur === 'walk' ? (p.speed ? p.speed / (opts.walkNat || 2.5) : (opts.walkTs || 1.4)) : (p.ts || 1));
       S.mixer.update(dt);
       // طبقة إيماءة فوق الحركة المسجّلة: هزّ الرأس موافقةً (nod) أو رفضاً (shake)، تخفت تدريجياً
       if (S.head && (p.nod || p.shake)) {
