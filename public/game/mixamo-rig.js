@@ -209,7 +209,9 @@
      واجهة pose({dt, mode, moving}) نفسها التي تستعملها اللعبة مع المفتش القديم. */
   var INSP_ARM_K = 0;   // المجسّم الحالي يحمل أوزاناً صحيحة للذراعين فلا حاجة لإمالتهما؛ تبقى القيمة للتجارب (window.__armk)
   var INSP_H = 3.15;   // ارتفاع المفتش المحلي؛ مجموعة المفتش في اللعبة بمقياس 1.08 فتصير قامته ≈ 3.40 (أطول قليلاً من العامل)
-  var INSP_CLIP = { walk: 'walk', idle: 'idle', inspect: 'look_down', verdict_pause: 'head_no', cao_inspect: 'idle', cao_approved: 'thumbs', cao_rejected: 'head_no' };
+  var INSP_CLIP = { walk: 'walk', idle: 'idle', inspect: 'look_down', verdict_pause: 'head_no', cao_inspect: 'idle', cao_approved: 'thumbs', cao_rejected: 'head_no',
+    // ردود متنوعة على أسئلة المفتش: إيماءة رأس، أو تدوين ملاحظة
+    cao_nod: 'idle', cao_note: 'look_down' };
   /* ===== طبقة ترميم المفتش (قابلة للعكس: ملف GLB الأصلي لا يُمس) =====
      خامة المجسّم صورة أمامية واحدة + ألوان مسطّحة للخلف، فكان الظهر ومؤخرة الرأس ممسوحين وبحواف مسنّنة.
      inspector-resto.jpg لوحتان بنفس إطار الإسقاط: [يسار] الواجهة الأصلية بعد إزالة هالة الخلفية،
@@ -258,7 +260,7 @@
   }
 
   function createInspector() {
-    var S = { mixer: null, actions: {}, cur: null, loaded: false, root: null, armL: null, armR: null, foreL: null, foreR: null };
+    var S = { mixer: null, actions: {}, cur: null, loaded: false, root: null, armL: null, armR: null, foreL: null, foreR: null, head: null };
     var vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), vT = new THREE.Vector3(), vDown = new THREE.Vector3(0, -1, 0), qW = new THREE.Quaternion(), qA = new THREE.Quaternion(), qP = new THREE.Quaternion();
     function load(url) {
       var restoP = loadResto(url.replace(/[^/]*$/, 'inspector-resto.jpg'));
@@ -304,7 +306,7 @@
             });
             if (!S.actions.idle) throw new Error('inspector-mx.glb: idle clip missing');
             S.mixer = mixer; S.cur = 'idle'; S.actions.idle.setEffectiveWeight(1);
-            model.traverse(function (o) { if (o.name === 'mixamorigLeftArm') S.armL = o; if (o.name === 'mixamorigRightArm') S.armR = o; if (o.name === 'mixamorigLeftForeArm') S.foreL = o; if (o.name === 'mixamorigRightForeArm') S.foreR = o; });
+            model.traverse(function (o) { if (o.name === 'mixamorigHead') S.head = o; if (o.name === 'mixamorigLeftArm') S.armL = o; if (o.name === 'mixamorigRightArm') S.armR = o; if (o.name === 'mixamorigLeftForeArm') S.foreL = o; if (o.name === 'mixamorigRightForeArm') S.foreR = o; });
             S.root = root; S.loaded = true;
             resolve(root);
           } catch (e) { reject(e); }
@@ -323,8 +325,14 @@
         to.reset(); to.setEffectiveWeight(1); to.crossFadeFrom(from, 0.25, true);
         S.cur = next;
       }
-      S.actions[S.cur].setEffectiveTimeScale(S.cur === 'walk' ? (p.speed ? p.speed / 2.5 : 1.4) : 1);
+      S.actions[S.cur].setEffectiveTimeScale(S.cur === 'walk' ? (p.speed ? p.speed / 2.5 : 1.4) : (p.ts || 1));
       S.mixer.update(dt);
+      // طبقة إيماءة فوق الحركة المسجّلة: هزّ الرأس موافقةً (nod) أو رفضاً (shake)، تخفت تدريجياً
+      if (S.head && (p.nod || p.shake)) {
+        var tt = p.timer || 0, env = Math.max(0, 1 - tt / 1.6);
+        if (p.nod) S.head.rotation.x += Math.sin(tt * 13) * 0.28 * env;
+        if (p.shake) S.head.rotation.y += Math.sin(tt * 15) * 0.32 * env;
+      }
       // المجسّم رُقّم بوضع A (ذراعان مفتوحتان قليلاً) فتبقى الذراعان بعيدتين عن الجسم: نُميل كل ذراع نحو الأسفل
       // في الفضاء العالمي (مستقلاً عن محاور العظام) بمقدار يتناسب مع الحركة الحالية.
       var k = window.__armk !== undefined ? window.__armk : (S.cur === 'walk' || S.cur === 'idle' || S.cur === 'head_no' ? INSP_ARM_K : INSP_ARM_K * 0.45);

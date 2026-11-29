@@ -3259,6 +3259,14 @@ function uldSolve(){
   uldP.closing = setTimeout(uldHide, 5000);
 }
 if(uldEl.hint) uldEl.hint.addEventListener('click', uldHint);
+/* بعد إجابة سؤال المفتش: نقرة في أي مكان أو Enter/مسافة تُكمل الوردية فوراً */
+function caoSkip(e){
+  if(!caoQ.active || !caoQ.answered || caoQ.mode !== 'quiz' || performance.now() < caoSkipAt) return;
+  if(e.type === 'keydown' && !(e.key === 'Enter' || e.key === ' ')) return;
+  caoEnd();
+}
+addEventListener('pointerdown', caoSkip, true);
+addEventListener('keydown', caoSkip, true);
 if(uldEl.solve) uldEl.solve.addEventListener('click', uldSolve);
 function uldHide(){
   uldEl.root.style.display = 'none'; uldP.active = false; uldP.closing = 0; uldP.sel = null; cancelAnimationFrame(uldP.raf); uldDragCancel();
@@ -4991,9 +4999,21 @@ if(I_.rig && I_.rig.pose){
   } else {
     const facePlayer = Math.atan2(px.x - I_.x, px.z - I_.z);
     I_.g.rotation.y = lrp(I_.g.rotation.y, facePlayer, Math.min(1, r * 8));
-    I_.rig.pose({ dt: r, mode: caoQ.lastOk ? 'cao_approved' : 'cao_rejected', timer: I_.t });
+    const re = caoQ.mode === 'quiz' && caoReact;
+    I_.rig.pose(re ? { dt: r, mode: re.mode, ts: re.ts, nod: re.nod, shake: re.shake, timer: I_.t }
+                   : { dt: r, mode: caoQ.lastOk ? 'cao_approved' : 'cao_rejected', timer: I_.t });
   }
 }
+/* نزول الموظف من الرافعة: انزلاق من المقعد مع قوس قفزة صغير */
+if(caoDismount.on){
+  const D = caoDismount; D.t = Math.min(D.dur, D.t + r); const k = D.t / D.dur, e = k * k * (3 - 2 * k);
+  px.set(D.from.x + (D.to.x - D.from.x) * e, (D.fromY || 0) * (1 - e) + (D.fromY ? Math.sin(Math.PI * k) * 0.35 : 0), D.from.z + (D.to.z - D.from.z) * e);
+  if(k >= 1){ D.on = false; px.y = 0; }
+}
+/* فرحة الموظف عند الإجابة الصحيحة: قفزتان قصيرتان */
+if(caoQ.mode === 'quiz' && caoQ.answered && caoQ.lastOk && !caoDismount.on) px.y = I_.t < .7 ? Math.abs(Math.sin(I_.t * 9)) * .22 : 0;
+document.body.classList.toggle('insp-cine', caoQ.mode === 'quiz');
+inspEmoteTrack();
 I_.g.position.set(I_.x, walking ? Math.abs(Math.sin(I_.t * 7)) * .05 : 0, I_.z);
 /* الموظف يلتفت إلى المفتش ويقف في وضع انتظار حيّ بدل أن يتجمّد وهو يمشي */
 {
@@ -5103,6 +5123,8 @@ CAO_SAY.classList.add('in');
 }
 function caoEnd(){
 clearTimeout(caoHoldT);
+caoReact = null; caoDismount.on = false; document.body.classList.remove('insp-cine');
+{ const em = $('insp-emote'); if(em) em.classList.remove('on'); }
 caoQ.active = false; caoQ.answered = false; caoQ.it = null; caoQ.mode = null; caoQ.quiz = null;
 if(QUIZ_BUBBLE) QUIZ_BUBBLE.classList.remove('in');
 CAO_PANEL.classList.remove('on');
@@ -5207,8 +5229,22 @@ function quizDue(){
 }
 function quizSafe(){
   return time > 12 && !caoQ.active && !inspector.active && !fire.active && !jam.active && !cardP.active && !uldP.active && !frzP.active && !FRZ.pending &&
-    !truckState.active && !STUDY.on && !FD.on && !introHold && !liftAnim.active && rushN === 0 && !demo.insp &&
+    !truckState.active && !STUDY.on && !introHold && !liftAnim.active && rushN === 0 && !demo.insp &&
     !(window.Prog && Prog.busy()) && !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 15;
+}
+/* الموظف على الرافعة: ينزل بحركة قصيرة (قفزة من المقعد إلى الأرض) قبل أن يقف أمام المفتش */
+const caoDismount = { on: false, t: 0, dur: .55, from: { x: 0, z: 0 }, to: { x: 0, z: 0 } };
+function caoLeaveForklift(){
+  const onFk = FD.on, seat = { x: fk.position.x, z: fk.position.z };
+  if(onFk) stopDrive();
+  /* مكان المقابلة: داخل الشريط الآمن حيث يقف المفتش، بعيداً عن آلات الحزام في المقدمة، فلا يحجب شيء اللقطة */
+  let tx = px.x, tz = Math.max(INSP_SAFE.minZ + .3, Math.min(INSP_SAFE.maxZ - .3, px.z));
+  if(blockedAt(tx, tz)){ const f = findFreeSpot(tx, tz); tx = f.x; tz = f.z; }
+  if(!onFk && Math.hypot(tx - px.x, tz - px.z) < .05) return;
+  caoDismount.from = onFk ? seat : { x: px.x, z: px.z }; caoDismount.to = { x: tx, z: tz };
+  caoDismount.fromY = onFk ? 0.9 : 0; caoDismount.dur = onFk ? .6 : Math.min(.8, .25 + Math.hypot(tx - px.x, tz - px.z) * .12);
+  caoDismount.t = 0; caoDismount.on = true;
+  px.set(caoDismount.from.x, caoDismount.fromY, caoDismount.from.z);
 }
 function quizOpen(){
   evt.quizIdx++;
@@ -5228,7 +5264,36 @@ function quizOpen(){
   $('quiz-ans').innerHTML = sh.order.map((k, i) => `<button class="cq-b quiz-b" type="button" data-qa="${i}"><kbd>${i + 1}</kbd><span></span></button>`).join('');
   [...$('quiz-ans').children].forEach((b, i) => { b.lastChild.textContent = tx.a[sh.order[i]]; });
   $('quiz-keys').hidden = matchMedia('(pointer: coarse)').matches;
-  caoApproach(Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, px.z)));
+  caoLeaveForklift();
+  /* المفتش يحسب موقفه من مكان المقابلة النهائي للموظف (بعد النزول)، لا من مقعد الرافعة */
+  if(caoDismount.on){ const sx = px.x, sy = px.y, sz = px.z; px.set(caoDismount.to.x, 0, caoDismount.to.z); caoApproach(caoDismount.to.z); px.set(sx, sy, sz); }
+  else caoApproach(Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, px.z)));
+}
+/* ردود فعل المفتش: ثلاثة أشكال للصحيح وثلاثة للخطأ، تُختار عشوائياً (حركة + إيماءة + رمز + عبارة) */
+const INSP_REACT = {
+  ok: [
+    { mode: 'cao_approved', ts: 1.45, emo: '👍', ar: 'ممتاز!', en: 'Excellent!' },
+    { mode: 'cao_nod', nod: true, emo: '👏', ar: 'أحسنت، هذا هو الجواب', en: 'Well done, that is it' },
+    { mode: 'cao_approved', ts: 1.3, nod: true, emo: '🌟', ar: 'إجابة خبير!', en: 'Expert answer!' },
+    { mode: 'cao_nod', nod: true, emo: '🎯', ar: 'بالضبط!', en: 'Spot on!' }
+  ],
+  bad: [
+    { mode: 'cao_rejected', ts: 1.35, shake: true, emo: '❌', ar: 'لا، ليس هذا', en: 'No, not that' },
+    { mode: 'cao_note', ts: 1.4, emo: '📝', ar: 'سأدوّن هذه الملاحظة', en: "I'll note that down" },
+    { mode: 'cao_rejected', ts: 1.2, emo: '🤦', ar: 'راجع الدليل يا بطل', en: 'Check the guide, champ' },
+    { mode: 'cao_note', ts: 1.3, shake: true, emo: '⚠️', ar: 'انتبه، هذا خطأ', en: 'Careful, that is wrong' }
+  ]
+};
+let caoReact = null, caoSkipAt = 0;
+function inspEmote(ch){
+  let el = $('insp-emote');
+  if(!el){ el = document.createElement('div'); el.id = 'insp-emote'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+  el.textContent = ch; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function inspEmoteTrack(){
+  const el = $('insp-emote'); if(!el || !el.classList.contains('on')) return;
+  const v = new THREE.Vector3(inspector.x, 3.75, inspector.z).project(C), r = R.domElement.getBoundingClientRect();
+  el.style.left = (r.left + (v.x + 1) / 2 * r.width) + 'px'; el.style.top = (r.top + (1 - v.y) / 2 * r.height) + 'px';
 }
 function quizAnswer(i){
   const Q = caoQ.quiz;
@@ -5244,7 +5309,8 @@ function quizAnswer(i){
     combo = gameRules.economy.comboAfter(streak);
     snd('ok', 1.3); screenFlash('gold');
     spawnFloatTag('+' + IQ.reward + ' 🎓', '#69f0ae');
-    caoSay(I18N.T('إجابة صحيحة، أحسنت! «', 'Correct, well done! “') + right + I18N.T('». +', '”. +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + qT + I18N.T(' ث.', 's.'), true);
+    caoReact = INSP_REACT.ok[Math.random() * INSP_REACT.ok.length | 0]; inspector.t = 0; inspEmote(caoReact.emo);
+    caoSay(I18N.T(caoReact.ar + ' «', caoReact.en + ' “') + right + I18N.T('» +', '” +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + qT + I18N.T(' ث', 's'), true);
   } else {
     const lost = Math.min(score, IQ.penalty);
     score = Math.max(0, score - IQ.penalty);
@@ -5252,10 +5318,13 @@ function quizAnswer(i){
     logMistake({ k: 'quiz', txt: right, pts: IQ.penalty });
     snd('error'); penaltyFx(lost, true);
     spawnFloatTag('−' + IQ.penalty, '#ff5252');
-    caoSay(I18N.T('إجابة خاطئة. الإجابة الصحيحة: «', 'Wrong answer. The correct one is: “') + right + I18N.T('». −', '”. −') + IQ.penalty + I18N.T(' نقطة.', ' pts.'), false);
+    caoReact = INSP_REACT.bad[Math.random() * INSP_REACT.bad.length | 0]; inspector.t = 0; inspEmote(caoReact.emo);
+    caoSay(I18N.T(caoReact.ar + '. الصحيح: «', caoReact.en + '. Correct: “') + right + I18N.T('» −', '” −') + IQ.penalty + I18N.T(' نقطة', ' pts'), false);
   }
   clearTimeout(caoHoldT);
-  caoHoldT = setTimeout(caoEnd, ok ? 3800 : 5200);
+  /* أسرع من قبل (كان 3.8/5.2 ث)، ونقرة أو Enter بعد لحظة تُكمل فوراً */
+  caoSkipAt = performance.now() + 450;
+  caoHoldT = setTimeout(caoEnd, ok ? 2300 : 3600);
   hud();
 }
 let last = performance.now();
@@ -5589,9 +5658,10 @@ const pairX = caoQ.active ? (px.x + inspector.x) / 2 : px.x, pairZ = caoQ.active
 const midX = px.x + (pairX - px.x) * caoView, midZ = px.z + (pairZ - px.z) * caoView;
 const camX = Math.max(-camMaxX, Math.min(camMaxX, midX));
 const wide = innerWidth >= innerHeight;
-const sideShift = (wide ? 4.6 : 0) * caoView, upShift = (wide ? 0 : 8.5) * caoView;   // عرضي: الفقاعة يميناً · طولي: الفقاعة أسفل الشاشة
-C.position.lerp(camTarget.set(camX + evacView + sideShift, 9.6 - 1.9 * caoView, midZ + upShift + 11.0 - 2.6 * caoView), 1 - Math.exp(-cdt*9));
-camLook.lerp(camLookT.set(midX + evacView + sideShift, 1.15 + 0.5 * caoView, midZ + upShift - 2.0 + 1.4 * caoView), 1 - Math.exp(-cdt*10));
+const cine = caoQ.mode === 'quiz' ? 1 : 0;   // لقطة سينمائية لسؤال المفتش: أقرب وأخفض على مستوى الصدر
+const sideShift = (wide ? 4.6 - 2.7 * cine : 0) * caoView, upShift = (wide ? 0 : 8.5 - 2.5 * cine) * caoView;   // عرضي: الفقاعة يميناً · طولي: الفقاعة أسفل الشاشة
+C.position.lerp(camTarget.set(camX + evacView + sideShift, 9.6 - (1.9 + 2.6 * cine) * caoView, midZ + upShift + 11.0 - (2.6 + 2.2 * cine) * caoView), 1 - Math.exp(-cdt*(cine ? 6 : 9)));
+camLook.lerp(camLookT.set(midX + evacView + sideShift, 1.15 + (0.5 + 0.45 * cine) * caoView, midZ + upShift - 2.0 + (1.4 + 0.6 * cine) * caoView), 1 - Math.exp(-cdt*(cine ? 7 : 10)));
 C.lookAt(camLook);
 if(!FD.on && !EXIT_GATE.active && !STUDY.on) pl.visible = true;
 }
