@@ -242,14 +242,17 @@
     '  diffuseColor *= texelColor;',
     '#endif'
   ].join('\n');
-  function restoreMaterial(sm, uniforms) {
+  /* shellOff > 0: نسخة «بطانة» منكمشة للداخل على طول الأعمدة بنفس الخامة والإسقاط (vRP من الموضع الأصلي)،
+     تُرى عبر الشقوق بين رقع المجسّم فتملؤها بلون المنطقة نفسها بدل ظلام داخل الرأس */
+  function restoreMaterial(sm, uniforms, shellOff) {
     sm.onBeforeCompile = function (sh) {
       sh.uniforms.restoMap = uniforms.restoMap; sh.uniforms.restoOn = uniforms.restoOn; sh.uniforms.restoCam = uniforms.restoCam;
-      sh.vertexShader = 'varying vec3 vRP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRP = position;');
+      sh.vertexShader = 'varying vec3 vRP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRP = position;' + (shellOff ? '\n  transformed -= normalize( objectNormal ) * ' + shellOff.toFixed(5) + ';' : ''));
       sh.fragmentShader = 'uniform sampler2D restoMap;\nuniform float restoOn;\nuniform float restoCam;\nvarying vec3 vRP;\n' + sh.fragmentShader.replace('#include <map_fragment>', RESTO_GLSL);
     };
-    sm.customProgramCacheKey = function () { return 'inspector-resto'; };
+    sm.customProgramCacheKey = function () { return shellOff ? 'inspector-resto-shell' : 'inspector-resto'; };
   }
+  var INSP_SHELL = 0.006;   // عمق البطانة بوحدات المجسّم الأصلي (قامته 1.9) ≈ 1 سم في اللعبة
   function loadResto(url) {
     return new Promise(function (resolve) {
       new THREE.TextureLoader().load(url, function (t) {
@@ -275,6 +278,7 @@
             // جهة الكاميرا في فضاء المجسّم: 1 أمامه، 0 خلفه (تُحدَّث قبل كل رسم)
             function camSide(r, sc, cam) { camL.setFromMatrixPosition(cam.matrixWorld); this.worldToLocal(camL); camL.y -= 1.0; RU.restoCam.value = THREE.MathUtils.smoothstep(camL.z / Math.max(camL.length(), 1e-4), -0.25, 0.25); }
             S.resto = RU;
+            var shellOf = [];
             model.traverse(function (o) {
               if (o.isMesh || o.isSkinnedMesh) {
                 o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
@@ -285,7 +289,20 @@
                 // الشبكة المصدر (بعد تخفيضها) فيها شقوق دقيقة بين الرقع؛ إظهار الوجه الداخلي وتلوينه بلون الموضع نفسه يملؤها بصرياً
                 if (sm.map && restoTex) { restoreMaterial(sm, RU); sm.side = THREE.DoubleSide; o.onBeforeRender = camSide; }
                 o.material = sm;
+                if (o.isSkinnedMesh) shellOf.push(o);
               }
+            });
+            // البطانة: لكل شبكة مُهيكلة نسخة تشاركها الهندسة والهيكل العظمي نفسيهما فتتحرك معها تماماً
+            shellOf.forEach(function (o) {
+              var sm2 = o.material.clone(); sm2.side = THREE.FrontSide;
+              if (sm2.map && restoTex) restoreMaterial(sm2, RU, INSP_SHELL);
+              else { sm2.onBeforeCompile = function (sh) { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed -= normalize( objectNormal ) * ' + INSP_SHELL.toFixed(5) + ';'); }; sm2.customProgramCacheKey = function () { return 'inspector-shell'; }; }
+              var sh = new THREE.SkinnedMesh(o.geometry, sm2);
+              sh.name = (o.name || 'mesh') + '-shell'; sh.frustumCulled = false; sh.castShadow = false; sh.receiveShadow = true;
+              sh.position.copy(o.position); sh.quaternion.copy(o.quaternion); sh.scale.copy(o.scale);
+              sh.bindMode = o.bindMode; sh.bind(o.skeleton, o.bindMatrix);
+              if (sm2.map && restoTex) sh.onBeforeRender = o.onBeforeRender;
+              o.parent.add(sh);
             });
             model.updateMatrixWorld(true);
             var box = new THREE.Box3().setFromObject(model);
