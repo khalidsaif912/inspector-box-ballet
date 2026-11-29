@@ -252,6 +252,36 @@
     };
     sm.customProgramCacheKey = function () { return shellOff ? 'inspector-resto-shell' : 'inspector-resto'; };
   }
+  /* جانبا الجذع تحت الإبط كانا مربوطين بعظمة الذراع (حتى 90%)، فحين تنزل الذراعان من وضع الربط المفتوح
+     يُسحب الفيست للداخل ويبدو مشدوداً. ننقل وزن الذراع لتلك النقاط إلى عظمة الصدر Spine2 بتدرّج ناعم عند حدّ الجذع.
+     الإحداثيات بوحدات المجسّم الأصلي (قامته 1.9): الجذع حتى |x|≈0.21، والإبط عند y≈1.36. */
+  var PIT = { y0: 0.98, y1: 1.36, x0: 0.17, x1: 0.245 };
+  function fixArmpits(o) {
+    var g = o.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
+    if (!P || !J || !W || !o.skeleton) return;
+    var idx = function (n) { for (var i = 0; i < o.skeleton.bones.length; i++) if (o.skeleton.bones[i].name === n) return i; return -1; };
+    var arms = [idx('mixamorigLeftArm'), idx('mixamorigRightArm')], spine = idx('mixamorigSpine2');
+    if (spine < 0 || arms[0] < 0) return;
+    var GET = ['getX', 'getY', 'getZ', 'getW'], SET = ['setX', 'setY', 'setZ', 'setW'];   // r128 بلا getComponent
+    var gc = function (A, v, k) { return A[GET[k]](v); }, sc = function (A, v, k, x) { A[SET[k]](v, x); };
+    var ss = function (a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (var v = 0; v < P.count; v++) {
+      var y = P.getY(v); if (y < PIT.y0 || y > PIT.y1) continue;
+      // كلما كانت النقطة أقرب إلى مركز الجذع وأبعد عن الإبط، انتقل وزن الذراع كله إلى الصدر
+      var keep = Math.max(ss(PIT.x0, PIT.x1, Math.abs(P.getX(v))), ss(PIT.y1 - 0.06, PIT.y1, y));
+      if (keep >= 0.999) continue;
+      var moved = 0, sIdx = -1;
+      for (var k = 0; k < 4; k++) {
+        var j = gc(J, v, k), w = gc(W, v, k);
+        if (j === spine && w > 0) sIdx = k;
+        if ((j === arms[0] || j === arms[1]) && w > 0) { moved += w * (1 - keep); sc(W, v, k, w * keep); }
+      }
+      if (moved <= 0) continue;
+      if (sIdx < 0) { var lo = 0; for (k = 1; k < 4; k++) if (gc(W, v, k) < gc(W, v, lo)) lo = k; sIdx = lo; moved += gc(W, v, lo); sc(J, v, lo, spine); sc(W, v, lo, 0); }
+      sc(W, v, sIdx, gc(W, v, sIdx) + moved);
+    }
+    J.needsUpdate = true; W.needsUpdate = true;
+  }
   var INSP_SHELL = 0.006;   // عمق البطانة بوحدات المجسّم الأصلي (قامته 1.9) ≈ 1 سم في اللعبة
   function loadResto(url) {
     return new Promise(function (resolve) {
@@ -292,6 +322,7 @@
                 if (o.isSkinnedMesh) shellOf.push(o);
               }
             });
+            shellOf.forEach(fixArmpits);
             // البطانة: لكل شبكة مُهيكلة نسخة تشاركها الهندسة والهيكل العظمي نفسيهما فتتحرك معها تماماً
             shellOf.forEach(function (o) {
               var sm2 = o.material.clone(); sm2.side = THREE.FrontSide;
