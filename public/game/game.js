@@ -4724,15 +4724,15 @@ afterLoad(() => {
     console.warn('[inspector] Mixamo inspector unavailable, using classic rig:', err);
     if(window.InspectorRig && window.InspectorRig.create) attachInspector(window.InspectorRig.create(), 'game/models/inspector.glb?v=4', 1.55, 'classic GLB').catch(e => console.warn('[inspector] fallback to procedural:', e));
   };
-  /* المفتش العُماني (Meshy، خامات PBR) بحركات: مشي، وقوف، انحناء لفحص الطرد، موافقة، رفض بالإصبع؛ نسخة أخف للهواتف، وعند تعذّر التحميل نعود للمفتش السابق ثم للأقدم */
+  /* المفتش العُماني (Meshy، خامات PBR) بحركات هادئة: مشي، وقوف ثابت، إنصات أثناء السؤال، انحناء لفحص الطرد، موافقة، ويد على الخصر عند الخطأ؛ نسخة أخف للهواتف، وعند تعذّر التحميل نعود للمفتش السابق ثم للأقدم */
   const tryMx = err => {
     console.warn('[inspector] Omani inspector unavailable, using previous Mixamo inspector:', err);
     attachInspector(window.MixamoInspector.create(), 'game/models/inspector-mx.glb', 0, 'Mixamo').catch(tryOld);
   };
   /* ?v= يتغيّر مع كل تعديل للمجسّم: ملفات glb تُخزَّن في المتصفح يوماً كاملاً فلا يصل التحديث بدونه */
-  const OMANI_V = 2;
+  const OMANI_V = 3;
   const omaniUrl = (matchMedia('(pointer: coarse)').matches ? 'game/models/inspector-omani-mobile.glb' : 'game/models/inspector-omani.glb') + '?v=' + OMANI_V;
-  if(window.MixamoInspector) attachInspector(window.MixamoInspector.create({ clean: true, clips: { Idle: 'idle', Walking: 'walk', Running: 'run', Female_Bend_Over_Pick_Up_Inspect: 'look_down', Agree_Gesture: 'thumbs', Finger_Wag_No: 'head_no' }, walkTs: 1, walkNat: 3.5 }), omaniUrl, 0, 'Omani').catch(tryMx);
+  if(window.MixamoInspector) attachInspector(window.MixamoInspector.create({ clean: true, clips: { Idle_3: 'idle', Walking: 'walk', Running: 'run', Female_Bend_Over_Pick_Up_Inspect: 'look_down', Agree_Gesture: 'thumbs', Hand_on_Hip_Gesture: 'head_no', Listening_Gesture: 'listen' }, modes: { cao_inspect: 'listen' }, walkTs: 1, walkNat: 3.5 }), omaniUrl, 0, 'Omani').catch(tryMx);
   else tryOld('no loader');
 });
 

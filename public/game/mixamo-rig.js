@@ -296,10 +296,12 @@
      clean: true  → يُبقي مواد PBR الأصلية (لون + تضاريس + خشونة) ويتخطى طبقة الترميم والبطانة وتصحيح الإبط
                     لأنها مضبوطة على إسقاط وأبعاد المجسّم القديم فقط.
      clips: { 'اسم المقطع في الملف': 'الاسم الذي تطلبه اللعبة' } مثل { Walking: 'walk', Idle: 'idle' }.
-     walkTs: سرعة تشغيل حركة المشي حين لا تمرّر اللعبة السرعة (المشي في المجسّم الجديد أسرع بطبيعته). */
+     walkTs: سرعة تشغيل حركة المشي حين لا تمرّر اللعبة السرعة (المشي في المجسّم الجديد أسرع بطبيعته).
+     modes: { وضع اللعبة: اسم المقطع } يستبدل اختيارات INSP_CLIP لهذا المجسّم فقط، مثل { cao_inspect: 'listen' }. */
   function createInspector(opts) {
     opts = opts || {};
     var CLEAN = !!opts.clean;
+    var CLIPS = Object.assign({}, INSP_CLIP, opts.modes || {});
     var S = { mixer: null, actions: {}, cur: null, loaded: false, root: null, armL: null, armR: null, foreL: null, foreR: null, head: null };
     var vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), vT = new THREE.Vector3(), vDown = new THREE.Vector3(0, -1, 0), qW = new THREE.Quaternion(), qA = new THREE.Quaternion(), qP = new THREE.Quaternion();
     function load(url) {
@@ -382,7 +384,7 @@
       if (!S.loaded) return;
       var dt = Math.min(p.dt || 0.016, 0.05);
       var mode = p.mode || (p.moving ? 'walk' : 'idle');
-      var next = INSP_CLIP[mode] || 'idle';
+      var next = CLIPS[mode] || 'idle';
       if (!S.actions[next]) next = 'idle';
       if (next !== S.cur) {
         var from = S.actions[S.cur], to = S.actions[next];
