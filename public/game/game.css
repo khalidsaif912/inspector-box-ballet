@@ -13,7 +13,7 @@ canvas{display:block;position:absolute;inset:0}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 #inspect{position:relative;flex:0 1 auto;min-width:0;margin:0 auto;align-self:center;background:rgba(10,18,28,.92);color:#ffdb4d;font-size:14px;pointer-events:none;display:none;border:1px solid rgba(255,219,77,.55);padding:6px 14px;border-radius:12px;transition:opacity .35s;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 #inspect.fade{opacity:.45}
-#toast{position:absolute;top:38%;left:50%;transform:translateX(-50%);font-size:24px;font-weight:900;opacity:0;transition:opacity .25s,transform .25s;z-index:6;text-shadow:0 2px 12px #000;pointer-events:none;text-align:center;max-width:90%}
+#toast{position:absolute;top:max(38%,var(--lane-min,0px));left:50%;transform:translateX(-50%);font-size:24px;font-weight:900;opacity:0;transition:opacity .25s,transform .25s;z-index:6;text-shadow:0 2px 12px #000;pointer-events:none;text-align:center;max-width:90%}
 #floating-fx{position:absolute;inset:0;pointer-events:none;z-index:7}
 .float-tag{position:absolute;font-size:24px;font-weight:900;transform:translate(-50%,-50%);animation:floatUp .85s forwards}
 .float-tag.pos{text-shadow:0 0 10px rgba(64,255,150,.95),0 2px 0 rgba(0,60,25,.65)}
@@ -136,7 +136,7 @@ canvas{display:block;position:absolute;inset:0}
 #act.held{background:radial-gradient(circle at 35% 30%,#a8f5c0,#2fbf6a 55%,#16803f);box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 16px rgba(47,191,106,.6),inset 0 -6px 10px rgba(0,70,30,.35)}
 #act.held .ic-pick{display:none}
 #act.held .ic-drop{display:block}
-#toast{font-size:clamp(15px,5vmin,24px);top:var(--toast-top,30%)}
+#toast{font-size:clamp(15px,5vmin,24px);top:max(var(--toast-top,30%),var(--lane-min,0px))}
 #inspect .hc{font-size:clamp(17px,5vmin,24px)}
 #inspect{max-width:min(46%,340px);padding:8px 14px}
 
@@ -173,7 +173,7 @@ canvas{display:block;position:absolute;inset:0}
 .cbadge.hot b{animation:pulse .5s infinite alternate}
 .top-btns{z-index:12}
 .top-btns .rbtn{width:calc(var(--hh)*1.15);height:calc(var(--hh)*1.15);background:radial-gradient(circle at 35% 30%,#ffd27a,#f39c12 60%,#c46f00);color:#1a0f00;border:2px solid #fff;box-shadow:0 0 12px rgba(243,156,18,.6),0 4px 10px rgba(0,0,0,.5)}
-#intro{position:absolute;z-index:9;left:50%;top:clamp(120px,22%,200px);transform:translate(-50%,-20px);opacity:0;transition:opacity .35s,transform .35s;width:max-content;max-width:min(92%,420px);padding:14px 18px 12px;border-radius:20px 20px 20px 8px;background:#fff;border:2px solid rgba(15,23,42,.1);color:#0f172a;text-align:right;line-height:1.6;font-size:clamp(13px,3.6vmin,16px);pointer-events:none;box-shadow:0 16px 36px rgba(0,0,0,.5)}
+#intro{position:absolute;z-index:9;left:50%;top:max(clamp(120px,22%,200px),var(--lane-min,0px));transform:translate(-50%,-20px);opacity:0;transition:opacity .35s,transform .35s;width:max-content;max-width:min(92%,420px);padding:14px 18px 12px;border-radius:20px 20px 20px 8px;background:#fff;border:2px solid rgba(15,23,42,.1);color:#0f172a;text-align:right;line-height:1.6;font-size:clamp(13px,3.6vmin,16px);pointer-events:none;box-shadow:0 16px 36px rgba(0,0,0,.5)}
 #intro::after{content:"";position:absolute;bottom:-11px;right:26px;width:22px;height:22px;background:#fff;border-radius:4px;transform:rotate(45deg);box-shadow:6px 6px 14px rgba(0,0,0,.18)}
 #intro.on{opacity:1;transform:translate(-50%,0)}
 #intro b.t{display:block;color:#0f172a;font-size:1.12em;margin-bottom:4px}
@@ -185,7 +185,7 @@ canvas{display:block;position:absolute;inset:0}
 /* ===== إنذار الحريق ومنطقة التجمع ===== */
 #stage.fire::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(190,20,20,.38) 100%);animation:fireVignette .9s infinite alternate}
 @keyframes fireVignette{from{opacity:.45}to{opacity:1}}
-#fire-banner{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--hh) + 10px);transform:translate(-50%,-14px);width:min(94%,520px);z-index:8;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;background:linear-gradient(180deg,rgba(211,47,47,.97),rgba(120,15,15,.97));border:2px solid #ffd54a;border-radius:16px;padding:9px 14px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#fire-banner{position:absolute;left:50%;top:max(calc(env(safe-area-inset-top,0px) + var(--hh) + 10px),var(--lane-min,0px));transform:translate(-50%,-14px);width:min(94%,520px);z-index:8;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;background:linear-gradient(180deg,rgba(211,47,47,.97),rgba(120,15,15,.97));border:2px solid #ffd54a;border-radius:16px;padding:9px 14px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.6)}
 #fire-banner.on{opacity:1;transform:translate(-50%,0)}
 #fire-banner .fb-t{font-weight:900;font-size:clamp(13px,3.8vmin,17px);color:#ffe082;letter-spacing:.3px}
 #fire-banner .fb-en{font-size:clamp(10.5px,3.1vmin,13px);line-height:1.5;color:#fff;direction:ltr;text-align:left;margin-top:3px;font-weight:700}
@@ -217,8 +217,8 @@ canvas{display:block;position:absolute;inset:0}
 #stgfill{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffb300,#ffe082);box-shadow:0 0 8px rgba(255,193,7,.75);transition:width .25s ease}
 #stg.final #stgbar{display:none}
 #stg:has(+ #inspector-badge.on){opacity:0}
-#inspector-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-140%);z-index:8;background:linear-gradient(180deg,#ffd54a,#f39c12);color:#1a0f00;font-weight:900;font-size:clamp(13px,4vmin,17px);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .3s,opacity .25s,visibility .3s;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden}
-#inspector-badge.on{transform:translate(-50%,calc(var(--hh) + 10px));opacity:1;visibility:visible}
+#inspector-badge{position:absolute;top:max(calc(env(safe-area-inset-top,0px) + var(--hh) + 18px),var(--lane-min,0px));left:50%;transform:translate(-50%,-140%);z-index:8;background:linear-gradient(180deg,#ffd54a,#f39c12);color:#1a0f00;font-weight:900;font-size:clamp(13px,4vmin,17px);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .3s,opacity .25s,visibility .3s;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden}
+#inspector-badge.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 #cao-panel{position:absolute;inset:0;z-index:13;display:none;pointer-events:none}
 #cao-panel.on{display:block}
 .cq{position:absolute;left:50%;top:46%;transform:translate(-50%,calc(-100% - 16px));pointer-events:none;width:min(92vw,340px);background:#fff;border:2px solid #cdd2d8;border-radius:18px;padding:10px 12px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5);direction:inherit;opacity:0;transition:opacity .16s;color:#14161b}
@@ -657,9 +657,9 @@ body:not(.ingame) #dash-btn{display:none}
   #inspect .hc{font-size:clamp(15px,3.2vmin,21px)!important}
   #inspect .dgl{width:40px!important;height:40px!important}
   #inspect .emo{font-size:24px!important}
-  #toast{top:var(--toast-top,24%);font-size:clamp(14px,3.4vmin,22px)}
-  #intro{top:clamp(74px,18%,140px);max-width:min(84%,440px);font-size:clamp(11.5px,2.4vmin,14px);padding:10px 14px 9px}
-  #fire-banner{top:calc(env(safe-area-inset-top,0px) + var(--hh) + 6px);width:min(72%,520px);padding:6px 12px}
+  #toast{top:max(var(--toast-top,24%),var(--lane-min,0px));font-size:clamp(14px,3.4vmin,22px)}
+  #intro{top:max(clamp(74px,18%,140px),var(--lane-min,0px));max-width:min(84%,440px);font-size:clamp(11.5px,2.4vmin,14px);padding:10px 14px 9px}
+  #fire-banner{top:max(calc(env(safe-area-inset-top,0px) + var(--hh) + 6px),var(--lane-min,0px));width:min(72%,520px);padding:6px 12px}
   #fire-hint{top:46%;padding:9px 14px}
   #drv{top:calc(env(safe-area-inset-top,0px) + var(--hh)*1.25 + 8px)}
   #code-pad{padding:8px}
@@ -924,7 +924,7 @@ body.tui-left #tui-actions #dash-btn{right:auto;left:calc(var(--tui-act)*.42)}
   #inspect{bottom:calc(var(--tui-sab) + 6px);max-width:min(46vw,300px);padding:5px 10px}
 }
 /* كومبو الرقصة: شارة "Ballet ×N!" تقفز ثم تتلاشى */
-#ballet-banner{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:7;pointer-events:none;
+#ballet-banner{position:absolute;top:max(22%,var(--lane-min,0px));left:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:7;pointer-events:none;
 font-size:clamp(26px,7vmin,46px);font-weight:900;color:#ff8ad8;letter-spacing:.5px;white-space:nowrap;direction:ltr;
 text-shadow:0 0 14px rgba(255,90,200,.9),0 3px 0 rgba(80,0,60,.7);display:flex;flex-direction:column;align-items:center;line-height:1.1}
 #ballet-banner small{display:block;margin:0 auto;font-size:.5em;color:#ffd54a;text-shadow:0 0 10px rgba(255,200,60,.9)}

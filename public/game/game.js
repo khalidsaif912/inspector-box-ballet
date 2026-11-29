@@ -2341,7 +2341,7 @@ const el = document.createElement('div');
 const raw = String(txt).trim();
 el.className = 'float-tag ' + (/^[-−]/.test(raw) ? 'neg' : 'pos') + (tier === 'big' ? ' big' : '');
 el.textContent = I18N.t(txt); el.style.color = col;
-el.style.left = '50%'; el.style.top = '44%';
+el.style.left = '50%'; el.style.top = 'max(44%, var(--fx-min, 0px))';   // لا يبدأ فوق إشعار ظاهر (notice-lane.js)
 $('floating-fx').appendChild(el);
 setTimeout(() => el.remove(), tier === 'big' ? 1000 : 850);
 }
