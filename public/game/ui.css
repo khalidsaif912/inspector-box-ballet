@@ -1503,10 +1503,9 @@ html[lang="en"] #ov.start .pager>*{direction:ltr}
 .uld-sec:disabled{opacity:.4;cursor:default;transform:none;box-shadow:0 4px 0 #1c252c}
 .uld-sec:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 .uld-grid.ok{border-color:#2fe06d;box-shadow:inset 0 0 0 2px #000,0 0 0 4px #2b333a,0 0 24px rgba(47,224,109,.6)}
-.uld-grid.ok::after{content:attr(data-stamp);position:absolute;left:0;right:0;bottom:38%;margin:auto;width:max-content;padding:4px 14px;font:900 clamp(13px,3.6vmin,22px)/1.2 'Cairo',system-ui,sans-serif;color:#2fe06d;border:3px solid #2fe06d;border-radius:8px;background:rgba(6,36,15,.5);transform:rotate(-12deg);animation:uldStamp .35s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none;z-index:5}
 @keyframes uldStamp{from{transform:rotate(-12deg) scale(2.4);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:1}}
 @media (max-height:520px){.uld-status{margin-top:4px;padding:3px 8px}.uld-sec{padding:5px 10px}}
-@media (prefers-reduced-motion:reduce){.uld-pc.pop,.uld-grid.ok::after{animation:none}.uld-cell,.uld-tray{transition:none}}
+@media (prefers-reduced-motion:reduce){.uld-pc.pop,.uld-result{animation:none}.uld-cell,.uld-tray{transition:none}}
 /* --- ملصقات أكبر وأوضح: الملصق يملأ أعلى البطاقة، والكود والفئة في شريط داكن أسفلها --- */
 .uld-pc{justify-content:flex-start;gap:0;padding:calc(var(--u)*.04) 0 0;overflow:hidden}
 .uld-pc img{width:auto;height:68%;aspect-ratio:1;max-width:96%}
@@ -1531,11 +1530,22 @@ html[lang="en"] #ov.start .pager>*{direction:ltr}
 .uld-rules li::before{content:'• ';color:#f5c400}
 .uld-body{flex-direction:column;align-items:stretch;gap:8px}
 .uld-top{display:flex;align-items:center;justify-content:center;gap:10px 16px;flex-wrap:wrap}
+.uld-grid.solved{border-color:#ffd54a;box-shadow:inset 0 0 0 2px #000,0 0 0 4px #2b333a,0 0 24px rgba(255,213,74,.55)}
+.uld-grid.failed{border-color:#ff8a5c;box-shadow:inset 0 0 0 2px #000,0 0 0 4px #2b333a,0 0 20px rgba(255,138,92,.5)}
+/* نتيجة اللغز: بطاقة بجانب المنصة (مكان الأزرار) فلا تغطي الحل؛ تبقى حتى يضغط اللاعب «متابعة» */
+.uld.ended .uld-actions{display:none}
+.uld-result{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(42vw,240px);padding:10px 14px;border-radius:12px;border:3px solid #2fe06d;background:rgba(6,36,15,.85);text-align:center;animation:uldResult .35s cubic-bezier(.2,1.6,.4,1) both}
+.uld-result[hidden]{display:none}
+.uld-result b{font:900 clamp(15px,3.6vmin,22px)/1.2 'Cairo',system-ui,sans-serif;color:#2fe06d}
+.uld-result small{font-size:clamp(11px,2.4vmin,13px);line-height:1.4;color:#e8eef2}
+.uld-result.solved{border-color:#ffd54a;background:rgba(40,30,0,.85)}.uld-result.solved b{color:#ffd54a}
+.uld-result.failed{border-color:#ff8a5c;background:rgba(45,12,6,.85)}.uld-result.failed b{color:#ff8a5c}
+.uld-continue{width:100%;margin-top:2px}
+@keyframes uldResult{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .uld-help{background:#3d3550;border-color:rgba(255,213,74,.35);color:#ffe08a}
 .uld-help b{font-family:ui-monospace,monospace;color:#ff9f8a;font-weight:900}
 .uld-pc.hint{animation:uldHint 1s ease-in-out 3}
 @keyframes uldHint{50%{box-shadow:0 0 0 4px #ffd54a,0 0 22px #ffd54a}}
-.uld-grid.solved::after{content:attr(data-stamp);position:absolute;left:0;right:0;bottom:40%;margin:auto;width:max-content;padding:4px 14px;font:900 clamp(13px,3.4vmin,20px)/1.2 'Cairo',system-ui,sans-serif;color:#ffd54a;border:3px solid #ffd54a;border-radius:8px;background:rgba(40,30,0,.55);transform:rotate(-10deg);pointer-events:none;z-index:5}
 .uld-side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;grid-auto-flow:column;gap:3px 10px;min-width:0;width:100%;align-items:stretch}
 .uld-side .uld-cap{justify-self:center}
 .uld-tray{min-height:calc(var(--u) + 12px);align-content:flex-start}

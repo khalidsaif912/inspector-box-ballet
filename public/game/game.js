@@ -2941,7 +2941,7 @@ if(cardsEl.root) cardsEl.root.addEventListener('pointerdown', e => e.stopPropaga
 
 /* ===== لغز خطة تحميل ULD — 200 نقطة: رحلة ركاب ومنصة 3×3 =====
    القواعد والتوليد والتحقق في gameRules.uld؛ هنا الواجهة فقط. المحاكاة تتجمد أثناءه (dt = 0). */
-const uldEl = { root: $('uld'), grid: $('uld-grid'), tray: $('uld-tray'), off: $('uld-off'), fill: $('uld-fill'), time: $('uld-time'), bar: document.querySelector('#uld .cards-bar'), info: $('uld-info'), ok: $('uld-ok'), x: $('uld-x'), detail: $('uld-detail'), count: $('uld-count'), undo: $('uld-undo'), reset: $('uld-reset'), hint: $('uld-hint'), solve: $('uld-solve') };
+const uldEl = { result: $('uld-result'), resultT: $('uld-result-t'), resultS: $('uld-result-s'), cont: $('uld-continue'), root: $('uld'), grid: $('uld-grid'), tray: $('uld-tray'), off: $('uld-off'), fill: $('uld-fill'), time: $('uld-time'), bar: document.querySelector('#uld .cards-bar'), info: $('uld-info'), ok: $('uld-ok'), x: $('uld-x'), detail: $('uld-detail'), count: $('uld-count'), undo: $('uld-undo'), reset: $('uld-reset'), hint: $('uld-hint'), solve: $('uld-solve') };
 /* أسماء الشحنات الخاصة (رموز IATA للمناولة). الأيقونة null تعني ملصق الخطر الرسمي بدل الرمز. */
 const ULD_NAMES = {
   HUM: ['⚰️', 'رفات بشري (تابوت)', 'Human remains (coffin)'],
@@ -2991,6 +2991,7 @@ function uldHelpText(){
   uldEl.hint.title = I18N.T('يكشف خطأً في الخطة أو يضع شحنة في مكانها الصحيح — يخصم ' + U.hintCost + ' نقطة', 'Shows a mistake or places one shipment correctly — costs ' + U.hintCost + ' points') + ' (' + left + '/' + U.maxHints + ')';
   uldEl.hint.setAttribute('aria-label', uldEl.hint.title);
   uldEl.solve.textContent = '🧩';
+  if(uldEl.cont) uldEl.cont.textContent = I18N.T('متابعة اللعبة ▶', 'Continue ▶');
   uldEl.solve.title = I18N.T('يعرض الخطة الصحيحة كاملة بدون مكافأة — يخصم ' + U.solveCost + ' نقطة', 'Shows the full correct plan, no reward — costs ' + U.solveCost + ' points');
   uldEl.solve.setAttribute('aria-label', uldEl.solve.title);
 }
@@ -3252,11 +3253,11 @@ function uldSolve(){
   for(const p of uldP.pieces) uldP.loc[p.id] = p.cao ? 'off' : 'tray';
   sol.forEach((id, i) => { if(id) uldP.loc[id] = i; });
   uldP.sel = null; uldP.pop = null; uldP.hintId = null;
-  uldEl.grid.dataset.stamp = I18N.T('الحل الصحيح', 'CORRECT PLAN'); uldEl.grid.classList.add('solved');
+  uldEl.grid.classList.add('solved');
   uldRender();
+  uldEnd('solved', I18N.T('🧩 الحل الصحيح', '🧩 Correct plan'), I18N.T('بدون مكافأة · خُصمت ' + U.solveCost + ' نقطة', 'No reward · ' + U.solveCost + ' points deducted'));
   uldEl.info.textContent = I18N.T('🧩 هذه خطة صحيحة — بدون مكافأة (−' + U.solveCost + '). جرّب لغزاً جديداً من المحطة', '🧩 This is a correct plan — no reward (−' + U.solveCost + '). Try a new puzzle at the station');
   toast(I18N.T('🧩 عرض حل ULD −' + U.solveCost, '🧩 ULD solution shown −' + U.solveCost), '#ff8a5c', 2400);
-  uldP.closing = setTimeout(uldHide, 5000);
 }
 if(uldEl.hint) uldEl.hint.addEventListener('click', uldHint);
 /* بعد إجابة سؤال المفتش: نقرة في أي مكان أو Enter/مسافة تُكمل الوردية فوراً */
@@ -3268,33 +3269,58 @@ function caoSkip(e){
 addEventListener('pointerdown', caoSkip, true);
 addEventListener('keydown', caoSkip, true);
 if(uldEl.solve) uldEl.solve.addEventListener('click', uldSolve);
+/* نهاية اللغز (فوز، عرض الحل، انتهاء الوقت): الخطة تبقى ظاهرة كاملة، والنتيجة في بطاقة بجانبها،
+   ولا يُغلق اللغز إلا حين يضغط اللاعب «متابعة» (أو Enter/Esc/✕). اللعبة متوقفة أثناءها (dt = 0). */
+function uldEnd(kind, title, sub){
+  uldEl.root.classList.add('ended');
+  uldEl.result.className = 'uld-result ' + kind; uldEl.result.hidden = false;
+  uldEl.resultT.textContent = title; uldEl.resultS.textContent = sub || '';
+  uldRender();
+  setTimeout(() => { if(uldP.active && uldP.closing) try { uldEl.cont.focus({ preventScroll: true }); } catch(e){} }, 60);
+}
+function uldContinue(){
+  if(!uldP.active || !uldP.closing) return;
+  uldHide();
+}
+if(uldEl.cont) uldEl.cont.addEventListener('click', uldContinue);
 function uldHide(){
+  if(uldEl.result){ uldEl.result.hidden = true; uldEl.root.classList.remove('ended'); }
+  uldEl.grid.classList.remove('ok', 'solved', 'failed');
   uldEl.root.style.display = 'none'; uldP.active = false; uldP.closing = 0; uldP.sel = null; cancelAnimationFrame(uldP.raf); uldDragCancel();
 }
 function uldWin(){
   const U = gameRules.uld;
   uldP.closing = 1;
   fwShow(7); snd('cardwin');
-  uldEl.grid.dataset.stamp = I18N.T('معتمدة ✔', 'APPROVED ✔'); uldEl.grid.classList.add('ok'); uldP.sel = null; uldRender();
+  uldEl.grid.classList.add('ok'); uldP.sel = null; uldRender();
   score += U.reward; const uT = tGain(U.timeBonus);
   uldP.done = true; uldScreenPaint();
   spawnFloatTag('+' + U.reward + ' 📋', '#ffd54a', 'big');
   uldEl.info.textContent = I18N.T('✅ خطة سليمة! وقّع المشرف على NOTOC', '✅ Safe plan! The supervisor signed the NOTOC');
   toast(I18N.T('📋 خطة تحميل ULD معتمدة +' + U.reward + ' و +' + uT + ' ث', '📋 ULD load plan approved +' + U.reward + ' and +' + uT + 's'), '#69f0ae', 2600);
   hud();
-  uldP.closing = setTimeout(uldHide, 1700);
+  uldEnd('ok', I18N.T('✔ خطة معتمدة', '✔ Plan approved'), I18N.T('+' + U.reward + ' نقطة و +' + uT + ' ث', '+' + U.reward + ' points and +' + uT + 's'));
 }
 function uldFail(){
   const U = gameRules.uld, lost = Math.min(score, U.failPenalty);
   uldP.closing = 1;
   score -= lost; snd('error'); addShake(.4); penaltyFx(lost, true);
   spawnFloatTag('−' + U.failPenalty, '#ff5252', 'big');
-  uldEl.info.textContent = I18N.T('⏱ انتهى الوقت — أقلعت الرحلة بدون الشحنة', '⏱ Time is up — the flight left without the cargo');
   toast(I18N.T('❌ فشلت خطة تحميل ULD −' + U.failPenalty, '❌ ULD load plan failed −' + U.failPenalty), '#ff5252', 2400);
   hud();
-  uldP.closing = setTimeout(uldHide, 1300);
+  // نعرض خطة صحيحة ليتعلم اللاعب منها (الغرامة نفسها، بلا مكافأة)
+  const sol = U.solve(uldP.pieces);
+  if(sol){
+    for(const p of uldP.pieces) uldP.loc[p.id] = p.cao ? 'off' : 'tray';
+    sol.forEach((id, i) => { if(id) uldP.loc[id] = i; });
+  }
+  uldP.sel = null; uldP.pop = null; uldP.hintId = null;
+  uldEl.grid.classList.add('failed');
+  uldEl.info.textContent = I18N.T('⏱ انتهى الوقت — أقلعت الرحلة بدون الشحنة. هذه خطة صحيحة للتعلّم', '⏱ Time is up — the flight left without the cargo. Here is a correct plan to learn from');
+  uldEnd('failed', I18N.T('⏱ انتهى الوقت', '⏱ Time is up'), I18N.T('هذه هي الخطة الصحيحة · خُصمت ' + U.failPenalty + ' نقطة', 'This is the correct plan · ' + U.failPenalty + ' points deducted'));
 }
 function uldClose(){
+  if(uldP.active && uldP.closing){ uldContinue(); return; }   // بعد النهاية: ✕ = متابعة بلا غرامة
   if(!uldP.active || uldP.closing) return;
   const q = gameRules.uld.quitPenalty, lost = Math.min(score, q);
   score -= lost; snd('error'); penaltyFx(lost, false);
@@ -3304,6 +3330,7 @@ function uldClose(){
 }
 function uldReset(){
   uldP.done = false; uldP.active = false; uldP.sel = null; cancelAnimationFrame(uldP.raf); clearTimeout(uldP.closing); uldP.closing = 0;
+  if(uldEl.result){ uldEl.result.hidden = true; uldEl.root.classList.remove('ended'); uldEl.grid.classList.remove('ok', 'solved', 'failed'); }
   if(uldEl.root) uldEl.root.style.display = 'none';
   if(typeof uldScreenPaint === 'function') uldScreenPaint();
 }
@@ -3956,7 +3983,7 @@ if(caoQ.active){
 }
 if(frzP.active){ frzKey(e); return; }
 if(cardP.active){ e.preventDefault(); if(e.code === 'Escape') cardsClose(); return; }
-if(uldP.active){ if(e.code === 'Escape'){ e.preventDefault(); uldClose(); } else if(e.code === 'Enter'){ e.preventDefault(); uldSubmit(); } return; }
+if(uldP.active){ if(e.code === 'Escape'){ e.preventDefault(); uldClose(); } else if(e.code === 'Enter' || e.code === 'NumpadEnter'){ e.preventDefault(); if(uldP.closing) uldContinue(); else uldSubmit(); } return; }
 if(fire.keypad){ handlePadKey(e); return; }
 key[e.code] = 1;
 /* Esc / P = إيقاف مؤقت أو متابعة */

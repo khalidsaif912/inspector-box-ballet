@@ -296,3 +296,36 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(u.locked).toBe(false);
   });
 });
+
+describe("ULD puzzle ending (player keeps the plan in view)", () => {
+  const game = readFileSync("public/game/game.js", "utf8");
+  const css = readFileSync("public/game/ui.css", "utf8");
+  const html = readFileSync("public/game.html", "utf8");
+
+  it("never stamps a label on top of the plan", () => {
+    expect(css).not.toMatch(/\.uld-grid\.(ok|solved|failed)::after/);
+    expect(game).not.toContain("uldEl.grid.dataset.stamp");
+  });
+
+  it("shows the result beside the plan, not over it", () => {
+    expect(html).toMatch(/<div class="uld-actions">[\s\S]*?<\/div><div id="uld-result"/);
+    expect(css).toContain(".uld.ended .uld-actions{display:none}");
+  });
+
+  it("stays open until the player presses Continue (no auto-close)", () => {
+    expect(game).not.toMatch(/setTimeout\(uldHide/);
+    expect(game).toContain("if(uldEl.cont) uldEl.cont.addEventListener('click', uldContinue);");
+    // Enter يكمل بعد النهاية، و✕ بعد النهاية متابعة بلا غرامة
+    expect(game).toContain("if(uldP.closing) uldContinue(); else uldSubmit();");
+    expect(game).toContain("if(uldP.active && uldP.closing){ uldContinue(); return; }");
+  });
+
+  it("shows a correct plan when time runs out", () => {
+    const fail = game.slice(
+      game.indexOf("function uldFail(){"),
+      game.indexOf("function uldClose(){"),
+    );
+    expect(fail).toContain("U.solve(uldP.pieces)");
+    expect(fail).toContain("uldEnd('failed'");
+  });
+});
