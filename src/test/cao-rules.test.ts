@@ -42,7 +42,10 @@ const cao = rules.cao;
 describe("CAO parcels (Cargo Aircraft Only)", () => {
   it("marks only the codes that cannot fly on passenger aircraft", () => {
     expect(cao.label).toBe("CAO");
-    expect(cao.codes.slice().sort()).toEqual(["RLI", "ROX", "RPG", "RRY"]);
+    expect(cao.codes.slice().sort()).toEqual(["RLI", "RPG"]);
+    // مؤكسدات 5.1 ومشعّة 7 مسموحة على طائرات الركاب حسب IATA
+    expect(cao.isCao("ROX")).toBe(false);
+    expect(cao.isCao("RRY")).toBe(false);
     expect(cao.isCao("RPG")).toBe(true);
     expect(cao.isCao("RFL")).toBe(false);
     expect(cao.isCao("")).toBe(false);
