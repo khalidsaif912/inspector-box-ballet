@@ -95,7 +95,7 @@ describe("Combo music", () => {
   it("speeds up and adds layers as the combo grows", () => {
     const lv = [1, 2, 3, 5].map((c) => rules.music.level(c, false));
     expect(lv.map((l) => l.layers)).toEqual([0, 1, 2, 3]);
-    for (let i = 1; i < lv.length; i++) expect(lv[i].bpm).toBeGreaterThan(lv[i - 1].bpm);
+    for (let i = 1; i < lv.length; i++) expect(lv[i]!.bpm).toBeGreaterThan(lv[i - 1]!.bpm);
   });
   it("plays fastest with every layer during fever", () => {
     const f = rules.music.level(1, true);

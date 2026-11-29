@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-type Piece = { id: string; imp: string; div: string; kind: string; cao: boolean; sp?: string };
+type Piece = {
+  id: string;
+  imp: string;
+  div: string;
+  kind: string;
+  cao: boolean;
+  sp?: string | undefined;
+};
 type Check = {
   ok: boolean;
   pairs: { a: number; b: number; why: string }[];
@@ -59,7 +66,7 @@ function solve(load: Piece[]): (string | null)[] | null {
     if (blanks > 0 && go(i + 1, blanks - 1)) return true;
     for (let j = 0; j < load.length; j++) {
       if (used[j]) continue;
-      const p = load[j];
+      const p = load[j]!;
       if (i % 3 > 0 && board[i - 1] && u.clash(board[i - 1]!, p)) continue;
       if (i >= 3 && board[i - 3] && u.clash(board[i - 3]!, p)) continue;
       used[j] = true;
@@ -215,7 +222,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
     const blank = board.indexOf(null);
     if (blank >= 0) {
       const b3 = board.slice();
-      b3[blank] = off[0];
+      b3[blank] = off[0]!;
       expect(u.check(pieces, b3, off.slice(1)).caoLoaded).toEqual([off[0]]);
     }
   });
@@ -256,9 +263,9 @@ describe("ULD load-plan puzzle (200 points)", () => {
     const b1 = empty.slice();
     b1[0] = cao.id;
     expect(u.hint(pieces, b1, [])).toMatchObject({ kind: "cao-loaded", id: cao.id, to: "off" });
-    expect(u.hint(pieces, empty, [load[0].id])).toMatchObject({
+    expect(u.hint(pieces, empty, [load[0]!.id])).toMatchObject({
       kind: "wrong-off",
-      id: load[0].id,
+      id: load[0]!.id,
       to: "tray",
     });
 

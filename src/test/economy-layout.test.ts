@@ -39,6 +39,7 @@ const rules = context["WarehouseRules"] as {
     ): { x: number; y: number; z: number };
     stageForScore(stage: number, score: number): number;
     stageProgress(stage: number, score: number): { shown: number; cap: number; percent: number };
+    stageThresholds(): number[];
   };
   scoreboard: {
     accuracy(sorted: number, processed: number): number;
@@ -221,7 +222,7 @@ describe("Shift scoreboard", () => {
   });
 
   it("ties grades B and A to reaching stages 3 and 4", () => {
-    const at = rules.layout.stageThresholds();
+    const at = rules.layout.stageThresholds() as [number, number, number, number, number];
     expect(rules.scoreboard.grade(at[3], 0)).toBe("b");
     expect(rules.scoreboard.grade(at[3] - 1, 100)).toBe("c");
     expect(rules.scoreboard.grade(at[4], 80)).toBe("a");

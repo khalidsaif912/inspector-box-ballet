@@ -42,14 +42,14 @@ describe("Table 9.3.A, DGR 67th edition (2026)", () => {
   const keys = Object.keys(OFFICIAL);
 
   it("transcription is symmetric", () => {
-    for (const a of keys) for (const b of OFFICIAL[a]) expect(OFFICIAL[b]).toContain(a);
+    for (const a of keys) for (const b of OFFICIAL[a]!) expect(OFFICIAL[b]!).toContain(a);
   });
 
   it("game rules match every cell of the official table", () => {
     for (const a of keys)
       for (const b of keys) {
         if (a === b) continue;
-        expect([a, b, rules.conflict(item(a), item(b))]).toEqual([a, b, OFFICIAL[a].includes(b)]);
+        expect([a, b, rules.conflict(item(a), item(b))]).toEqual([a, b, OFFICIAL[a]!.includes(b)]);
       }
   });
 
