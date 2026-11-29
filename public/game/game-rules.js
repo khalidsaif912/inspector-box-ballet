@@ -674,8 +674,9 @@
         all.forEach((p, i) => (p.id = "P" + i));
         return { pieces: all, solutions: best.solutions };
       },
-      // مفتوح: القواعد مطابقة للجدول 9.3.A (الطبعة 67) خلية بخلية
-      locked: false,
+      // مقفل بقرار المستخدم (29 نوفمبر 2026) لحين اعتماد جدول فرز نهائي — القواعد الحالية تطابق
+      // الجدول 9.3.A (الطبعة 67) وكل منطق اللغز جاهز؛ لإعادة فتحه: locked: false
+      locked: true,
       hintCost: 50,
       maxHints: 3,
       solveCost: 100,

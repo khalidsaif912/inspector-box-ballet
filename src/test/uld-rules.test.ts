@@ -292,8 +292,8 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(h).toMatchObject({ kind: "clash", id: "B", other: "A", why: "ice", to: "tray" });
   });
 
-  it("is open now that its rules match Table 9.3.A of DGR 67", () => {
-    expect(u.locked).toBe(false);
+  it("stays locked until the final sorting table is approved", () => {
+    expect(u.locked).toBe(true);
   });
 });
 
