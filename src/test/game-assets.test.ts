@@ -205,8 +205,10 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("const footTop = h - 132, avail = footTop - top - 8, maxW = R - cList;");
   });
 
-  it("does not claim certified compliance with the official chart", () => {
-    expect(game).toContain("جدول مبسّط لأغراض التدريب فقط");
+  it("claims only what was verified: the ✕ marks, against Table 9.3.A of DGR 67", () => {
+    // الادعاء مدعوم باختبار dgr67-table-9-3-a.test.ts الذي يثبّت المصفوفة الرسمية زوجاً زوجاً
+    expect(game).toContain("علامات ✕ مطابقة للجدول 9.3.A — IATA DGR 67 (2026) خلية بخلية");
+    expect(game).toContain("رموز IMP للتدريب");
     expect(game).not.toContain("مطابقة للنص الرسمي");
   });
 
@@ -218,7 +220,9 @@ describe("Game assets and shared rules", () => {
   it("lays the start and shift-end screens out for landscape phones", () => {
     expect(ui).toContain("@media (orientation:landscape) and (max-height:560px)");
     expect(ui).toContain("grid-template-columns:minmax(0,1fr) minmax(146px,190px)");
-    expect(ui).toMatch(/@media \(orientation:landscape\) and \(max-height:560px\)\{\s*#ov \.ep-main\{/);
+    expect(ui).toMatch(
+      /@media \(orientation:landscape\) and \(max-height:560px\)\{\s*#ov \.ep-main\{/,
+    );
     expect(ui).toContain("@media (orientation:landscape) and (max-height:360px)");
   });
 
@@ -254,8 +258,12 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("function safeSpawnPlayer()");
     expect(game).toContain("function findFreeSpot(x, z");
     // بداية الوردية فقط تعيد اللاعب إلى نقطة البداية؛ الترقّي أثناء اللعب يُبقيه في مكانه
-    expect(game).toMatch(/function setStage\(n,silent\)\{[\s\S]{0,700}if\(silent\) safeSpawnPlayer\(\);/);
-    expect(game).toMatch(/function setStage\(n,silent\)\{[\s\S]{0,900}blockedAt\(px\.x, px\.z\)[\s\S]{0,80}findFreeSpot\(px\.x, px\.z\)/);
+    expect(game).toMatch(
+      /function setStage\(n,silent\)\{[\s\S]{0,700}if\(silent\) safeSpawnPlayer\(\);/,
+    );
+    expect(game).toMatch(
+      /function setStage\(n,silent\)\{[\s\S]{0,900}blockedAt\(px\.x, px\.z\)[\s\S]{0,80}findFreeSpot\(px\.x, px\.z\)/,
+    );
   });
 
   it("matches the arcade scoring economy", () => {
@@ -270,7 +278,9 @@ describe("Game assets and shared rules", () => {
     expect(rules).toContain("critBonus: CRIT.bonus");
     // مكافآت الوقت تمر كلها عبر الإرهاق (gameRules.economy.timeGain)
     expect(game).toContain("tGain(5);");
-    expect(game).toContain("function tGain(base){ const g = gameRules.economy.timeGain(base, score); time += g; return g; }");
+    expect(game).toContain(
+      "function tGain(base){ const g = gameRules.economy.timeGain(base, score); time += g; return g; }",
+    );
     expect(game).toContain("score += 50;");
   });
 
@@ -278,7 +288,9 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("const BREATH_SPAWN=[0,5,4.8,4.4,4]");
     expect(game).toContain("RUSH_EVERY=25, RUSH_COUNT=3");
     expect(game).toContain("RUSH_GAP=[0,2,1.9,1.7,1.5]");
-    expect(game).toContain("spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);");
+    expect(game).toContain(
+      "spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);",
+    );
     expect(game).toContain("rushT = RUSH_EVERY; rushN = RUSH_COUNT; rushDelay = 0;");
     expect(game).toContain("spawnT = Math.max(spawnT, BREATH_SPAWN[stage] * 1.4);");
     expect(game).not.toContain("SPAWN_AT");

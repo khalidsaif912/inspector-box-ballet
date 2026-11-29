@@ -35,7 +35,8 @@ describe("Loose pet chase difficulty", () => {
 
   it("keeps dogs harder than cats at every moment", () => {
     for (const t of [0, 10, 16, 20, 26, 31, 40, 60]) {
-      const c = P.petChase("cat", t), d = P.petChase("dog", t);
+      const c = P.petChase("cat", t),
+        d = P.petChase("dog", t);
       expect(d.speed).toBeGreaterThan(c.speed);
       expect(d.flee).toBeGreaterThanOrEqual(c.flee);
       expect(d.catch).toBeLessThanOrEqual(c.catch);

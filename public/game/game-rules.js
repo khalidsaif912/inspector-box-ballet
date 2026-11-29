@@ -449,17 +449,20 @@
 
   // ===== لغز خطة تحميل ULD (200 نقطة): رحلة ركاب ومنصة 3×3 =====
   // يُفتح اختيارياً من محطة ULD الثابتة يسار المستودع، والمكافأة مرة واحدة في الوردية.
-  // تسع شحنات: ضع كل شحنة مسموحة في خانة بحيث لا تتجاور (جنباً إلى جنب، لا قطرياً) شحنتان متعارضتان:
-  //   • تعارضات IATA 9.3.A نفسها (rules.conflict).
-  //   • جدول الشحنات الخاصة (SEP أدناه): الأغذية EAT/PEM/PEP/PES، الحيوانات AVI، البيض المخصب HEG،
-  //     الرفات البشري HUM، الأفلام FIL، الأعضاء LHO، الثلج الجاف ICE، والسوائل المبرّدة RCL.
+  // تسع شحنات: ضع كل شحنة مسموحة في خانة بحيث لا تتجاور (جنباً إلى جنب، لا قطرياً) شحنتان متعارضتان.
+  // المرجع الوحيد: IATA DGR 67 (2026) الجدول 9.3.A (rules.conflict) — صُوِّر وطوبِق خلية بخلية في 29 نوفمبر 2026.
+  // لذلك يضم اللغز فقط الفئات الواردة في الجدول: 1 (عدا 1.4S)، 2.1، 2.2، 2.3، 3، 4.1، 4.2، 4.3، 5.1، 5.2، 8،
+  // و9 لبطاريات الليثيوم (9.3.2.1.3). أُبعدت 1.4S و6.1 و6.2 و7 وباقي الفئة 9 (الملاحظة 2 تحت الجدول)
+  // وكل الشحنات غير الخطرة (أغذية، حيوانات، رفات...) لأن الجدول لا يحكمها.
   // والرحلة ركاب: أي شحنة CAO تُنزَّل (Off-load) ولا تُحمَّل. اللوحة لا تكتب CAO — على اللاعب أن يعرفها من الكود.
+  // ومن نفس الصفحة 9.3.2.2.1: لا يُسمح على طائرة الركاب إلا بمتفجرات 1.4S، فالمتفجرات 1.3G تُنزَّل أيضاً.
   const uld = (() => {
     const COLS = 3,
       ROWS = 3,
       CELLS = COLS * ROWS;
     // شحنات خاصة (IATA Special Handling Codes) تظهر عشوائياً بجانب البضائع الخطرة.
     // sp يميّز أنواع الحيوانات الحية (كلها AVI) لأن بعضها لا يجاور بعضاً.
+    // جدول الشحنات الخاصة محفوظ كمرجع لكنه خارج اللغز حالياً: الجدول 9.3.A لا يغطيها (انظر pools).
     const special = [
       { imp: "HUM", div: "", kind: "hum" }, // رفات بشري في تابوت
       { imp: "EAT", div: "", kind: "food" }, // أغذية للاستهلاك البشري
@@ -525,6 +528,20 @@
       return "";
     };
     const same = (a, b) => a.imp === b.imp && (a.sp || "") === (b.sp || "");
+    // هل الفئة واردة في الجدول 9.3.A؟ (الملاحظة 2: 1.4S و6 و7 و9 عدا الليثيوم ليست فيه)
+    const inTable = (c) => {
+      const d = c.cls;
+      if (is1_4S(d)) return false;
+      if (isExplosive(d)) return true;
+      if (d === "9") return isLithium(c);
+      return !(d.startsWith("6") || d === "7");
+    };
+    // 9.3.2.2.1: على طائرة الركاب لا متفجرات إلا 1.4S
+    const caoOnPax = (c) => rules.cao.codes.indexOf(c.imp) >= 0 || (isExplosive(c.cls) && !is1_4S(c.cls));
+    const fact = (n) => (n <= 1 ? 1 : n * fact(n - 1));
+    // أوزان السحب: الفئات التي يتعارض بعضها مع بعض على طائرة الركاب (3↔5.1، 4.2↔5.1، 4.3↔8) أكثر ظهوراً
+    const WEIGHT = { ROX: 3, RFL: 2, RSC: 2, RFW: 2, RCM: 2 };
+    const MAX_SAME = 3;
     // عدّ الحلول (حتى cap) بتعبئة الخانات بالترتيب وفحص الجار الأيسر والعلوي
     const countSolutions = (pieces, cap) => {
       const lim = cap || 1e9;
@@ -583,17 +600,24 @@
         for (let i = CELLS; i > CELLS - k; i--) n *= i;
         return n;
       },
+      // الترتيبات المختلفة فعلاً حين تتكرر شحنات من نفس الفئة (طردان 5.1 متماثلان لا يُعدّان ترتيبين)
+      arrangementsOf(pieces) {
+        const m = {};
+        pieces.forEach((p) => (m[p.imp + (p.sp || "")] = (m[p.imp + (p.sp || "")] || 0) + 1));
+        let n = api.arrangements(pieces.length);
+        for (const k in m) n /= fact(m[k]);
+        return n;
+      },
       pools() {
-        const caoCodes = rules.cao.codes;
         const seen = new Set();
         const allowed = [],
           cao = [];
         for (const c of hazardCodes) {
-          if (seen.has(c.imp)) continue;
+          if (seen.has(c.imp) || !inTable(c)) continue;
           seen.add(c.imp);
-          (caoCodes.indexOf(c.imp) >= 0 ? cao : allowed).push({ imp: c.imp, div: c.cls, kind: "dg" });
+          (caoOnPax(c) ? cao : allowed).push({ imp: c.imp, div: c.cls, kind: "dg" });
         }
-        return { allowed, special: special.map((p) => Object.assign({}, p)), cao };
+        return { allowed, special: [], cao };
       },
       clashCount(pieces) {
         let n = 0;
@@ -602,26 +626,33 @@
         return n;
       },
       // يبني 9 شحنات: 1–2 منها CAO والباقي يجب تحميله. يُعاد البناء حتى تكون الخطة صعبة وقابلة للحل.
+      // الجدول 9.3.A فيه ثلاثة تعارضات فقط بين الفئات المسموحة على طائرة الركاب، لذلك قد تتكرر الفئة
+      // (حتى 3 طرود منها) كما على منصة حقيقية، فيصعب اللغز دون اختراع تعارضات غير موجودة في الجدول.
       build(rng) {
         const rnd = typeof rng === "function" ? rng : Math.random;
-        const { allowed, special, cao } = api.pools();
+        const { allowed, cao } = api.pools();
         const pick = (bag) => bag.splice(Math.floor(rnd() * bag.length) % bag.length, 1)[0];
+        const bag = [];
+        allowed.forEach((p) => {
+          for (let i = 0; i < (WEIGHT[p.imp] || 1); i++) bag.push(p);
+        });
         let best = null;
         for (let tries = 0; tries < 600; tries++) {
           const nCao = rnd() < 0.5 ? 1 : 2;
           const nLoad = CELLS - nCao;
-          // 3–5 شحنات خاصة عشوائية (جثث، أغذية، حيوانات، بيض...) والباقي بضائع خطرة
-          const nSpecial = 3 + (Math.floor(rnd() * 3) % 3);
-          const sb = special.slice(),
-            db = allowed.slice(),
-            load = [];
-          while (load.length < nSpecial && sb.length) load.push(pick(sb));
-          while (load.length < nLoad && db.length) load.push(pick(db));
+          const load = [],
+            n = {};
+          for (let guard = 0; load.length < nLoad && guard < 200; guard++) {
+            const p = bag[Math.floor(rnd() * bag.length) % bag.length];
+            if ((n[p.imp] || 0) >= MAX_SAME) continue;
+            n[p.imp] = (n[p.imp] || 0) + 1;
+            load.push(p);
+          }
           const cb = cao.slice(),
             off = [];
           while (off.length < nCao && cb.length) off.push(pick(cb));
           if (api.clashCount(load) < api.minClashes) continue;
-          const cap = Math.floor(api.arrangements(load.length) * api.maxRatio);
+          const cap = Math.floor(api.arrangementsOf(load) * api.maxRatio);
           const sols = countSolutions(load, cap + 1);
           if (sols < 1 || sols > cap) continue;
           best = { load, off, solutions: sols };
@@ -629,8 +660,8 @@
         }
         if (!best) {
           // احتياط ثابت مُتحقَّق منه في الاختبارات
-          const by = (imp, sp) => allowed.concat(special).find((p) => p.imp === imp && (p.sp || "") === (sp || ""));
-          const load = [["RGX"], ["RCM"], ["RFL"], ["HUM"], ["PEM"], ["AVI", "dog"], ["AVI", "cat"], ["RPB"]].map((x) => by(x[0], x[1]));
+          const by = (imp) => allowed.find((p) => p.imp === imp);
+          const load = ["ROX", "ROX", "ROX", "RFL", "RFL", "RSC", "RFW", "RCM"].map(by);
           best = { load, off: [cao[0]], solutions: countSolutions(load) };
         }
         const all = best.load
@@ -643,8 +674,8 @@
         all.forEach((p, i) => (p.id = "P" + i));
         return { pieces: all, solutions: best.solutions };
       },
-      // مقفل مؤقتاً: قواعد الفصل قيد المطابقة مع مرجع الطيران العُماني
-      locked: true,
+      // مفتوح: القواعد مطابقة للجدول 9.3.A (الطبعة 67) خلية بخلية
+      locked: false,
       hintCost: 50,
       maxHints: 3,
       solveCost: 100,

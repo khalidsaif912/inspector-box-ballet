@@ -56,7 +56,15 @@ describe("Inspector quiz rules", () => {
   });
 
   it("reads the Firestore field layout (a1..a3, on as 0/1)", () => {
-    const q = quiz.normalize({ _id: "x1", q: " سؤال ", a1: "صح", a2: "خطأ", a3: "", on: 0, ord: 4 });
+    const q = quiz.normalize({
+      _id: "x1",
+      q: " سؤال ",
+      a1: "صح",
+      a2: "خطأ",
+      a3: "",
+      on: 0,
+      ord: 4,
+    });
     expect(q).toMatchObject({ id: "x1", q: "سؤال", a: ["صح", "خطأ"], on: false, ord: 4 });
   });
 
@@ -75,7 +83,9 @@ describe("Inspector quiz rules", () => {
     expect(q.img).toBe("");
     const big = "data:image/jpeg;base64," + "A".repeat(quiz.MAX_IMG);
     expect(quiz.normalize({ q: "?", a: ["1", "2"], img: big }).img).toBe("");
-    expect(quiz.normalize({ q: "?", a: ["1", "2"], img: "data:image/png;base64,AAAA" }).img).toContain("data:image/png");
+    expect(
+      quiz.normalize({ q: "?", a: ["1", "2"], img: "data:image/png;base64,AAAA" }).img,
+    ).toContain("data:image/png");
   });
 
   it("shuffles every answer exactly once and tracks where the correct one lands", () => {
@@ -118,7 +128,8 @@ describe("Inspector quiz rules", () => {
       const avoid = [20, 80, 130, 60];
       const times = quiz.schedule(Math.random, avoid);
       expect(times.length).toBe(quiz.asksPerShift);
-      for (const t of times) for (const c of avoid) expect(Math.abs(t - c)).toBeGreaterThanOrEqual(16);
+      for (const t of times)
+        for (const c of avoid) expect(Math.abs(t - c)).toBeGreaterThanOrEqual(16);
       expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(16);
     }
   });

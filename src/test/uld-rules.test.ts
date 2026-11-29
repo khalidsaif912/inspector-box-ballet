@@ -20,6 +20,7 @@ type Uld = {
   clash(a: Partial<Piece>, b: Partial<Piece>): string;
   countSolutions(pieces: Partial<Piece>[], cap?: number): number;
   arrangements(k: number): number;
+  arrangementsOf(pieces: Partial<Piece>[]): number;
   clashCount(pieces: Partial<Piece>[]): number;
   build(rng?: () => number): { pieces: Piece[]; solutions: number };
   pools(): { allowed: Piece[]; special: Piece[]; cao: Piece[] };
@@ -119,18 +120,55 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(u.clash({ imp: "RCL", div: "2.2" }, { imp: "RGX", div: "1.3G" })).toBe("iata");
   });
 
-  it("mixes random special cargo into every plan", () => {
-    const codes = u.pools().special.map((p) => p.imp);
-    for (const imp of ["HUM", "EAT", "PEP", "PES", "PEM", "AVI", "HEG", "FIL", "ICE"])
-      expect(codes).toContain(imp);
-    const seenSp = new Set<string>();
-    for (let seed = 1; seed <= 40; seed++) {
-      const load = u.build(seeded(seed)).pieces.filter((p) => !p.cao);
-      const specials = load.filter((p) => codes.includes(p.imp));
-      expect(specials.length).toBeGreaterThanOrEqual(3);
-      load.filter((p) => p.sp).forEach((p) => seenSp.add(p.sp!));
-    }
-    expect(seenSp.size).toBeGreaterThanOrEqual(4);
+  it("uses only the classes listed in Table 9.3.A (DGR 67)", () => {
+    // الجدول: 1 عدا 1.4S، 2.1، 2.2، 2.3، 3، 4.1، 4.2، 4.3، 5.1، 5.2، 8، و9 لبطاريات الليثيوم فقط
+    const inTable = new Set([
+      "RGX",
+      "RFG",
+      "RNG",
+      "RPG",
+      "RFL",
+      "RFS",
+      "RSC",
+      "RFW",
+      "ROX",
+      "ROP",
+      "RCM",
+      "RLI",
+    ]);
+    const pools = u.pools();
+    expect(pools.special).toHaveLength(0);
+    for (const p of pools.allowed.concat(pools.cao)) expect(inTable.has(p.imp)).toBe(true);
+    // خارج الجدول (الملاحظة 2) وغير الخطرة: لا تظهر أبداً
+    const banned = [
+      "RXS",
+      "RPB",
+      "RIS",
+      "RRY",
+      "RMD",
+      "ICE",
+      "RCL",
+      "HUM",
+      "EAT",
+      "PEM",
+      "PEP",
+      "PES",
+      "AVI",
+      "HEG",
+      "FIL",
+      "LHO",
+      "PEF",
+      "PIL",
+      "VAL",
+    ];
+    for (let seed = 1; seed <= 60; seed++)
+      for (const p of u.build(seeded(seed)).pieces) expect(banned).not.toContain(p.imp);
+  });
+
+  it("off-loads explosives other than 1.4S from the passenger flight (DGR 9.3.2.2.1)", () => {
+    const cao = u.pools().cao.map((p) => p.imp);
+    expect(cao).toContain("RGX");
+    expect(u.pools().allowed.map((p) => p.imp)).not.toContain("RGX");
   });
 
   it("always builds 9 shipments with 1–2 CAO, solvable but hard", () => {
@@ -140,11 +178,16 @@ describe("ULD load-plan puzzle (200 points)", () => {
       const cao = pieces.filter((p) => p.cao);
       expect(cao.length).toBeGreaterThanOrEqual(1);
       expect(cao.length).toBeLessThanOrEqual(2);
-      cao.forEach((p) => expect(rules.cao.codes).toContain(p.imp));
+      const caoOnPax = (p: Piece) => rules.cao.codes.includes(p.imp) || /^1(?!\.4S$)/.test(p.div);
+      cao.forEach((p) => expect(caoOnPax(p)).toBe(true));
       const load = pieces.filter((p) => !p.cao);
-      load.forEach((p) => expect(rules.cao.codes).not.toContain(p.imp));
+      load.forEach((p) => expect(caoOnPax(p)).toBe(false));
+      // الطرود من نفس الفئة قد تتكرر (حتى 3) — النسبة تُحسب على الترتيبات المختلفة فعلاً
+      const n: Record<string, number> = {};
+      load.forEach((p) => (n[p.imp] = (n[p.imp] || 0) + 1));
+      Object.values(n).forEach((k) => expect(k).toBeLessThanOrEqual(3));
       expect(solutions).toBeGreaterThan(0);
-      expect(solutions / u.arrangements(load.length)).toBeLessThanOrEqual(u.maxRatio);
+      expect(solutions / u.arrangementsOf(load)).toBeLessThanOrEqual(u.maxRatio);
       expect(u.clashCount(load)).toBeGreaterThanOrEqual(u.minClashes);
     }
   });
@@ -242,7 +285,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(h).toMatchObject({ kind: "clash", id: "B", other: "A", why: "ice", to: "tray" });
   });
 
-  it("stays locked until the Oman Air reference is confirmed", () => {
-    expect(u.locked).toBe(true);
+  it("is open now that its rules match Table 9.3.A of DGR 67", () => {
+    expect(u.locked).toBe(false);
   });
 });

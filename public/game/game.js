@@ -806,9 +806,9 @@ g.direction = 'ltr'; g.fillStyle = '#1d5c3d'; g.font = '700 19px ' + MONO;
 g.fillText('✕ = must not be stowed together   ·   blank = no segregation requirement', w / 2, footTop + 50);
 g.direction = I18N.lang === 'en' ? 'ltr' : 'rtl'; g.fillStyle = '#7a3b2a'; g.font = '800 20px ' + SANS;
 g.fillText(I18N.t('قف في المنطقة الخضراء أمام اللوحة — المراجعة بـ ١٠ نقاط مجانية', 'Stand on the green pad — 10 free review points'), w / 2, footTop + 80);
-/* حالة التحقق: لا ندّعي مطابقة خلية‑بخلية؛ اللوحة مبسّطة للتدريب */
-g.direction = I18N.lang === 'en' ? 'ltr' : 'rtl'; g.fillStyle = '#8a2f2f'; g.font = '800 18px ' + SANS;
-g.fillText(I18N.t('حالة التحقق: الرموز مراجَعة — جدول مبسّط لأغراض التدريب فقط، دون مطابقة خلية بخلية للنص الرسمي', 'Verification: codes reviewed — simplified training chart, not cell-by-cell matched to the official text'), w / 2, footTop + 108);
+/* حالة التحقق: علامات ✕ طوبقت خلية بخلية مع صورة الجدول 9.3.A من الطبعة 67 (29 نوفمبر 2026)؛ رموز IMP لم تُطابق نصياً */
+g.direction = I18N.lang === 'en' ? 'ltr' : 'rtl'; g.fillStyle = '#1d5c3d'; g.font = '800 18px ' + SANS;
+g.fillText(I18N.t('✔ علامات ✕ مطابقة للجدول 9.3.A — IATA DGR 67 (2026) خلية بخلية · رموز IMP للتدريب', '✔ ✕ marks match Table 9.3.A — IATA DGR 67 (2026) cell by cell · IMP codes for training'), w / 2, footTop + 108);
 });
 /* اللوحة مضيئة بذاتها: تُقرأ من أي مسافة بلا اعتماد على إضاءة المستودع */
 const mat = new THREE.MeshBasicMaterial({map:tex, toneMapped:false});
@@ -2971,11 +2971,9 @@ function uldText(){
   $('uld-title').textContent = I18N.T('تحميل ULD — ' + f.id + ' ' + f.from + '→' + f.to + ' (ركاب)', 'ULD load — ' + f.id + ' ' + f.from + '→' + f.to + ' (pax)');
   $('uld-sub').textContent = I18N.T(U.seconds + ' ث · +' + U.reward + ' · فشل −' + U.failPenalty + ' · ترك −' + U.quitPenalty, U.seconds + 's · +' + U.reward + ' · fail −' + U.failPenalty + ' · quit −' + U.quitPenalty);
   $('uld-rules').innerHTML = [
-    I18N.T('لا تجاور متعارضين (جدول الطيران العُماني ساتس + DGR 9.3.A) — القطري مسموح', 'No incompatible neighbours (Oman Air SATS chart + DGR 9.3.A) — diagonal OK'),
-    I18N.T('6.1 و6.2 بعيداً عن الأغذية والحيوانات', '6.1/6.2 away from food & animals'),
-    I18N.T('HUM بعيداً عن الأغذية والحيوانات · الحيوانات بعيداً عن الأغذية', 'HUM away from food & animals · animals away from food'),
-    I18N.T('ICE بعيداً عن الحيوانات والبيض · RCL بعيداً عن الحيوانات · القطط ≠ الكلاب · المختبر وحده', 'ICE away from animals & eggs · RCL away from animals · cats ≠ dogs · lab animals alone'),
-    I18N.T('رحلة ركاب: نزّل كل CAO', 'Pax flight: off-load all CAO')
+    I18N.T('لا تجاور فئتين متعارضتين في الجدول <bdi dir="ltr">9.3.A (IATA DGR 67)</bdi> — القطري مسموح', 'No incompatible neighbours per Table 9.3.A (IATA DGR 67) — diagonal OK'),
+    I18N.T('طرود الفئة الواحدة لا تتعارض فيما بينها', 'Packages of the same class never clash with each other'),
+    I18N.T('رحلة ركاب: نزّل كل CAO — ولا متفجرات إلا 1.4S (DGR 9.3.2.2.1)', 'Pax flight: off-load all CAO — no explosives except 1.4S (DGR 9.3.2.2.1)')
   ].map(t => '<li>' + t + '</li>').join('');
   $('uld-deck-cap').textContent = I18N.T('منصة PMC', 'PMC pallet');
   $('uld-tray-cap').textContent = I18N.T('بانتظار التحميل', 'To load');
@@ -3204,7 +3202,7 @@ const ULD_WHY = {
   ice: ['الثلج الجاف ICE يطلق CO₂: لا يجاور الحيوانات ولا البيض المخصب (60 سم على الأقل)', 'Dry ice (ICE) gives off CO₂: not next to animals or hatching eggs (60 cm minimum)'],
   rcl: ['السوائل المبرّدة RCL لا تجاور الحيوانات الحية (60 سم على الأقل)', 'Cryogenic liquid (RCL) not next to live animals (60 cm minimum)'],
   rry: ['المواد المشعة بعيداً عن الحيوانات والبيض المخصب (ملاحظة 4) والأفلام (ملاحظة 3)', 'Radioactive material away from animals and hatching eggs (note 4) and film (note 3)'],
-  iata: ['فئتان متعارضتان في جدول DGR 9.3.A (60 سم على الأقل)', 'Incompatible classes in DGR Table 9.3.A (60 cm minimum)']
+  iata: ['فئتان متعارضتان في الجدول 9.3.A: لا تُرصّان متجاورتين (DGR 9.3.2.1.1)', 'Incompatible classes in Table 9.3.A: never stowed next to each other (DGR 9.3.2.1.1)']
 };
 function uldCharge(cost, tag){
   score -= cost; snd('error'); penaltyFx(cost, false);
@@ -3228,10 +3226,12 @@ function uldHint(){
     for(const p of uldP.pieces) if(uldP.loc[p.id] === h.to) uldP.loc[p.id] = 'tray';
   }
   uldP.loc[h.id] = h.to; uldP.sel = null; uldP.pop = h.id; uldP.hintId = h.id;
+  /* المتفجرات غير 1.4S ممنوعة على طائرة الركاب (DGR 9.3.2.2.1) — نذكر السبب لأن ملصقها لا يقول CAO */
+  const hp = uldP.pieces.find(q => q.id === h.id), xpl = hp && /^1/.test(hp.div || '') && hp.div !== '1.4S' ? [' (لا متفجرات إلا 1.4S — DGR 9.3.2.2.1)', ' (only 1.4S explosives — DGR 9.3.2.2.1)'] : ['', ''];
   const a = uldLbl(h.id), cell = typeof h.to === 'number' ? String.fromCharCode(65 + Math.floor(h.to / 3)) + (h.to % 3 + 1) : '';
   const msg = {
-    'cao-loaded': ['🚫 ' + a + ' شحنة CAO — لا تُحمَّل على رحلة ركاب، نُقلت إلى التنزيل', '🚫 ' + a + ' is CAO — not on a passenger flight, moved to off-load'],
-    'cao-left': ['🚫 ' + a + ' شحنة CAO — نُقلت إلى التنزيل', '🚫 ' + a + ' is CAO — moved to off-load'],
+    'cao-loaded': ['🚫 ' + a + ' شحنة CAO — لا تُحمَّل على رحلة ركاب' + xpl[0] + '، نُقلت إلى التنزيل', '🚫 ' + a + ' is CAO — not on a passenger flight' + xpl[1] + ', moved to off-load'],
+    'cao-left': ['🚫 ' + a + ' شحنة CAO' + xpl[0] + ' — نُقلت إلى التنزيل', '🚫 ' + a + ' is CAO' + xpl[1] + ' — moved to off-load'],
     'wrong-off': ['📦 ' + a + ' ليست CAO — يجب تحميلها، أُعيدت إلى القائمة', '📦 ' + a + ' is not CAO — it must be loaded, returned to the list'],
     clash: ['⚠️ ' + a + ' بجانب ' + uldLbl(h.other) + ': ' + (ULD_WHY[h.why] || ULD_WHY.iata)[0] + ' — أُعيدت إلى القائمة', '⚠️ ' + a + ' next to ' + uldLbl(h.other) + ': ' + (ULD_WHY[h.why] || ULD_WHY.iata)[1] + ' — returned to the list'],
     place: ['📍 ' + a + ' مكانها الصحيح ' + cell, '📍 ' + a + ' belongs in ' + cell]
