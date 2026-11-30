@@ -6,13 +6,49 @@ const CFG = { projectId: 'game1-21af4', apiKey: 'AIzaSyBa5CcYG3aXHVZ1p6NGjy23MqB
 const KEY = 'acg_emp', GKEY = 'acg_guest';
 const ADMIN_EMAIL = 'admin@game1.app';
 let emp = null, dir = null, tok = null, guestLogged = false;
-/* الضيف (بلا رقم وظيفي): رقم ثابت لكل جهاز G-xxxxxx يُحفظ محلياً، فتظهر جلساته ونتائجه في صفحة الإدارة */
+/* الضيف (بلا رقم وظيفي): هوية ثابتة لكل جهاز G-xxxxxx تُحفظ محلياً، فتظهر جلساته ونتائجه في صفحة الإدارة.
+   «بصمة» الجهاز (نظام التشغيل، الطراز، الشاشة، المنطقة الزمنية، اللغة، المعالج والذاكرة) — بلا المتصفح:
+   - تُشتق منها هوية الضيف الجديد، فيبقى الجهاز نفسه ضيفاً واحداً حتى لو فُتحت اللعبة من متصفح آخر أو مُسحت بياناته.
+   - تُحفظ مختصرة في القسم (guest/mobile#abc123) لتجمع صفحة الإدارة الهويات القديمة للجهاز نفسه في صف واحد.
+   - ويُكتب وصف الجهاز في الاسم (مثل «SM-S918B · Android 14 · Chrome») بدل «Guest 123456». */
 const isGuest = id => /^G-/.test(String(id || ''));
+let dev = null;
+function fnv(s){ let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+async function deviceInfo(){
+  if(dev) return dev;
+  const nav = typeof navigator !== 'undefined' ? navigator : {}, ua = nav.userAgent || '';
+  let os = '', ver = '', model = '';
+  const uad = nav.userAgentData;
+  if(uad && uad.getHighEntropyValues){
+    try { const h = await uad.getHighEntropyValues(['model', 'platform', 'platformVersion']); model = h.model || ''; os = h.platform || ''; ver = h.platformVersion || ''; } catch(e){}
+  }
+  if(/iPhone/.test(ua)){ os = 'iOS'; model = 'iPhone'; } else if(/iPad/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)){ os = 'iPadOS'; model = 'iPad'; }
+  else if(!os) os = /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : '';
+  if(/iOS|iPadOS/.test(os)){ const m = /OS (\d+)_/.exec(ua); ver = m ? m[1] : ''; }
+  else if(os === 'Android'){ if(!ver){ const m = /Android (\d+)/.exec(ua); ver = m ? m[1] : ''; } else ver = String(ver).split('.')[0]; if(!model){ const m = /Android [^;)]*; ([^;)]+?)(?: Build\/|\))/.exec(ua); if(m && m[1] !== 'K') model = m[1].trim(); } }
+  else if(os === 'Windows'){ ver = +String(ver).split('.')[0] >= 13 ? '11' : /Windows NT 10/.test(ua) ? '10' : ''; }
+  else if(os === 'macOS') ver = '';
+  const br = /WhatsApp/.test(ua) ? 'WhatsApp' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /Instagram/.test(ua) ? 'Instagram' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /CriOS|Chrome\//.test(ua) ? (/; wv\)/.test(ua) ? 'WebView' : 'Chrome') : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  const sc = typeof screen !== 'undefined' ? screen : {}, a = sc.width || 0, b = sc.height || 0;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
+  const sigSrc = [os, ver, model, Math.min(a, b), Math.max(a, b), (typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1).toFixed(2), tz, nav.language || '', nav.hardwareConcurrency || '', nav.deviceMemory || '', nav.maxTouchPoints || 0].join('|');
+  const hash = fnv(sigSrc);
+  const osv = os + (ver ? ' ' + ver : '');
+  const name = (model ? [model, osv, br] : [osv, br]).filter(Boolean).join(' · ').slice(0, 72);
+  dev = { sig: hash.toString(36).slice(-6), num: 100000 + (hash % 900000), name };
+  return dev;
+}
+if(typeof navigator !== 'undefined') deviceInfo().catch(() => {});   // تُحسب مبكراً لتكون جاهزة عند بدء اللعب
 function guestMe(){
   let id = null; try { id = localStorage.getItem(GKEY); } catch(e){}
-  if(!isGuest(id)){ id = 'G-' + String(Math.floor(100000 + Math.random() * 900000)); try { localStorage.setItem(GKEY, id); } catch(e){} }
+  if(!isGuest(id)){
+    // هوية جديدة: من بصمة الجهاز إن كانت جاهزة (فيعود الجهاز نفسه بالهوية نفسها)، وإلا عشوائية
+    id = 'G-' + String(dev ? dev.num : Math.floor(100000 + Math.random() * 900000));
+    try { localStorage.setItem(GKEY, id); } catch(e){}
+  }
   const mobile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return { id, name: 'Guest ' + id.slice(2), dept: mobile ? 'guest/mobile' : 'guest/desktop', guest: true };
+  return { id, name: dev && dev.name ? dev.name : 'Guest ' + id.slice(2), dept: (mobile ? 'guest/mobile' : 'guest/desktop') + (dev ? '#' + dev.sig : ''), guest: true };
 }
 
 const base = () => `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents`;
@@ -37,14 +73,20 @@ const Online = {
   directory, isGuest,
   /* من يلعب الآن: الموظف المسجَّل، أو هوية الضيف إن اختار اللعب كضيف */
   player(){ return this.user() || (this.guest ? guestMe() : null); },
-  /* يُستدعى عند بدء كل وردية: يسجّل دخول الضيف مرة واحدة في الجلسة (الموظف يُسجَّل عند إدخال رقمه) */
+  /* يُستدعى عند بدء كل وردية: يسجّل جلسة اللاعب (ضيفاً أو موظفاً محفوظاً على الجهاز) مرة واحدة في كل فتح للعبة */
   async playStart(){
-    if(!on() || this.user() || !this.guest || guestLogged) return;
+    if(!on() || guestLogged) return;
+    const u = this.user();
+    if(!u && !this.guest) return;
     guestLogged = true;
-    const g = guestMe(), now = new Date();
+    await deviceInfo().catch(() => {});
+    // الموظف المسجَّل من قبل على هذا الجهاز لا يمر بشاشة الرقم مرة أخرى: نسجّل جلسته هنا مرة في كل فتح للعبة
+    // حتى يظهر في «دخلوا اليوم» وسجل الدخول، لا في يوم إدخال رقمه فقط
+    const g = u || guestMe(), now = new Date();
     send('POST', url('logins'), encDoc({ id: g.id, name: g.name, dept: g.dept, at: now })).catch(() => {});
     await this._touch(now, g);
   },
+  deviceInfo,
   user(){ if(emp) return emp; try { emp = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){} return emp; },
   /* الاسم/القسم بحسب اللغة (ar افتراضياً) من الدليل المحمّل */
   nameOf(id, lang, fallback){ const r = dir && dir[id]; return r ? (lang === 'en' ? r[0] : r[2] || r[0]) : (fallback || id); },
@@ -56,6 +98,7 @@ const Online = {
     if(!r) return null;
     emp = { id, name: r[0], dept: r[1] };
     try { localStorage.setItem(KEY, JSON.stringify(emp)); } catch(e){}
+    guestLogged = true;   // سُجّلت جلسة هذا الفتح للعبة (playStart لا يكررها)
     if(on()){
       const now = new Date();
       send('POST', url('logins'), encDoc({ id, name: emp.name, dept: emp.dept, at: now })).catch(() => {});
