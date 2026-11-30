@@ -1,5 +1,5 @@
 /* Service worker: يجعل اللعبة قابلة للتثبيت من المتصفح ويعمل دون اتصال. */
-const VERSION = "v185";
+const VERSION = "v186";
 const CACHE = "air-cargo-" + VERSION;
 const SHELL = [
   "./",
@@ -9,6 +9,7 @@ const SHELL = [
   "./game/game.css",
   "./game/ui.css",
   "./game/hud-dock.css",
+  "./game/fire-alert.css",
   "./game/hud-dock.js",
   "./game/game.js",
   "./game/crew-rig.js",

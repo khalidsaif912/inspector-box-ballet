@@ -1,0 +1,115 @@
+/* ===================== حدث إنذار الحريق: تنسيق أهدأ وأوضح =====================
+   طُبِّقت مهارة threejs-game-ui-designer: التنبيه شريط إنذار مدمج لا يغطي اللاعب ولا الطريق إلى منطقة التجمع،
+   والوميض حواف حمراء نابضة بدل صبغ الشاشة كلها، وتلميح الاتجاه شارة صغيرة بسهم متحرك،
+   ولوحة رقم الطوارئ تتسع في الهواتف القصيرة دون قصّ. */
+
+/* ===== شريط الإنذار ===== */
+#fire-banner {
+  width: min(92%, 440px) !important;
+  padding: 8px 14px 8px 12px !important;
+  padding-inline-start: 22px !important;
+  border: 1px solid rgba(255, 110, 100, 0.75) !important;
+  border-radius: 10px !important;
+  background:
+    repeating-linear-gradient(-45deg, #ffcc00 0 6px, #141414 6px 12px) right / 8px 100% no-repeat,
+    linear-gradient(180deg, rgba(120, 14, 14, 0.9), rgba(70, 6, 6, 0.88)) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  text-align: start !important;
+  direction: rtl;
+}
+html[lang="en"] #fire-banner {
+  background:
+    repeating-linear-gradient(-45deg, #ffcc00 0 6px, #141414 6px 12px) left / 8px 100% no-repeat,
+    linear-gradient(180deg, rgba(120, 14, 14, 0.9), rgba(70, 6, 6, 0.88)) !important;
+}
+#fire-banner .fb-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px !important;
+  color: #fff !important;
+  letter-spacing: 0.2px;
+}
+/* نقطة حمراء تومض بهدوء بدل النص كله */
+#fire-banner .fb-t::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+  animation: fbDot 1s ease-out infinite;
+}
+@keyframes fbDot {
+  70% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+/* النص الإنجليزي الطويل يُقرأ صوتياً أصلاً: سطران بحد أقصى، ويُخفى في الشاشات الصغيرة */
+#fire-banner .fb-en {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: rgba(255, 235, 235, 0.85) !important;
+  font-weight: 600 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px !important;
+}
+#fire-banner .fb-hint {
+  margin-top: 5px !important;
+  font-size: 12.5px !important;
+  color: #a7f3d0 !important;
+}
+@media (max-width: 900px), (max-height: 480px) {
+  #fire-banner { width: min(70%, 380px) !important; padding-block: 6px !important; }
+  #fire-banner .fb-en { display: none; }
+  #fire-banner .fb-t { font-size: 13px !important; }
+  #fire-banner .fb-hint { font-size: 12px !important; margin-top: 3px !important; }
+}
+
+/* ===== شارة الاتجاه إلى منطقة التجمع ===== */
+#fire-hint {
+  padding: 7px 12px !important;
+  border: 1px solid rgba(167, 243, 208, 0.85) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(22, 140, 72, 0.88), rgba(8, 80, 40, 0.88)) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
+  font-size: 14px !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+#fire-hint.on { animation: fhNudge 1.1s ease-in-out infinite !important; }
+@keyframes fhNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+/* ===== الوميض: حواف حمراء نابضة بلطف بدل صبغ الشاشة كلها بالوردي ===== */
+#alarm-flash {
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 40, 40, 0) 55%, rgba(255, 30, 30, 0.32) 100%) !important;
+}
+#stage.fire #alarm-flash { animation: alarmEdge 1.2s ease-in-out infinite alternate !important; }
+@keyframes alarmEdge {
+  from { opacity: 0.25; }
+  to { opacity: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage.fire #alarm-flash { animation: none !important; opacity: 0.5; }
+  #fire-hint.on, #fire-banner .fb-t::before { animation: none !important; }
+}
+
+/* ===== لوحة رقم الطوارئ في الشاشات القصيرة: كلها ظاهرة بلا قصّ ===== */
+@media (max-height: 480px) {
+  #code-pad { padding: 6px !important; align-items: center; }
+  .cp { width: min(100%, 520px) !important; padding: 8px 12px !important; display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: center; border-radius: 14px !important; }
+  .cp > :not(.cp-keys) { grid-column: 1; }
+  .cp-keys { grid-column: 2; grid-row: 1 / span 8; max-width: 156px !important; gap: 4px !important; margin: 0 !important; }
+  .cp-keys button { font-size: 14px !important; }
+  .cp-t { font-size: 15px !important; }
+  .cp-disp { font-size: 17px !important; margin: 6px 0 2px !important; }
+  .cp-cancel { height: 32px !important; }
+}
+
+/* لوحة الأرقام بترتيب الهاتف المعتاد 1 2 3 من اليسار حتى في الواجهة العربية */
+.cp-keys { direction: ltr; }

@@ -1117,20 +1117,34 @@ return { g, beacon, light };
 })();
 // ===== ألواح إنذار الحريق: وميض أحمر وأبيض في السقف =====
 const alarmFlash = (() => {
+/* أضواء إنذار حقيقية بدل القضبان المستطيلة المعلّقة في الهواء:
+   منارات دوّارة حمراء فوق الأعمدة وعلى الجدار الخلفي (قاعدة + قبة شفافة + شفرة ضوء تدور بداخلها)،
+   وومّاضات بيضاء صغيرة بجانبها. تبقى واجهة redMats/whiteMats كما هي للحلقة الرئيسية. */
 const g = new THREE.Group(); g.visible = false; S.add(g);
-const redMats = [], whiteMats = [];
-[-20, 0, 20].forEach((x, i) => {
-[4.2, -4.2].forEach(z => {
-const isRed = (i + (z > 0 ? 0 : 1)) % 2 === 0;
-const m = B(3.2, 0.26, 1.1, isRed ? 0xff2b2b : 0xffffff, x, 8.35, z, g, 0.45, 0.1);
-m.material.emissive = new THREE.Color(isRed ? 0xff1e1e : 0xffffff);
-m.material.emissiveIntensity = 0.05;
-(isRed ? redMats : whiteMats).push(m.material);
-});
-});
+const redMats = [], whiteMats = [], blades = [];
+const baseMat = new THREE.MeshStandardMaterial({ color: 0x1c2228, roughness: 0.5, metalness: 0.6 });
+const bladeMat = new THREE.MeshBasicMaterial({ color: 0xff4a3d, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const beacon = (x, y, z) => {
+  const b = new THREE.Group(); b.position.set(x, y, z); g.add(b);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.14, 18), baseMat); base.position.y = 0.07; b.add(base);
+  const domeMat = new THREE.MeshStandardMaterial({ color: 0xff2b2b, emissive: 0xff1e1e, emissiveIntensity: 0.05, roughness: 0.25, transparent: true, opacity: 0.88 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeMat); dome.position.y = 0.14; dome.scale.y = 1.35; b.add(dome);
+  redMats.push(domeMat);
+  // شفرة الضوء الدوّارة: لوحان متقاطعان يتلاشيان، يدوران داخل القبة ويُسقطان وهجاً قصيراً حولها
+  const blade = new THREE.Group(); blade.position.y = 0.24; b.add(blade);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.16), bladeMat); plane.position.x = 0.55; blade.add(plane);
+  blades.push(blade);
+  // وماض أبيض صغير بجانب المنارة
+  const strobeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.3 });
+  const strobe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.12), strobeMat); strobe.position.set(0.36, 0.06, 0); b.add(strobe);
+  whiteMats.push(strobeMat);
+};
+// على واجهة الأعمدة الرمادية بين مناطق الفرز، وعلى الجدار الخلفي فوق الرفوف
+[-24, -8, 24].forEach(x => { beacon(x, 3.15, -12.0); const sh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.3), baseMat); sh.position.set(x, 3.13, -12.05); g.add(sh); });   // على رف صغير في واجهة العمود (يُرى تحت الشريط العلوي)
+[-30, -12, 6, 30].forEach(x => beacon(x, 8.2, -17.05));
 const redLight = new THREE.PointLight(0xff2222, 0, 40, 1.2); redLight.position.set(-8, 7.2, 2); g.add(redLight);
 const whiteLight = new THREE.PointLight(0xffffff, 0, 40, 1.2); whiteLight.position.set(8, 7.2, 0); g.add(whiteLight);
-return { group: g, redMats, whiteMats, redLight, whiteLight };
+return { group: g, redMats, whiteMats, redLight, whiteLight, blades };
 })();
 const arrowTex = canvasTex(128, 64, (ctx, w, h) => {
 ctx.clearRect(0,0,w,h);
@@ -4536,7 +4550,6 @@ startFireBuzz();
 vib([600, 200, 600, 200, 900]);
 speakFireAlert();
 fire.siren = setInterval(() => { if(fire.active && fire.phase !== 'done' && run && !document.hidden){ snd('fire'); vib([350, 160, 350]); } }, 7000);
-toast('🚨 إنذار حريق — توجّه يميناً إلى منطقة التجمع', '#ff5252');
 hud();
 }
 function openCodePad(){
@@ -5707,10 +5720,11 @@ muster.beacon.material.emissiveIntensity = 0.6 + Math.max(0, Math.sin(now*0.003)
 muster.light.intensity = 0.5 + Math.max(0, Math.sin(now*0.003))*0.7;
 if(alarmFlash.group.visible){
 const redOn = Math.sin(now*0.0135) > 0;
+alarmFlash.blades.forEach((b, i) => { b.rotation.y = now * 0.006 + i * 1.3; });
 alarmFlash.redMats.forEach(m => { m.emissiveIntensity = redOn ? 2.8 : 0.06; });
 alarmFlash.whiteMats.forEach(m => { m.emissiveIntensity = redOn ? 0.08 : 2.8; });
-alarmFlash.redLight.intensity = redOn ? 1.6 : 0.04;
-alarmFlash.whiteLight.intensity = redOn ? 0.04 : 1.6;
+alarmFlash.redLight.intensity = redOn ? 1.1 : 0.15;
+alarmFlash.whiteLight.intensity = redOn ? 0.04 : 0.6;
 }
 stripes.forEach(s => {
 s.position.x += beltSpeed() * beltK * dt;
