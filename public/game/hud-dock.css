@@ -1,0 +1,412 @@
+/* ===================== الشريط العلوي «Unified Tactical Glass Dock» =====================
+   شريط زجاجي واحد متصل: أقصى عرض 1160px، ارتفاع 56px، وحدات داخلية بارتفاع 36px، فواصل رفيعة.
+   ثلاث مناطق (RTL): يمين القائمة/المهام/المرحلة · وسط FOD · يسار التسارع/النقاط/الوقت.
+   الأيقونات والحالات المتغيرة في hud-dock.js. لا تغيير في DOM الأصلي ولا في منطق اللعبة:
+   الأغلفة (.hud-start / .hgrp / .hud-end / .hud-side) تصبح display:contents لتصطف العناصر في صف واحد. */
+html.hud-dock #hud {
+  --hd-h: 56px;
+  --hd-u: 36px;
+  --hd-line: rgba(255, 255, 255, 0.12);
+  --hd-soft: rgba(255, 255, 255, 0.1);
+  --hd-amber: #fbbf24;
+  --hd-emerald: #10b981;
+  --hd-red: #ef4444;
+  --hd-text: #f1f5f9;
+  --hd-muted: #94a3b8;
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(1160px, calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  height: var(--hd-h);
+  box-sizing: border-box;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  direction: rtl;
+  background: rgba(2, 6, 23, 0.82);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-family: "Cairo", system-ui, sans-serif;
+}
+html.hud-dock #hud .hud-start,
+html.hud-dock #hud .hgrp,
+html.hud-dock #hud .hud-end,
+html.hud-dock #hud .hud-side {
+  display: contents !important;
+}
+html.hud-dock #hud > *,
+html.hud-dock #hud .hud-side > *,
+html.hud-dock #hud .hgrp > * {
+  margin: 0 !important;
+  transition: all 0.15s ease;
+}
+
+/* ترتيب المناطق (يميناً إلى يساراً في RTL) */
+html.hud-dock #tui-menu { order: 1; }
+html.hud-dock #mhud { order: 2; }
+html.hud-dock #stg { order: 3; }
+html.hud-dock #hud .hd-sep.a { order: 4; margin-inline-start: auto !important; }
+html.hud-dock #fod-col { order: 5; }
+html.hud-dock #hud .hd-sep.b { order: 6; margin-inline-end: auto !important; }
+html.hud-dock #hud .cbwrap { order: 7; }
+html.hud-dock #scbox { order: 8; }
+html.hud-dock #tmbox { order: 9; }
+
+html.hud-dock #hud .hd-sep {
+  display: block;
+  flex: 0 0 auto;
+  width: 1px;
+  height: 24px;
+  background: var(--hd-soft);
+}
+
+/* وحدة مشتركة: ارتفاع 36px، بلا ميداليات خارج الحدود ولا كبسولات داخل كبسولات */
+html.hud-dock #tui-menu,
+html.hud-dock #mhud,
+html.hud-dock #stg,
+html.hud-dock #fod-col,
+html.hud-dock #hud .cbadge,
+html.hud-dock #scbox,
+html.hud-dock #tmbox {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  transform: none !important;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: var(--hd-u) !important;
+  min-height: var(--hd-u) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+  color: var(--hd-text);
+}
+html.hud-dock #hud svg[data-hd] {
+  position: static !important;
+  transform: none !important;
+  flex: 0 0 auto;
+  width: 24px !important;
+  height: 24px !important;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55));
+}
+html.hud-dock #hud .num,
+html.hud-dock #hud #sc,
+html.hud-dock #hud #tm,
+html.hud-dock #hud .sg-n,
+html.hud-dock #hud #mhud .mh-sum b {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== القائمة ===== */
+html.hud-dock #tui-menu {
+  width: var(--hd-u) !important;
+  min-width: var(--hd-u) !important;
+  display: grid;
+  place-items: center;
+  padding: 0 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--hd-soft) !important;
+  color: var(--hd-text) !important;
+}
+html.hud-dock #tui-menu:hover { background: rgba(255, 255, 255, 0.09) !important; }
+html.hud-dock #tui-menu svg { width: 18px; height: 18px; }
+
+/* ===== مهام اليوم ===== */
+html.hud-dock #mhud {
+  padding: 0 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--hd-soft) !important;
+  overflow: visible;
+}
+html.hud-dock #mhud:hover { background: rgba(255, 255, 255, 0.08) !important; }
+html.hud-dock #mhud .mh-sum {
+  height: 100% !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.hud-dock #mhud .mh-ico {
+  position: static !important;
+  transform: none !important;
+  width: 24px !important;
+  height: 24px !important;
+  display: grid;
+  place-items: center;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 0;
+}
+html.hud-dock #mhud .mh-txt { display: flex !important; flex-direction: row-reverse; align-items: center; gap: 8px; }
+html.hud-dock #mhud .mh-l { display: none !important; }
+html.hud-dock #mhud .mh-sum b {
+  font-size: 14px !important;
+  font-weight: 900;
+  color: var(--hd-text) !important;
+  text-shadow: none !important;
+}
+html.hud-dock #mhud .mh-pips { display: flex; gap: 3px; }
+html.hud-dock #mhud .mh-pips i {
+  width: 12px !important;
+  height: 8px !important;
+  border-radius: 3px !important;
+  transform: none !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transition: all 0.15s ease;
+}
+html.hud-dock #mhud .mh-pips i.on { background: var(--hd-emerald) !important; box-shadow: 0 0 6px rgba(16, 185, 129, 0.7) !important; }
+html.hud-dock #mhud.all-done { background: rgba(16, 185, 129, 0.14) !important; border-color: rgba(16, 185, 129, 0.5) !important; }
+html.hud-dock #mhud.all-done .mh-sum b { color: #6ee7b7 !important; }
+
+/* ===== المرحلة ===== */
+html.hud-dock #stg {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px !important;
+  padding: 0 10px !important;
+  padding-inline-start: 40px !important;
+  min-width: 150px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html.hud-dock #stg #stgtxt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; }
+html.hud-dock #stg .sg-ico {
+  position: absolute !important;
+  inset-inline-start: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  font-size: 0;
+}
+html.hud-dock #stg .sg-l { font-size: 13px !important; font-weight: 800; color: var(--hd-text) !important; text-shadow: none !important; }
+html.hud-dock #stg .sg-n { display: inline !important; font-size: 11.5px !important; font-weight: 800; color: var(--hd-muted) !important; text-shadow: none !important; }
+html.hud-dock #stg #stgbar {
+  display: block !important;
+  width: 100%;
+  height: 3px !important;
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+html.hud-dock #stg #stgfill {
+  display: block;
+  height: 100%;
+  border-radius: 2px !important;
+  background: linear-gradient(90deg, #8b5cf6, #c4b5fd) !important;
+  box-shadow: 0 0 6px rgba(139, 92, 246, 0.6) !important;
+}
+html.hud-dock #stg.final #stgfill { background: linear-gradient(90deg, #f59e0b, #fde68a) !important; }
+
+/* ===== FOD ===== */
+html.hud-dock #fod-col {
+  display: flex !important;
+  align-items: center;
+  gap: 6px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html.hud-dock #fod-col .fc-t {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  height: var(--hd-u);
+  padding: 0 10px 0 8px !important;
+  border-radius: 8px !important;
+  clip-path: none !important;
+  background: rgba(16, 185, 129, 0.1) !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+  box-shadow: none !important;
+  color: #a7f3d0 !important;
+  font: 900 12.5px/1 "Cairo", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  cursor: default;
+  transition: all 0.15s ease;
+}
+html.hud-dock #fod-col .fc-t svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
+html.hud-dock #fod-col .fc-t .sh-b { fill: url(#hdShS); }
+html.hud-dock #fod-col .fc-t .sh-a { display: none; }
+html.hud-dock #fod-col.hd-alert .fc-t {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.6) !important;
+  color: #fecaca !important;
+  animation: hdPulse 1.1s ease-in-out infinite;
+}
+html.hud-dock #fod-col.hd-alert .fc-t .sh-b { fill: url(#hdShA); }
+html.hud-dock #fod-col.hd-alert .fc-t .sh-a { display: inline; }
+html.hud-dock #fod-col.hd-alert .fc-t .sh-s { display: none; }
+@keyframes hdPulse { 50% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.55) !important; } }
+html.hud-dock #fod-col .fc-slots { display: flex; gap: 4px; }
+html.hud-dock #fod-col .fs {
+  width: 26px !important;
+  height: 26px !important;
+  display: grid;
+  place-items: center;
+  color: rgba(148, 163, 184, 0.55);
+  transition: all 0.15s ease;
+}
+html.hud-dock #fod-col .fs svg { width: 22px !important; height: 22px !important; filter: none; }
+html.hud-dock #fod-col .fs.on { color: var(--hd-amber); filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75)); }
+html.hud-dock #fod-col .fc-l { display: none !important; }
+html.hud-dock #fod-col.fod-low { top: auto !important; height: var(--hd-u) !important; }
+
+/* ===== التسارع ×N ===== */
+html.hud-dock #hud .cbwrap { display: flex !important; align-items: center; position: relative; }
+html.hud-dock #hud .cbadge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  padding: 0 10px 0 8px;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--hd-soft) !important;
+}
+html.hud-dock #hud .cbadge b {
+  position: static !important;
+  font: 900 14px/1 "Cairo", system-ui, sans-serif !important;
+  color: var(--hd-text) !important;
+  text-shadow: none !important;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+html.hud-dock #hud .cbadge.hot {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35) !important;
+}
+html.hud-dock #hud .cbadge.hot b { color: #fde68a !important; }
+html.hud-dock #streak { position: absolute; left: 6px; right: 6px; bottom: -4px; height: 2px; }
+
+/* ===== النقاط ===== */
+html.hud-dock #scbox {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px !important;
+  background: transparent !important;
+  border: 0 !important;
+  direction: ltr;
+}
+html.hud-dock #scbox b {
+  min-width: 6ch;
+  text-align: left;
+  font: 900 20px/1 "Cairo", system-ui, sans-serif !important;
+  color: #fde68a !important;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.3) !important;
+  letter-spacing: 0.3px;
+}
+
+/* ===== حاوية الوقت ===== */
+html.hud-dock #tmbox {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 8px !important;
+  background: rgba(15, 23, 42, 0.95) !important;
+  border: 1px solid rgba(251, 191, 36, 0.3) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55) !important;
+  overflow: hidden;
+  direction: ltr;
+}
+html.hud-dock #tmbox b {
+  min-width: 5ch;
+  text-align: left;
+  font: 800 15px/1 ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace !important;
+  color: var(--hd-text) !important;
+  text-shadow: none !important;
+  letter-spacing: 0.5px;
+}
+html.hud-dock #tmbox .hd-tbar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.06); }
+html.hud-dock #tmbox .hd-tbar b {
+  display: block;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  transform-origin: left center;
+  background: var(--hd-amber);
+  transition: transform 0.15s linear, background 0.15s ease;
+}
+html.hud-dock #tmbox.urgent { border-color: rgba(239, 68, 68, 0.55) !important; background: rgba(15, 23, 42, 0.95) !important; }
+html.hud-dock #tmbox.urgent b { color: #fecaca !important; }
+html.hud-dock #tmbox.urgent .hd-tbar b { background: var(--hd-red); }
+/* الوقت المكتسب لكل طرد مع الإرهاق: داخل الحاوية بجانب الرقم */
+html.hud-dock #tmbox.fat::after {
+  content: attr(data-fat) "s";
+  position: static !important;
+  padding: 1px 4px !important;
+  border-radius: 4px !important;
+  background: rgba(251, 191, 36, 0.18) !important;
+  color: #fde68a !important;
+  font: 800 10px/1.2 ui-monospace, Consolas, monospace !important;
+  box-shadow: none !important;
+}
+
+/* المرحلة لا تُخفى حين يصل المفتش: شارته تنزل تحت الشريط (notice-lane.js) */
+html.hud-dock:has(#inspector-badge.on) #stg,
+html.hud-dock #stg:has(+ #inspector-badge.on) { opacity: 1 !important; }
+
+/* ===== شاشات أضيق (هواتف أفقية) ===== */
+@media (max-width: 900px) {
+  html.hud-dock #hud { --hd-h: 48px; --hd-u: 34px; gap: 6px; padding: 0 6px; }
+  html.hud-dock #stg { min-width: 112px !important; padding-inline-start: 36px !important; }
+  html.hud-dock #stg .sg-l { font-size: 12px !important; }
+  html.hud-dock #scbox b { font-size: 17px !important; min-width: 5.5ch; }
+  html.hud-dock #tmbox b { font-size: 14px !important; }
+  html.hud-dock #fod-col .fs { width: 22px !important; }
+  html.hud-dock #fod-col .fs svg { width: 18px !important; height: 18px !important; }
+}
+@media (max-width: 720px) {
+  html.hud-dock #hud { gap: 4px; }
+  html.hud-dock #stg .sg-n { display: none !important; }
+  html.hud-dock #stg { min-width: 96px !important; }
+  html.hud-dock #mhud .mh-pips { display: none; }
+  html.hud-dock #fod-col .fc-t { padding: 0 6px !important; font-size: 11px !important; }
+  html.hud-dock #fod-col .fc-t svg { width: 18px; height: 18px; }
+  html.hud-dock #hud svg[data-hd] { width: 20px !important; height: 20px !important; }
+  html.hud-dock #scbox b { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hud-dock #fod-col.hd-alert .fc-t { animation: none; }
+}
+
+/* لوحة القائمة تنفتح تحت زر القائمة (أقصى اليمين) لا في الطرف الآخر */
+html.hud-dock #tui-menu-panel {
+  top: calc(var(--hd-h) + 8px) !important;
+  right: 0 !important;
+  left: auto !important;
+}
+/* قائمة المهام المنسدلة تمتد نحو داخل الشاشة لا خارجها */
+html.hud-dock #mhud .mh-pop {
+  right: -1px !important;
+  left: auto !important;
+  inset-inline-end: auto !important;
+  top: calc(100% + 10px) !important;
+}
+html.hud-dock #mhud .mh-pop::before { right: 14px !important; left: auto !important; inset-inline-end: auto !important; }
