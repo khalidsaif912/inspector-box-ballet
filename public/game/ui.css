@@ -1603,3 +1603,9 @@ body.insp-cine .hud-start,body.insp-cine .hud-end,body.insp-cine #joy,body.insp-
 @keyframes inspEmo{0%{transform:translate(-50%,-60%) scale(0);opacity:0}14%{transform:translate(-50%,-100%) scale(1.15);opacity:1}24%{transform:translate(-50%,-100%) scale(1)}85%{transform:translate(-50%,-110%) scale(1);opacity:1}100%{transform:translate(-50%,-150%) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){body::before,body::after{transition:none}#insp-emote.on{animation:none;opacity:1;transform:translate(-50%,-100%)}}
 
+
+/* «اكتشف المخالفة» (hazards.js): شارة تقول إن هناك مخالفة قريبة دون أن تكشف مكانها */
+#hazard-chip{position:absolute;left:50%;transform:translateX(-50%) translateY(-6px);top:max(calc(env(safe-area-inset-top,0px) + 62px),var(--lane-min,0px));z-index:7;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+  padding:5px 14px;border-radius:999px;font-weight:900;font-size:clamp(11px,3vmin,14px);white-space:nowrap;background:rgba(36,26,6,.92);color:#ffe082;border:1px solid #ffc107;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#hazard-chip.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#hazard-chip b{font-family:ui-monospace,Consolas,monospace;margin-inline-start:4px}

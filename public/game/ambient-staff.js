@@ -9,7 +9,8 @@
    - يتوقف ويفسح الطريق للاعب وللرافعة الشوكية وللمفتش.
    - عند إنذار الحريق يخرج من المستودع، ويعود بعد انتهائه.
    - dt = 0 حين تتجمد اللعبة (أسئلة، ألغاز)، فيتجمد معها.
-   الملف game/models/clerk.glb (Meshy، هيكل Mixamo): Walking · Texting_Walk · Idle_3 · Listening_Gesture · Hand_on_Hip_Gesture */
+   - يرفع إبهامه (Agree_Gesture) بعد ملاحظته إن كانت المنطقة مرتّبة جيداً (TIDY طرود فأكثر).
+   الملف game/models/clerk.glb (Meshy، هيكل Mixamo): Walking · Texting_Walk · Idle_3 · Listening_Gesture · Hand_on_Hip_Gesture · Agree_Gesture */
 (function () {
   "use strict";
 
@@ -17,6 +18,7 @@
   const FIRST_PASS = 20; // ثانية بعد بداية الوردية
   const PASS_EVERY = 90; // عبوران كل 3 دقائق
   const MAX_STOPS = 2; // لا يقف عند كل المناطق
+  const TIDY = 3; // عدد الطرود الذي يجعله يرفع إبهامه للمنطقة
   const FADE = 0.3;
   // السرعة الطبيعية لكل مشية بأمتار المجسّم (مقيسة من حركة القدم أثناء ملامسة الأرض)
   const NATURAL = { Walking: 1.21, Texting_Walk: 1.04 };
@@ -42,6 +44,8 @@
     pauseClip: "Listening_Gesture",
     blockedT: 0,
     route: [],
+    thumbed: false,
+    faceTo: null,
     clock: 0,
     nextPass: FIRST_PASS,
     feet: [],
@@ -235,6 +239,8 @@
     S.state = "off";
     S.to = null;
     S.route = [];
+    S.thumbed = false;
+    S.faceTo = null;
     S.clock = 0;
     S.nextPass = FIRST_PASS;
     S.blockedT = 0;
@@ -322,8 +328,20 @@
       }
     } else if (S.state === "pause") {
       S.pauseT -= dt;
-      if (S.to.face !== null && S.to.face !== undefined) turnTo(S.to.face, dt, 3);
+      if (S.faceTo !== null && S.faceTo !== undefined) turnTo(S.faceTo, dt, 4);
+      else if (S.to.face !== null && S.to.face !== undefined) turnTo(S.to.face, dt, 3);
+      // منطقة مرتّبة جيداً (3 طرود أو أكثر): يرفع إبهامه رضاً بعد أن ينهي ملاحظته
+      if (S.pauseT <= 0 && !S.thumbed && S.actions.Agree_Gesture && S.to.zone && S.to.zone.items.filter(Boolean).length >= TIDY) {
+        S.thumbed = true;
+        S.faceTo = 0; // يلتفت نحو الكاميرا/اللاعب فيُرى إبهامه
+        // المقطع كامله 13 ث من إيماءات متتابعة؛ نأخذ منه لحظة «اليد على الصدر ثم قبضة مرفوعة» فقط
+        play("Agree_Gesture", 0.35);
+        S.actions.Agree_Gesture.time = 1.7;
+        S.pauseT = 1.9;
+      }
       if (S.pauseT <= 0) {
+        S.thumbed = false;
+        S.faceTo = null;
         S.to = S.route.shift();
         S.gait = S.route.length ? "Texting_Walk" : "Walking";
         S.state = "walk";

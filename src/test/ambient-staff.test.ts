@@ -41,7 +41,13 @@ describe("ambient clerk", () => {
       const len = buf.readUInt32LE(12);
       const json = buf.subarray(20, 20 + len).toString("utf8");
       expect(json, f).not.toContain("KHR_mesh_quantization");
-      for (const clip of ["Walking", "Texting_Walk", "Idle_3", "Listening_Gesture"]) {
+      for (const clip of [
+        "Walking",
+        "Texting_Walk",
+        "Idle_3",
+        "Listening_Gesture",
+        "Agree_Gesture",
+      ]) {
         expect(json, f + " " + clip).toContain('"' + clip + '"');
       }
     }
