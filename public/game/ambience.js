@@ -215,7 +215,7 @@
   }
   function buildPlane() {
     if (P.mesh || typeof S === "undefined") return;
-    const geo = new THREE.PlaneGeometry(52, 52);
+    const geo = new THREE.PlaneGeometry(13, 13); // طائرة تقلع من مدرج قريب: ظل بحجم معقول لا يغطي الشاشة
     P.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: planeTex(false), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }));
     P.glow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff1cc, alphaMap: planeTex(true), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     [P.mesh, P.glow].forEach((m) => {
@@ -286,12 +286,12 @@
     // الظل يعبر في منتصف الهدير تقريباً (٣٫٢ ثوانٍ فوق المستودع)
     const pass = (P.t - P.dur * 0.5 + 1.6) / 3.2;
     const on = pass > 0 && pass < 1;
-    const z = 40 - pass * 80; // من أمام الكاميرا نحو الجدار الخلفي
+    const z = 24 - pass * 48; // من أمام الكاميرا نحو الجدار الخلفي
     const night = L.night;
     [P.mesh, P.glow].forEach((m) => {
       m.visible = on;
       m.position.set(P.x0 + P.dir * (pass - 0.5) * 18, 0.03, z);
-      m.rotation.z = Math.PI + P.dir * 0.25;
+      m.rotation.z = -P.dir * 0.22; // مقدمة الطائرة في اتجاه حركة الظل
     });
     const fade = on ? Math.sin(pass * Math.PI) : 0;
     P.mesh.material.opacity = 0.62 * fade * (1 - night);

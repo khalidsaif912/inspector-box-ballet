@@ -753,6 +753,8 @@
   window.Prog = {
     emit, tick, act, onSpawn, onSorted, truckTick, timeScale, beltK, scoreK, chillK, heatBonus, driveK, walkK, roundStart, roundEnd, fined, applyOutfit,
     busy: () => SH.on, petHeld,
+    /* حركة الحيوان وحدها (بلا مؤقت الحدث) حين تتجمد الوردية لسؤال المفتش */
+    petLive: dt => { if (SH.on && SH.id === 'pet' && pet && dt > 0) petTick(dt); },
     charUnlocked: id => charOpen(id, xpNow()),
     isAllCharsCode: v => WP.isAllCharsCode(v), unlockAllChars,
     onPlayer: () => { ensure(); refreshAll(); },

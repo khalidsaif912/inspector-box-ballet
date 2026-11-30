@@ -5454,7 +5454,10 @@ shakeTrauma = Math.max(0, shakeTrauma - dt * TRAUMA_DECAY);
 updateStudy(dt);
 if(window.Hazards) Hazards.update(dt);
 if(window.Ambience) Ambience.update(dt);
-if(window.AmbientStaff) AmbientStaff.update(dt, { run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+/* أثناء سؤال المفتش تتجمد الوردية، لكن الموظف المتجول والحيوان الهارب يكملان حركتهما فيبقى المشهد حياً */
+const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;
+if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
+if(window.AmbientStaff) AmbientStaff.update(liveDt, { run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){
