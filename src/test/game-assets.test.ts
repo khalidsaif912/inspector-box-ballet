@@ -192,7 +192,7 @@ describe("Game assets and shared rules", () => {
       "if(!fire.keypad && !STUDY.on && !jam.active){ time -= dt; evt.t += dt; }",
     );
     expect(game).toContain(
-      "const beltK = (fire.active || fire.keypad || STUDY.on || jam.active) ? 0",
+      "const beltK = (fire.active || fire.keypad || STUDY.on || jam.active || (window.SmallFire && SmallFire.active)) ? 0",
     );
     // المراجعة تُعاد ضبطها مع كل جولة
     expect(game).toContain("STUDY.left = STUDY.total; STUDY.on = false; closeStudy();");

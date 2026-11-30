@@ -303,7 +303,7 @@
     let txt;
     if (F.on && !F.out) {
       if (F.clerkCalled) txt = "🔥 " + T("الموظف في الطريق لإطفاء الحريق", "A colleague is on the way to put the fire out");
-      else if (!F.taken) txt = "🔥 " + T("حريق صغير يسار المستودع ⬅ خذ الطفاية من العمود", "Small fire on the far left ⬅ grab the extinguisher") + " <b>" + Math.max(0, Math.ceil(RULES.IDLE_LIMIT - F.t)) + T(" ث", "s") + "</b>";
+      else if (!F.taken) txt = "🔥 " + T("حريق صغير — الحزام متوقف ⬅ خذ الطفاية من العمود", "Small fire — belt stopped ⬅ grab the extinguisher") + " <b>" + Math.max(0, Math.ceil(RULES.IDLE_LIMIT - F.t)) + T(" ث", "s") + "</b>";
       else if (F.spraying) txt = "🧯 " + T("استمر بالرش على قاعدة اللهب…", "Keep spraying at the base of the flames…") + " <b>" + Math.round((1 - F.hp) * 100) + "%</b>";
       else if (distFire() < RULES.SPRAY_R) txt = "🧯 " + T("اضغط ✋ للرش", "Press ✋ to spray");
       else txt = "🧯 " + T("اذهب إلى النار ⬅", "Head to the fire ⬅") + " <b>" + Math.max(0, Math.ceil(RULES.TOTAL_LIMIT - F.t)) + T(" ث", "s") + "</b>";
@@ -499,6 +499,15 @@
       }
       if (typeof snd === "function") snd("warn");
       say(F.on && !F.out ? "🧯 " + T("اقترب أكثر من النار ثم اضغط ✋", "Get closer to the fire, then press ✋") : "↩️ " + T("يداك مشغولتان بالطفاية — أعدها إلى عمودها أولاً", "Your hands hold the extinguisher — return it to its post first"), "#ffd54a", 2600);
+      return true;
+    }
+    if (F.on && !F.out && !F.taken && distWall() >= RULES.TAKE_R) {
+      // العمل متوقف حتى يُطفأ الحريق (قرار المستخدم): لا التقاط طرود ولا رافعة بيدين فارغتين.
+      // من يحمل طرداً أو القطة يستطيع وضعه أولاً، فتمر الضغطة إلى act() المعتاد.
+      const petHeld = window.Prog && Prog.petHeld && Prog.petHeld();
+      if ((typeof held !== "undefined" && held) || petHeld) return false;
+      if (typeof snd === "function") snd("error");
+      say("🔥 " + T("أطفئ الحريق أولاً! الحزام متوقف — خذ الطفاية من العمود", "Put the fire out first! The belt is stopped — grab the extinguisher from the post"), "#ff7043", 2600);
       return true;
     }
     if (F.on && !F.out && !F.taken && distWall() < RULES.TAKE_R) {

@@ -97,6 +97,12 @@ describe("small fire wiring", () => {
     expect(readFileSync("public/game/fire-alert.css", "utf8")).toMatch(/#sf-edge\.strong\.left/);
   });
 
+  it("stops the belt and parcel pickup until the fire is out (user's choice)", () => {
+    expect(game).toContain("jam.active || (window.SmallFire && SmallFire.active)) ? 0");
+    expect(game).toContain("!jam.active && !(window.SmallFire && SmallFire.active)){");
+    expect(src).toContain("أطفئ الحريق أولاً");
+  });
+
   it("explains a missed fire in the shift report", () => {
     expect(rules).toContain("smallfire:");
     expect(report).toContain("case 'smallfire':");
