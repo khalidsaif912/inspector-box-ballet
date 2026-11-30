@@ -311,6 +311,87 @@
     chip(true, txt);
   }
 
+  /* ---------- لفت الانتباه: مؤشرات على حافة الشاشة + توهج جانبي + تنبيه صوتي ----------
+     مؤشر 🔥 يقود إلى النار، ومؤشر 🧯 إلى الطفاية حتى يأخذها اللاعب. إن كان الهدف داخل الكادر
+     يطفو المؤشر فوقه، وإن كان خارجه يلتصق بحافة الشاشة مع سهم يشير إليه والمسافة بالأمتار. */
+  const PT = {};
+  function pointerEl(kind) {
+    if (PT[kind]) return PT[kind];
+    const host = document.getElementById("hud") || document.body;
+    const el = document.createElement("div");
+    el.className = "sf-ptr sf-" + kind;
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<i class="sf-arr"></i><span class="sf-ic">' + (kind === "fire" ? "🔥" : "🧯") + '</span><b class="sf-d"></b>';
+    host.appendChild(el);
+    PT[kind] = { el, arr: el.querySelector(".sf-arr"), d: el.querySelector(".sf-d") };
+    return PT[kind];
+  }
+  let PV = null;
+  function placePointer(kind, show, x, y, z) {
+    const p = pointerEl(kind);
+    p.el.classList.toggle("on", !!show);
+    if (!show || typeof C === "undefined") return null;
+    PV = PV || new THREE.Vector3();
+    PV.set(x, y, z).project(C);
+    const W = innerWidth,
+      H = innerHeight,
+      behind = PV.z > 1;
+    let sx = (PV.x * 0.5 + 0.5) * W,
+      sy = (-PV.y * 0.5 + 0.5) * H;
+    if (behind) {
+      sx = W - sx;
+      sy = H - 10;
+    }
+    const m = 50, // يترك مكاناً للسهم داخل الشاشة
+      top = 96; // تحت شريط النقاط
+    const inside = !behind && sx > m && sx < W - m && sy > top && sy < H - m;
+    let side = "";
+    if (!inside) {
+      const cx = W / 2,
+        cy = H / 2;
+      const dx = sx - cx,
+        dy = sy - cy;
+      const k = Math.min(dx ? (dx > 0 ? W - m - cx : m - cx) / dx : 1e9, dy ? (dy > 0 ? H - m - cy : top - cy) / dy : 1e9);
+      sx = cx + dx * k;
+      sy = cy + dy * k;
+      p.arr.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
+      side = dx < 0 ? "left" : "right";
+    }
+    p.el.classList.toggle("edge", !inside);
+    p.el.style.transform = "translate(" + Math.round(sx) + "px," + Math.round(sy) + "px)";
+    p.d.textContent = Math.round(Math.hypot(px.x - x, px.z - z)) + T(" م", " m");
+    return inside ? "in" : side;
+  }
+  let edgeEl = null;
+  function edgeGlow(side, strong) {
+    if (!edgeEl) {
+      edgeEl = document.createElement("div");
+      edgeEl.id = "sf-edge";
+      edgeEl.setAttribute("aria-hidden", "true");
+      document.body.appendChild(edgeEl);
+    }
+    edgeEl.className = side ? "on " + side + (strong ? " strong" : "") : "";
+  }
+  let beepT = 0;
+  function attention(dt) {
+    const burning = F.on && !F.out;
+    const P = RULES.POS;
+    const fireSide = placePointer("fire", burning, P.x, 3.0, P.z);
+    const w = wallSpot();
+    placePointer("ext", burning && !F.taken && !F.clerkCalled, w.x, 3.0, w.z - 1.2);
+    // توهج برتقالي على جانب الشاشة الذي فيه النار (قوي في أول ثانيتين)
+    edgeGlow(burning && !F.taken ? fireSide === "in" ? "all" : fireSide || "all" : "", burning && F.t < 2.2);
+    // تنبيه صوتي قصير كل 3 ث حتى يأخذ الطفاية (ويتوقف عند استدعاء الموظف)
+    if (burning && !F.taken && !F.clerkCalled) {
+      beepT -= dt;
+      if (beepT <= 0) {
+        beepT = 3;
+        if (typeof snd === "function") snd("warn");
+        if (typeof vib === "function" && F.t < 8) vib(60);
+      }
+    } else beepT = 0;
+  }
+
   /* ---------- مساعدات ---------- */
   const wallSpot = () => (window.Hazards && Hazards.extSpot ? Hazards.extSpot() : { x: -8, z: -11.4 });
   const distFire = () => Math.hypot(px.x - RULES.POS.x, px.z - RULES.POS.z);
@@ -551,6 +632,7 @@
     // الإعادة تلقائية عند الوقوف بجانب العمود بعد الإخماد
     if (F.holding && (!F.on || F.out) && distWall() < RULES.TAKE_R * 0.8) returnExt(false);
 
+    attention(dt);
     chipT -= dt;
     if (chipT <= 0) {
       chipT = 0.25;
@@ -644,6 +726,10 @@
       V.scorch.material.opacity = 0;
       if (V.hand) V.hand.visible = false;
       [V.smoke, V.embers, V.spray].forEach((p) => p.userData.life.fill(-1));
+    }
+    if (typeof document !== "undefined") {
+      Object.keys(PT).forEach((k) => PT[k].el.classList.remove("on"));
+      if (edgeEl) edgeEl.className = "";
     }
     Object.assign(F, { on: false, out: false, t: 0, clock: 0, done: false, taken: false, spraying: false, clerkCalled: false, clerkSpray: false, backup: false, by: null, hp: 1 });
     F.at = Math.random() < RULES.CHANCE ? rnd(RULES.WINDOW[0], RULES.WINDOW[1]) : null;

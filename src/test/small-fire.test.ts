@@ -90,6 +90,13 @@ describe("small fire wiring", () => {
     expect(hazards).toContain("SmallFire.active");
   });
 
+  it("draws attention: edge pointers to the fire and extinguisher, side glow and a beep", () => {
+    expect(src).toContain('placePointer("fire"');
+    expect(src).toContain('placePointer("ext"');
+    expect(src).toContain('edgeEl.id = "sf-edge"');
+    expect(readFileSync("public/game/fire-alert.css", "utf8")).toMatch(/#sf-edge\.strong\.left/);
+  });
+
   it("explains a missed fire in the shift report", () => {
     expect(rules).toContain("smallfire:");
     expect(report).toContain("case 'smallfire':");
