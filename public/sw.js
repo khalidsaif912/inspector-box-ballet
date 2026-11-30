@@ -1,5 +1,5 @@
 /* Service worker: يجعل اللعبة قابلة للتثبيت من المتصفح ويعمل دون اتصال. */
-const VERSION = "v178";
+const VERSION = "v179";
 const CACHE = "air-cargo-" + VERSION;
 const SHELL = [
   "./",
@@ -22,6 +22,7 @@ const SHELL = [
   "./game/message-feed.js",
   "./game/ambient-staff.js",
   "./game/dock-doors.js",
+  "./game/belt-tunnels.js",
   "./game/hazards.js",
   "./game/ambience.js",
   "./game/models/clerk-mobile.glb?v=2",

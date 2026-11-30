@@ -857,8 +857,7 @@ for(let i=0; i<50; i++){
 const st = B(0.08, 0.02, 2.3, 0x2a323a, -24.5+i, 0.73, 12, S, 0.6, 0.3); st.castShadow = false;
 stripes.push(st);
 }
-B(2.6, 3.8, 3.6, 0x324454, -25.8, 1.9, 12, S, 0.4, 0.4);
-B(2.6, 3.8, 3.6, 0x324454, 25.8, 1.9, 12, S, 0.4, 0.4);
+// طرفا الحزام: نفقان بستارة شرائح يخرج منهما الطرد ويدخل (belt-tunnels.js) بدل الكتلتين الصمّاوين
 // زر إبطاء الحزام: سر مخفي — عمود قصير أمام حافة الحزام، خارج مسار العمل (بلا أي نص)
 const beltBtnGroup = new THREE.Group();
 beltBtnGroup.position.set(22.8, 0, 9.95);
@@ -906,14 +905,11 @@ const beltBtnHit = new THREE.Mesh(
 );
 beltBtnHit.position.y = 1.3; beltBtnGroup.add(beltBtnHit);
 beltBtnGroup.traverse(o => { if(o.isMesh) o.castShadow = false; });
-[-1,1].forEach(s => {
-const flap = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), new THREE.MeshStandardMaterial({color:0x222a30, roughness:0.4, transparent:true, opacity:0.85, side:THREE.DoubleSide}));
-flap.rotation.y = Math.PI/2; flap.position.set(s*24.48, 1.6, 12); S.add(flap);
-});
+// الستارتان القديمتان صارتا ستائر شرائح متحركة على فوهتي النفقين (belt-tunnels.js)
 const beacons = [];
-[-25.8, 25.8].forEach(x => {
+[-24.5, 25.7].forEach(x => {   // فوق سقف كل نفق
 const b = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.2,0.35,14), new THREE.MeshStandardMaterial({color:0xff8f00, emissive:0xff7a00, emissiveIntensity:1.5}));
-b.position.set(x, 4.0, 12); S.add(b); beacons.push(b);
+b.position.set(x, 2.95, 10.85); S.add(b); beacons.push(b);   // على الحافة الخلفية للسقف كي لا تغطي اللافتة
 });
 function drawZoneSign(z){
 const cv = z.signCv, ctx = cv.getContext('2d');
@@ -1509,8 +1505,8 @@ const FK_HX = gameRules.forklift.halfX, FK_HZ = gameRules.forklift.halfZ;
 function fkHalf(){ const s = Math.abs(Math.sin(fk.rotation.y)), c = Math.abs(Math.cos(fk.rotation.y)); return { hx: s*FK_HX + c*FK_HZ, hz: c*FK_HX + s*FK_HZ }; }
 const STATIC_OBSTACLES = [
 { minX: -26.0, maxX: 26.0, minZ: 10.6, maxZ: 13.6 },
-{ minX: -27.1, maxX: -24.5, minZ: 10.2, maxZ: 13.8 },
-{ minX: 24.5, maxX: 27.1, minZ: 10.2, maxZ: 13.8 },
+{ minX: -27.5, maxX: -21.6, minZ: 10.3, maxZ: 13.7 },   // نفق الوارد
+{ minX: 22.8, maxX: 27.5, minZ: 10.3, maxZ: 13.7 },     // نفق التحميل
 { minX: -34.0, maxX: 34.0, minZ: -18.2, maxZ: -11.65 },
 { minX: -32.9, maxX: -31.1, minZ: -3.8, maxZ: 1.4 }, { minX: 31.1, maxX: 32.9, minZ: -3.8, maxZ: -0.4 },
 { minX: -32.9, maxX: -31.1, minZ: 5.2, maxZ: 6.8 }, { minX: 31.1, maxX: 32.9, minZ: 3.7, maxZ: 5.3 }
@@ -5476,6 +5472,7 @@ if(window.Ambience) Ambience.update(dt);
 const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;
 if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
 if(window.DockDoors) DockDoors.update(liveDt);
+if(window.BeltTunnels) BeltTunnels.update(dt);
 if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);
