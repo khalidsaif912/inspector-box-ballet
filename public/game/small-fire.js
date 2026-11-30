@@ -8,7 +8,10 @@
   "use strict";
 
   const RULES = {
-    POS: { x: -24.9, z: -4.0 }, // أقصى اليسار: عند ركن غرفة التجميد الأيمن، بعيداً عن بابها وخارج ممر المشاة
+    POS: { x: -32, z: -3 }, // منصة الطرود الملفوفة يسار غرفة التجميد (موجودة من بداية الوردية)
+    FLAME_Y: 0.75, // قاعدة اللهب فوق الكرتون
+    STAND: { x: -29.5, z: -2.9 }, // مكان رش الموظف (بين المنصة وغرفة التجميد)
+    VIA: [{ x: -27.2, z: 4.8 }, { x: -27.2, z: -1.6 }], // طريقه من باب الدخول متجنباً محطة ULD
     TAKE_PTS: 20, // حمل الطفاية
     PUT_OUT_PTS: 50, // إخماد النار
     CLERK_FINE: 50, // أطفأها الموظف بدلاً من اللاعب
@@ -148,40 +151,19 @@
 
   function build() {
     if (V || typeof S === "undefined" || typeof THREE === "undefined") return;
+    // المنصة الموجودة أصلاً في المستودع يسار غرفة التجميد (pallet في game.js) هي التي تشتعل
+    const pal = S.children.find((o) => o.isGroup && Math.abs(o.position.x - RULES.POS.x) < 0.05 && Math.abs(o.position.z - RULES.POS.z) < 0.05 && o.position.y < 0.05);
     const g = new THREE.Group();
     g.position.set(RULES.POS.x, 0, RULES.POS.z);
-    g.rotation.y = 0.12; // منصة مخزّنة بجانب الغرفة منذ بداية الوردية (ليست مجسّماً يظهر فجأة)
-    const std = (o) => new THREE.MeshStandardMaterial(o);
-    const box = (w, h, d, m, x, y, z, ry) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-      b.position.set(x, y, z);
-      b.rotation.y = ry || 0;
-      b.castShadow = true;
-      b.receiveShadow = true;
-      g.add(b);
-      return b;
-    };
-    // منصة خشبية عليها كرتون وأغلفة بلاستيكية — مصدر واقعي لحريق صغير
-    const wood = std({ color: 0x8a6a45, roughness: 0.9 });
-    for (let i = -1; i <= 1; i++) box(0.14, 0.12, 1.1, wood, i * 0.5, 0.06, 0, 0);
-    box(1.2, 0.04, 1.1, wood, 0, 0.14, 0, 0);
-    const card = std({ color: 0xb98d5a, roughness: 0.95 });
-    V = { g };
-    V.card = card;
-    V.boxes = [
-      box(0.62, 0.5, 0.55, card, -0.26, 0.41, -0.2, 0.05),
-      box(0.56, 0.5, 0.5, card, 0.3, 0.41, -0.18, -0.08),
-      box(0.5, 0.36, 0.46, card, 0.28, 0.34, 0.3, 0.1),
-      box(0.46, 0.34, 0.42, card, -0.2, 0.83, -0.15, 0.25),
-    ];
-    // شريط لاصق على الكرتون كما في بقية الطرود المخزّنة
-    const tape = std({ color: 0xd9c49a, roughness: 0.6 });
-    V.boxes.forEach((b) => {
-      const p = b.geometry.parameters;
-      const t = new THREE.Mesh(new THREE.BoxGeometry(p.width + 0.005, 0.012, 0.1), tape);
-      t.position.y = p.height / 2 + 0.002;
-      b.add(t);
-    });
+    V = { g, pal };
+    // مواد خاصة بهذه المنصة فقط حتى يتفحم كرتونها دون غيرها
+    V.burnable = [];
+    if (pal)
+      pal.children.forEach((m) => {
+        if (!m.isMesh) return;
+        m.material = m.material.clone();
+        V.burnable.push({ m, c: m.material.color.clone(), o: m.material.opacity });
+      });
     // أثر احتراق على الأرض
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(1.05, 28), new THREE.MeshBasicMaterial({ map: softTex([[0, "rgba(10,8,6,.85)"], [0.6, "rgba(20,14,10,.5)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
     scorch.material.opacity = 0; // يظهر الأثر مع الاحتراق فقط
@@ -207,8 +189,6 @@
     V.light.position.set(0, 1.2, 0.3);
     g.add(V.light);
     S.add(g);
-    // اللاعب لا يمشي داخل المنصة
-    if (typeof STATIC_OBSTACLES !== "undefined") STATIC_OBSTACLES.push({ minX: RULES.POS.x - 0.75, maxX: RULES.POS.x + 0.75, minZ: RULES.POS.z - 0.7, maxZ: RULES.POS.z + 0.7 });
     // الدخان والشرر وغيمة الطفاية في المشهد مباشرة (إحداثيات عالمية)
     V.smoke = particles(46, new THREE.PointsMaterial({ map: softTex([[0, "rgba(70,70,74,.75)"], [1, "rgba(70,70,74,0)"]]), size: 1.9, transparent: true, depthWrite: false, opacity: 0.8 }));
     V.embers = particles(30, new THREE.PointsMaterial({ map: softTex([[0, "rgba(255,220,120,1)"], [1, "rgba(255,90,0,0)"]]), size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -228,6 +208,16 @@
       V.handY = 1.6 - bb.max.y; // احتياط حين لا تتوفر عظمة اليد
       S.add(V.hand);
     }
+  }
+
+  // الكرتون والغلاف البلاستيكي يسودّان تدريجياً، والغلاف يذوب (يقل ظهوره)
+  const CHAR = typeof THREE !== "undefined" ? new THREE.Color(0x1a1410) : null;
+  function burnLook(k) {
+    if (!V) return;
+    V.burnable.forEach(({ m, c, o }) => {
+      m.material.color.copy(c).lerp(CHAR, 0.85 * k);
+      if (m.material.transparent) m.material.opacity = o * (1 - 0.7 * k);
+    });
   }
 
   /* ---------- الصوت: طقطقة اللهب وهسهسة الرش (Web Audio، تُفصل العقد بعد انتهائها) ---------- */
@@ -362,7 +352,7 @@
     build();
     if (!V) return false;
     Object.assign(F, { on: true, out: false, t: 0, hp: 1, size: 0.7, taken: false, spraying: false, clerkCalled: false, clerkSpray: false, backup: false, by: null, outT: 0, warnedHeat: false, done: true });
-    V.boxes.forEach((b) => b.material.color.setHex(0xb98d5a));
+    burnLook(0);
     V.scorch.material.opacity = 0;
     if (typeof snd === "function") snd("warn");
     if (typeof vib === "function") vib([120, 80, 120]);
@@ -538,7 +528,7 @@
         if (what === "call-clerk") {
           F.clerkCalled = true;
           F.calledT = 0;
-          const ok = window.AmbientStaff && AmbientStaff.respond && AmbientStaff.respond(RULES.POS.x, RULES.POS.z, onClerk);
+          const ok = window.AmbientStaff && AmbientStaff.respond && AmbientStaff.respond(RULES.POS.x, RULES.POS.z, onClerk, { stand: RULES.STAND, via: RULES.VIA });
           F.backup = !ok;
           if (typeof snd === "function") snd("warn");
           say("📢 " + T("لم يتحرك أحد! الموظف المتجول في طريقه لإطفاء الحريق", "Nobody reacted! A colleague is heading over to put the fire out"), "#ff8a65", 3600);
@@ -595,7 +585,7 @@
       const h = u.base * k * fl * 2.1;
       s.visible = h > 0.02;
       s.scale.set(h * 0.46, h, 1);
-      s.position.set(u.ox * F.size, 0.5 + h * 0.45, u.oz * F.size);
+      s.position.set(u.ox * F.size * 1.2, RULES.FLAME_Y + h * 0.42, u.oz * F.size * 1.2);
     });
     // الدخان الباقي يتلاشى بسرعة بعد الإخماد
     V.smoke.material.opacity = burning ? 0.8 : Math.max(0, V.smoke.material.opacity - dt * 0.5);
@@ -603,7 +593,7 @@
     // الكرتون يتفحم تدريجياً، والأثر الأسود يظهر
     if (F.on) {
       const ch = Math.min(1, F.t / 25);
-      V.boxes.forEach((b) => b.material.color.setRGB(0.725 - 0.6 * ch, 0.553 - 0.47 * ch, 0.353 - 0.3 * ch));
+      burnLook(ch);
       V.scorch.material.opacity = Math.min(1, F.t / 6);
     }
     if (dt > 0) {
@@ -650,7 +640,7 @@
     }
     if (V) {
       V.light.intensity = 0;
-      V.boxes.forEach((b) => b.material.color.setHex(0xb98d5a));
+      burnLook(0);
       V.scorch.material.opacity = 0;
       if (V.hand) V.hand.visible = false;
       [V.smoke, V.embers, V.spray].forEach((p) => p.userData.life.fill(-1));

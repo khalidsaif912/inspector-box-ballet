@@ -43,7 +43,8 @@ describe("small fire rules", () => {
     expect(R.RULES.PUT_OUT_PTS).toBe(50);
     expect(R.RULES.CLERK_FINE).toBe(50);
     expect(R.RULES.IDLE_LIMIT).toBe(15);
-    expect(R.RULES.POS.x).toBeLessThan(-20); // أقصى اليسار
+    expect(R.RULES.POS).toEqual({ x: -32, z: -3 }); // المنصة الموجودة يسار غرفة التجميد
+    expect(game).toContain("[[-32,-3],");
   });
 
   it("calls the clerk after 15 s without taking the extinguisher", () => {
@@ -83,7 +84,7 @@ describe("small fire wiring", () => {
   });
 
   it("lets the clerk respond and keeps hazards apart from the fire", () => {
-    expect(staff).toContain("function respond(x, z, cb)");
+    expect(staff).toContain("function respond(x, z, cb, opts)");
     expect(staff).toMatch(/respond,\s*\n\s*release,/);
     expect(hazards).toContain("extinguisher: () => extNode");
     expect(hazards).toContain("SmallFire.active");

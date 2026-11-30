@@ -438,7 +438,7 @@
       top = spraying ? 1.9 : 1.6;
     e.position.set((spraying ? -0.05 : -0.48) * k, (top - (S.extTop || 1)) * k, (spraying ? 0.75 : 0.15) * k);
   }
-  function respond(x, z, cb) {
+  function respond(x, z, cb, opts) {
     const ctx = S.ctx;
     if (!S.ready || !S.root || !ctx || ctx.lowPerf || ctx.fireActive) return false;
     const dz = doorZ(ctx);
@@ -452,8 +452,11 @@
       show(true);
     }
     const route = [];
-    if (outside || Math.abs(S.x) > DOOR_IN) route.push({ x: side * DOOR_IN, z: dz, via: true });
+    const via = ((opts && opts.via) || []).map((p) => ({ x: p.x, z: p.z, via: true }));
+    if (outside || Math.abs(S.x) > DOOR_IN) route.push({ x: side * DOOR_IN, z: dz, via: true }, ...via);
+    else if (via.length) route.push({ x: via[via.length - 1].x, z: S.z, via: true }, via[via.length - 1]);
     else route.push({ x: x - side * STAND * 1.1, z: S.z, via: true }); // على طول الممر الذي يمشي فيه ثم نحو النار
+    if (opts && opts.stand) route.push({ x: opts.stand.x, z: opts.stand.z, stand: true });
     S.mission = { x, z, cb, phase: "go", t: 0 };
     S.route = route;
     S.to = S.route.shift();
