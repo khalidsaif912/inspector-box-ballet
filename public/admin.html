@@ -222,7 +222,7 @@ tr.top1 td{background:#fff3cd!important}
 <section id="gate">
 <h1 data-k="title">لوحة الإدارة</h1>
 <p class="sub" data-k="gate">أدخل الرمز السري للإدارة</p>
-<form id="gf"><input id="code" type="password" autocomplete="current-password" dir="ltr" aria-label="كلمة مرور الإدارة"><p class="err" id="gerr" role="alert"></p><button class="btn red" type="submit" data-k="enter">دخول</button></form>
+<form id="gf"><input id="code" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" dir="ltr" aria-label="كلمة مرور الإدارة"><p class="err" id="gerr" role="alert"></p><button class="btn red" type="submit" data-k="enter">دخول</button></form>
 <button class="btn inst" id="inst-g" type="button" data-k="inst" hidden>تثبيت على الهاتف</button>
 <p class="ins-hint" id="ins-hint-g" hidden></p>
 </section>
@@ -237,7 +237,7 @@ tr.top1 td{background:#fff3cd!important}
 <p data-k="wipeP">عملية نهائية لا يمكن التراجع عنها. تتطلب إدخال الرمز السري من جديد.</p>
 <div class="modes" id="wmodes"><button type="button" data-m="all" aria-pressed="true" data-k="wAll">كل الأرقام</button><button type="button" data-m="id" aria-pressed="false" data-k="wOne">موظف واحد</button><button type="button" data-m="date" aria-pressed="false" data-k="wDate">تاريخ محدد</button></div>
 <div class="row"><input id="wid" list="wnames" hidden data-kp="wIdPh" placeholder="الرقم الوظيفي أو الاسم" autocomplete="off"><datalist id="wnames"></datalist><input id="wdate" type="date" hidden></div>
-<div class="row"><input id="wcode" type="password" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد"><button class="btn red" id="wgo" type="button" data-k="wCheck">معاينة</button><button class="btn" id="wcancel" type="button" data-k="wCancel">إلغاء</button></div>
+<div class="row"><input id="wcode" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد"><button class="btn red" id="wgo" type="button" data-k="wCheck">معاينة</button><button class="btn" id="wcancel" type="button" data-k="wCancel">إلغاء</button></div>
 <p class="msg" id="wmsg" role="status"></p>
 </section>
 <div id="warn" class="warn" hidden data-k="warn">الاتصال بـ Firebase غير مُفعَّل بعد، لذلك لا توجد بيانات.</div>
@@ -262,7 +262,7 @@ tr.top1 td{background:#fff3cd!important}
 <div class="qz-info" id="qz-seed" hidden data-k="qzSeedNote">تُعرض الآن الأسئلة الافتراضية. أول تعديل أو حذف يحفظ القائمة كاملة في قاعدة البيانات، ومن بعدها تظهر تعديلاتك للاعبين.</div>
 <form class="qz-auth" id="qz-auth" hidden>
 <span data-k="qzAuthT">أدخل الرمز السري لتفعيل التعديل</span>
-<input id="qz-code" type="password" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد">
+<input id="qz-code" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد">
 <button class="btn" type="submit" data-k="qzAuthGo">تفعيل التعديل</button>
 <span class="msg" id="qz-auth-msg" role="status"></span>
 </form>
@@ -389,7 +389,13 @@ let D = { players: [], logins: [], scores: [], dir: {} }, tab = 'top';
 
 async function unlock(code){
   if(!code) return false;
-  try { await Online.adminLogin(code); } catch(e){ return authErr(e); }   // كلمة مرور حساب الإدارة في Firebase
+  // كلمة مرور حساب الإدارة في Firebase. لوحة مفاتيح الهاتف قد تضيف مسافة في الطرف، فنعيد المحاولة دونها مرة واحدة.
+  try { await Online.adminLogin(code); }
+  catch(e){
+    const t = code.trim();
+    if(t === code || !/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD/.test(String(e && e.message))) return authErr(e);
+    try { await Online.adminLogin(t); } catch(e2){ return authErr(e2); }
+  }
   $('gate').hidden = true; $('app').hidden = false; load(); return true;
 }
 /* سبب الرفض من Firebase بدل رسالة عامة واحدة */

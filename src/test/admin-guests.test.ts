@@ -43,9 +43,7 @@ describe("protected admin data", () => {
   it("sends the admin token with queries and keeps the session across reloads", () => {
     expect(online).toContain("if(tok) headers.Authorization = 'Bearer ' + tok;");
     expect(online).toContain("async adminRestore()");
-    expect(admin).toContain(
-      "try { await Online.adminLogin(code); } catch(e){ return authErr(e); }",
-    );
+    expect(admin).toContain("try { await Online.adminLogin(code); }");
     // لا بصمة للرمز داخل الصفحة: التحقق عند Firebase فقط
     expect(admin).not.toMatch(/const HASH = '[0-9a-f]{64}'/);
     expect(admin).toContain("await Online.adminRestore();");
@@ -61,5 +59,9 @@ describe("protected admin data", () => {
     expect(admin).toContain("inp.type = on ? 'text' : 'password'");
     expect(admin).toContain("pwShow($('code'), false);");
     expect(admin).toContain("showPw:'إظهار كلمة المرور'");
+  });
+  it("keeps phone keyboards from changing the password", () => {
+    expect(admin).toContain('id="code" type="password" autocapitalize="off" autocorrect="off"');
+    expect(admin).toContain("try { await Online.adminLogin(t); }");
   });
 });
