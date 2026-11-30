@@ -29,8 +29,8 @@
       default: return esc(g.k);
     }
   }
-  function lesson(g) {
-    if (g.k === 'quiz') return L('quiz') + '«' + esc(clip(g.first.txt, 70)) + '»';
+  function lesson(g, full) {
+    if (g.k === 'quiz') return L('quiz') + '«' + esc(full ? g.first.txt : clip(g.first.txt, 70)) + '»';
     if (g.k === 'zone') { const want = zoneOf(g.first.a && g.first.a.t); if (want) return T('مكانه الصحيح: ', 'Correct zone: ') + want.e + ' ' + esc(want.n); }
     return esc(L(g.lesson));
   }
@@ -45,14 +45,55 @@
       body = '<div class="rv-clean"><b aria-hidden="true">✓</b><span>' +
         (processed ? T('وردية بلا أخطاء — كل قراراتك صحيحة.', 'A clean shift — every call was right.') : T('لم تُفرز طرود هذه الوردية.', 'No parcels sorted this shift.')) + '</span></div>';
     } else {
-      body = '<ol class="rv-list">' + s.rows.map(g =>
-        '<li class="rv-row k-' + esc(g.k) + '"><div class="rv-h"><span class="rv-t">' + title(g) + '</span>' +
+      shown = s.rows;
+      body = '<ol class="rv-list">' + s.rows.map((g, i) =>
+        '<li class="rv-row k-' + esc(g.k) + '" data-rv="' + i + '" role="button" tabindex="0" aria-label="' + T('اضغط لعرض الخطأ مكبّراً', 'Tap to enlarge this mistake') + '"><div class="rv-h"><span class="rv-t">' + title(g) + '</span>' +
         (g.n > 1 ? '<span class="rv-n">×' + g.n + '</span>' : '') + '<span class="rv-p">−' + g.pts + '</span></div>' +
-        '<p class="rv-l">' + lesson(g) + '</p></li>').join('') + '</ol>' +
+        '<p class="rv-l">' + lesson(g) + '</p><span class="rv-zoom" aria-hidden="true">🔍</span></li>').join('') + '</ol>' +
         (s.more ? '<p class="rv-more">' + (s.more === 1 ? T('+ نوع آخر أقل أثراً', '+1 smaller mistake type') : T('+' + s.more + ' أنواع أخرى أقل أثراً', '+' + s.more + ' smaller mistake types')) + '</p>' : '');
     }
     return '<section class="ep-review" aria-labelledby="ep-rv-t">' + head + body + '</section>';
   }
+  /* ===== تكبير خطأ: الضغط على سطر في «مراجعة الأخطاء» يعرضه في بطاقة كبيرة واضحة ===== */
+  let shown = [];
+  function zoom(i) {
+    const g = shown[i];
+    if (!g) return;
+    let el = document.getElementById('rv-zoom');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rv-zoom';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      document.body.appendChild(el);
+      el.addEventListener('click', e => { if (e.target === el || e.target.closest('.rz-x')) unzoom(); });
+    }
+    el.innerHTML = '<div class="rz-card k-' + esc(g.k) + '">' +
+      '<button class="rz-x" type="button" aria-label="' + T('إغلاق', 'Close') + '">✕</button>' +
+      '<div class="rz-t">' + title(g) + '</div>' +
+      '<div class="rz-meta">' + (g.n > 1 ? '<span>' + T('تكرر', 'Repeated') + ' <b dir="ltr">×' + g.n + '</b></span>' : '') +
+      '<span>' + T('خُصم', 'Lost') + ' <b class="rz-p" dir="ltr">−' + g.pts + '</b></span></div>' +
+      '<p class="rz-l"><span class="rz-k">' + T('الدرس', 'Lesson') + '</span>' + lesson(g, true) + '</p>' +
+      '<small class="rz-hint">' + T('اضغط خارج البطاقة للإغلاق', 'Tap outside to close') + '</small></div>';
+    el.classList.add('on');
+    const x = el.querySelector('.rz-x');
+    if (x) x.focus();
+  }
+  function unzoom() {
+    const el = document.getElementById('rv-zoom');
+    if (el) el.classList.remove('on');
+  }
+  document.addEventListener('click', e => {
+    const row = e.target.closest && e.target.closest('.rv-row[data-rv]');
+    if (row) zoom(+row.dataset.rv);
+  });
+  document.addEventListener('keydown', e => {
+    const z = document.getElementById('rv-zoom');
+    if (z && z.classList.contains('on') && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); unzoom(); return; }
+    const row = e.target.closest && e.target.closest('.rv-row[data-rv]');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(+row.dataset.rv); }
+  }, true);
+
   /* سطر النصيحة في التقرير الرئيسي: أهم درس من الوردية */
   function tip(log) {
     const s = D.summarize(log, 1);
@@ -145,5 +186,5 @@
     return 'none';
   }
 
-  window.ShiftReport = { panel, tip, card, share };
+  window.ShiftReport = { panel, tip, card, share, zoom, unzoom };
 })();

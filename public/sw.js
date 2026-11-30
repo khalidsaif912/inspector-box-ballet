@@ -1,5 +1,5 @@
 /* Service worker: يجعل اللعبة قابلة للتثبيت من المتصفح ويعمل دون اتصال. */
-const VERSION = "v176";
+const VERSION = "v177";
 const CACHE = "air-cargo-" + VERSION;
 const SHELL = [
   "./",
@@ -19,6 +19,7 @@ const SHELL = [
   "./game/models/inspector-resto.jpg",
   "./game/touch-ui.js",
   "./game/notice-lane.js",
+  "./game/message-feed.js",
   "./game/ambient-staff.js",
   "./game/hazards.js",
   "./game/ambience.js",

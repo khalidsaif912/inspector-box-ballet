@@ -1791,6 +1791,8 @@ const tutorialDone = () => { try { return localStorage.getItem(TUTORIAL_KEY) ===
 const saveTutorialDone = () => { try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch(e){} };
 let demo={insp:false,truck:false,inspDone:false,truckDone:false,truckIn:0}, introT=null, introHold=false;
 function showIntro(html,ms=7000,hold=false){
+/* فقاعات الشرح التي لا توقف اللعب تذهب إلى الشريط الجانبي؛ النوافذ التي تنتظر نقرة تبقى في الوسط */
+if(!hold && window.MsgFeed){ MsgFeed.push(html, null, ms, { rich: true }); return; }
 const e=document.getElementById('intro');
 const showSkip = hold && (demo.insp || demo.truck);
 e.innerHTML=html + (showSkip ? `<button class="skip-tutorial" id="skip-tutorial" type="button">${I18N.T('تخطي الإرشادات','Skip tutorial')}</button>` : '');e.classList.add('on');e.classList.toggle('wait',hold);
@@ -2331,6 +2333,8 @@ location.href = 'index.html';
 }
 let tt;
 function toast(t, col, ms){
+/* الرسائل المؤقتة تظهر في شريط جانبي على اليسار (message-feed.js) بدل وسط الشاشة */
+if(window.MsgFeed){ MsgFeed.push(I18N.t(t), col, ms); return; }
 const e = $('toast'); e.textContent = I18N.t(t); e.style.color = col; e.style.opacity = 1;
 e.style.transform = 'translateX(-50%) scale(1.05)';
 clearTimeout(tt);
