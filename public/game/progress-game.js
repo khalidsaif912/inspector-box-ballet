@@ -570,6 +570,7 @@
   const WB = { minX: -31, maxX: 31, minZ: -3.2, maxZ: 8.8 };   // منطقة تجوّل القطة: المساحة المفتوحة فقط (بعيداً عن الحاويات والحزام)
   function petTick(dt) {
     if (!pet) return;
+    if (pet.friend && dt > 0) { pet.friend = null; pet.goal = null; }   // انتهى سؤال المفتش: تعود لسلوكها المعتاد
     pet.t += dt;
     if (pet.mixer) pet.mixer.update(dt);
     if (pet.caged) {   // داخل القفص: تجلس وتهز ذيلها
@@ -635,6 +636,85 @@
     pet.head.rotation.y = Math.sin(pet.t * 1.3) * 0.3;
     pet.g.position.set(pet.x, Math.abs(Math.sin(gait)) * 0.05 * (pet.speed > 2 ? 1 : 0), pet.z);
     pet.g.rotation.y = pet.yaw;
+  }
+  /* أثناء سؤال المفتش (الوردية متجمدة): القطة الطليقة تقترب من المفتش وتتودد إليه
+     تمشي إلى نقطة بجانب ساقيه من جهتها (لا تمرّ بينه وبين اللاعب ولا تخترقه)، ثم تتمسّح به:
+     تتحرك ذهاباً وإياباً على قوس قصير حوله بخطى بطيئة، تجلس أحياناً، وتموء بين حين وآخر. */
+  const FRIEND_R = 1.1;   // بُعد مركز القطة عن مركز المفتش: ملاصقة لساقيه بلا تداخل مع ثوبه
+  function petFriend(dt) {
+    const I = typeof inspector !== 'undefined' ? inspector : null;
+    if (!I || !I.g || !I.g.visible) { petTick(dt); return; }
+    pet.t += dt;
+    if (pet.mixer) pet.mixer.update(dt);
+    const ix = I.g.position.x, iz = I.g.position.z;
+    const F = pet.friend || (pet.friend = { phase: 'go', a: 0, a0: 0, t: 0, meowT: 0.8 + Math.random(), sitT: 0 });
+    // زاوية القطة حول المفتش؛ نبتعد عن جهة اللاعب حتى لا تقف بينهما
+    const angOf = (x, z) => Math.atan2(x - ix, z - iz);
+    const pa = angOf(px.x, px.z);
+    const away = (a) => { let d = Math.atan2(Math.sin(a - pa), Math.cos(a - pa)); if (Math.abs(d) < 1.1) d = d < 0 ? -1.1 : 1.1; return pa + d; };
+    let speed = 0, tx, tz;
+    if (F.phase === 'go') {
+      F.a0 = away(angOf(pet.x, pet.z));
+      tx = ix + Math.sin(F.a0) * FRIEND_R; tz = iz + Math.cos(F.a0) * FRIEND_R;
+      const gx = tx - pet.x, gz = tz - pet.z, gd = Math.hypot(gx, gz);
+      if (gd < 0.12) { F.phase = 'rub'; F.a = F.a0; F.t = 0; }
+      else {
+        speed = gd > 3 ? 2.6 : 1.5;
+        // إن كان المفتش على الطريق المستقيم نلتف حوله بدل اختراقه
+        let vx = gx / gd, vz = gz / gd;
+        // إن كان المفتش أو اللاعب على الطريق المستقيم نلتف حولهما بدل اختراقهما
+        for (const [ox0, oz0, r0] of [[ix, iz, FRIEND_R * 0.9], [px.x, px.z, 1.15]]) {
+          const ox = ox0 - pet.x, oz = oz0 - pet.z, along = ox * vx + oz * vz;
+          const lx = ox - along * vx, lz = oz - along * vz, lat = Math.hypot(lx, lz);   // بُعد العائق عن خط السير
+          if (along > 0 && along < gd + 0.5 && lat < r0) {
+            // ننحرف بعيداً عن العائق (إن كان على الخط تماماً نختار جهة ثابتة)
+            let ax = -lx, az = -lz;
+            if (lat < 1e-3) { ax = vz; az = -vx; }
+            const an = Math.hypot(ax, az) || 1, k = 0.6 + (1 - lat / r0) * 1.4;
+            vx += (ax / an) * k; vz += (az / an) * k;
+            const n = Math.hypot(vx, vz) || 1; vx /= n; vz /= n;
+          }
+        }
+        const step = Math.min(gd, speed * dt);
+        pet.x += vx * step; pet.z += vz * step;
+        const ty = Math.atan2(vx, vz); let d = ty - pet.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.yaw += d * Math.min(1, dt * 8);
+      }
+    }
+    if (F.phase === 'rub' || F.phase === 'sit') {
+      F.t += dt;
+      if (F.phase === 'sit') {
+        F.sitT -= dt;
+        if (F.sitT <= 0) F.phase = 'rub';
+        // جالسة بجانبه تنظر إليه
+        const ty = Math.atan2(ix - pet.x, iz - pet.z); let d = ty - pet.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.yaw += d * Math.min(1, dt * 4);
+      } else {
+        // تمسّح: قوس ±0.55 راديان حول المفتش بخطى بطيئة، وجسمها مماس لساقيه
+        const prev = F.a;
+        F.a = F.a0 + Math.sin(F.t * 0.9) * 0.55;
+        pet.x = ix + Math.sin(F.a) * FRIEND_R; pet.z = iz + Math.cos(F.a) * FRIEND_R;
+        const dir = Math.sign(F.a - prev) || 1;
+        const ty = F.a + dir * Math.PI / 2 - dir * 0.25;   // مماس للدائرة مع ميل خفيف نحو المفتش
+        let d = ty - pet.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.yaw += d * Math.min(1, dt * 6);
+        speed = Math.abs(F.a - prev) / Math.max(dt, 1e-4) * FRIEND_R;
+        if (F.t > 5 && Math.random() < dt * 0.25) { F.phase = 'sit'; F.sitT = 1.6 + Math.random() * 1.6; }
+      }
+      F.meowT -= dt;
+      if (F.meowT <= 0) { F.meowT = 2.4 + Math.random() * 2.2; cue(petKind() === 'dog' ? 'bark' : 'meow'); F.meowNow = 0.9; }
+    }
+    F.meowNow = Math.max(0, (F.meowNow || 0) - dt);
+    pet.speed = speed;
+    if (pet.mixer) catClip(F.phase === 'sit' ? 'Sit' : F.meowNow > 0 && speed < 0.4 ? 'Meow' : speed < 0.15 ? 'Idle' : 'Walk', Math.max(0.6, speed));
+    const gait = pet.t * (4 + speed * 2.2), amp = Math.min(0.6, speed * 0.2);
+    pet.legs.forEach((l, i) => { l.rotation.x = F.phase === 'sit' ? 0 : Math.sin(gait + (i === 0 || i === 3 ? 0 : Math.PI)) * amp; });
+    pet.tail.rotation.z = Math.sin(pet.t * 2.2) * 0.5;   // ذيل مرفوع يتمايل ببطء: علامة ودّ
+    pet.head.rotation.y = Math.sin(pet.t * 1.1) * 0.2;
+    pet.g.position.set(pet.x, 0, pet.z);
+    pet.g.rotation.y = pet.yaw;
+  }
+  function petLive(dt) {
+    if (!SH.on || SH.id !== 'pet' || !pet || dt <= 0) return;
+    if (pet.caged || pet.held || typeof caoQ === 'undefined' || !caoQ.active) { petTick(dt); return; }
+    petFriend(dt);
   }
   function act() {
     if (!SH.on || SH.id !== 'pet' || !pet || pet.caged) return false;
@@ -754,7 +834,7 @@
     emit, tick, act, onSpawn, onSorted, truckTick, timeScale, beltK, scoreK, chillK, heatBonus, driveK, walkK, roundStart, roundEnd, fined, applyOutfit,
     busy: () => SH.on, petHeld,
     /* حركة الحيوان وحدها (بلا مؤقت الحدث) حين تتجمد الوردية لسؤال المفتش */
-    petLive: dt => { if (SH.on && SH.id === 'pet' && pet && dt > 0) petTick(dt); },
+    petLive,
     charUnlocked: id => charOpen(id, xpNow()),
     isAllCharsCode: v => WP.isAllCharsCode(v), unlockAllChars,
     onPlayer: () => { ensure(); refreshAll(); },
