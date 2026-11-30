@@ -2397,7 +2397,7 @@ if(stgTxt) stgSet(stageIcons[stage], `${I18N.T('المرحلة','Stage')} ${stag
 if(stgFill) stgFill.style.width = prog.percent + '%';
 $('stg').classList.remove('final'); $('stg').title = '';
 } else {
-if(stgTxt){ stgSet('🏁', I18N.T('المرحلة ٤','Stage 4'), I18N.T('خبير ⭐','Expert ⭐')); $('stg').title = I18N.t('🏁 المرحلة ٤ • مستوى الخبراء — مواد خطرة فقط'); }
+if(stgTxt){ stgSet('🏁', I18N.T('المرحلة 4','Stage 4'), I18N.T('خبير ⭐','Expert ⭐')); $('stg').title = I18N.t('🏁 المرحلة ٤ • مستوى الخبراء — مواد خطرة فقط'); }
 if(stgFill) stgFill.style.width = '100%';
 $('stg').classList.add('final');
 }
@@ -3673,7 +3673,7 @@ function fodRender(){
   const el = $('fod-col'); if(!el) return;
   el.dataset.lv = FODQ.n; el.querySelectorAll('.fs').forEach((s, i) => s.classList.toggle('on', i < FODQ.n));
   const b = $('dash-btn'); if(b) b.dataset.lv = FODQ.n;
-  const l = $('fod-lv'); if(l) l.textContent = engName(Math.min(FODQ.n, 3)) + ' ' + I18N.T(FOD_NAMES[FODQ.n] + '/٤', (FODQ.n + 1) + '/4');
+  const l = $('fod-lv'); if(l) l.textContent = engName(Math.min(FODQ.n, 3)) + ' ' + ((FODQ.n + 1) + '/4')   /* أرقام موحّدة في الشريط */;
 }
 engineRender();
 /* لوحة FOD تبقى في سطر الشريط نفسه: إن غطّى توسيطُها الكبسولاتِ المجاورة (شاشات صغيرة)
@@ -4133,7 +4133,7 @@ if(window.Prog) Prog.roundStart();
 $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
-px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Hazards) Hazards.reset(); if(window.Ambience) Ambience.reset();
+px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Hazards) Hazards.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
 FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
@@ -5570,7 +5570,7 @@ demo.truckIn = Math.max(0, demo.truckIn - dt);
 if(demo.truckIn <= 0) startTruckDemo();
 }
 }
-if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.keypad && !STUDY.on && !jam.active){
+if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.active && !fire.keypad && !STUDY.on && !jam.active){
 spawnT -= dt;
 if(spawnT <= 0){
 if(spawn() === false) spawnT = .25; else spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);
@@ -5620,7 +5620,8 @@ if(jy){
 }
 slowT = STUDY.on ? slowT : Math.max(0, slowT - dt);
 beltSlowT = STUDY.on ? beltSlowT : Math.max(0, beltSlowT - dt);
-const beltK = (fire.keypad || STUDY.on || jam.active) ? 0 : (slowT > 0 ? 0.35 : (beltSlowT > 0 ? 0.6 : 1));
+/* إنذار الحريق يوقف الحزام طوال الإنذار (من صدوره حتى انتهائه)، فلا يتحرك وهو في منطقة التجمع ولا في طريقه إليها */
+const beltK = (fire.active || fire.keypad || STUDY.on || jam.active) ? 0 : (slowT > 0 ? 0.35 : (beltSlowT > 0 ? 0.6 : 1));
 let best = null, bd = 2.8;
 /* طابور الحزام: كل صندوق يتقدم حتى يبقى BELT_GAP خلف الذي أمامه */
 const beltLim = new Map();
