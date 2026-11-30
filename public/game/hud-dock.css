@@ -358,7 +358,7 @@ html.hud-dock #tmbox.urgent b { color: #fecaca !important; }
 html.hud-dock #tmbox.urgent .hd-tbar b { background: var(--hd-red); }
 /* الوقت المكتسب لكل طرد مع الإرهاق: داخل الحاوية بجانب الرقم */
 html.hud-dock #tmbox.fat::after {
-  content: attr(data-fat) "s";
+  content: attr(data-fat) " ث";
   position: static !important;
   padding: 1px 4px !important;
   border-radius: 4px !important;
@@ -410,3 +410,30 @@ html.hud-dock #mhud .mh-pop {
   top: calc(100% + 10px) !important;
 }
 html.hud-dock #mhud .mh-pop::before { right: 14px !important; left: auto !important; inset-inline-end: auto !important; }
+
+/* أصغر الهواتف الأفقية: كل الوحدات في سطر واحد دون قصّ */
+@media (max-width: 700px) {
+  html.hud-dock #hud { --hd-u: 32px; gap: 3px; padding: 0 4px; }
+  html.hud-dock #hud .hd-sep { height: 18px; }
+  html.hud-dock #hud svg[data-hd] { width: 18px !important; height: 18px !important; }
+  html.hud-dock #tui-menu { width: 32px !important; min-width: 32px !important; }
+  html.hud-dock #mhud { padding: 0 6px !important; }
+  html.hud-dock #mhud .mh-sum { gap: 5px; }
+  html.hud-dock #mhud .mh-sum b { font-size: 13px !important; }
+  html.hud-dock #stg { min-width: 78px !important; padding: 0 6px !important; padding-inline-start: 28px !important; }
+  html.hud-dock #stg .sg-ico { width: 18px !important; height: 18px !important; inset-inline-start: 5px !important; }
+  html.hud-dock #stg .sg-l { font-size: 11px !important; }
+  html.hud-dock #fod-col .fs { width: 18px !important; height: 18px !important; }
+  html.hud-dock #fod-col .fs svg { width: 16px !important; height: 16px !important; }
+  html.hud-dock #fod-col .fc-t { gap: 4px; }
+  html.hud-dock #hud .cbadge { padding: 0 6px; gap: 4px; }
+  html.hud-dock #hud .cbadge b { font-size: 12.5px !important; }
+  html.hud-dock #scbox { gap: 4px; }
+  html.hud-dock #scbox b { font-size: 15px !important; }
+  html.hud-dock #tmbox { gap: 4px; padding: 0 6px !important; }
+  html.hud-dock #tmbox b { font-size: 13px !important; min-width: 0; letter-spacing: 0; }
+  html.hud-dock #tmbox.fat::after { font-size: 9px !important; padding: 0 3px !important; }
+}
+html[lang="en"].hud-dock #tmbox.fat::after {
+  content: attr(data-fat) "s";
+}
