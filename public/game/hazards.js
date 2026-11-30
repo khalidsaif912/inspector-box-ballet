@@ -151,12 +151,8 @@
   };
 
   /* ---------- طفايات الحريق: جزء ثابت من المشهد، والمخالفة أن تُحجب ---------- */
-  // «نقاط إطفاء» على خط الممر في الفراغات بين مناطق الفرز (ظاهرة للكاميرا)
-  const EXT_SPOTS = [
-    { x: -16, z: -4.9 },
-    { x: -8, z: -4.9 },
-    { x: 21.25, z: -4.9 },
-  ];
+  // طفاية حريق على واجهة العمود الذي بين «شحن عام» و«قابلة للتلف» (العمود عند z = -12.6، عرضه 0.9)
+  const EXT_SPOTS = [{ x: -8, z: -12.6 }];
   let extBuilt = false;
   function buildExtinguishers() {
     if (extBuilt || typeof S === "undefined") return;
@@ -173,15 +169,14 @@
         g.fillText("🧯", w / 2, h * 0.68);
       }),
     });
-    const post = std({ color: 0xb71c1c, roughness: 0.5, metalness: 0.2 });
+    const bracket = std({ color: 0x2a2f36, roughness: 0.5, metalness: 0.6 });
     EXT_SPOTS.forEach((p) => {
       const g = new THREE.Group();
-      g.position.set(p.x, 0, p.z);
-      mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), post, 0, 0.03, 0, g);
-      mesh(new THREE.BoxGeometry(0.09, 2.1, 0.09), post, 0, 1.05, -0.1, g);
-      mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 16), red, 0, 0.75, 0.08, g);
-      mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.12, 10), black, 0, 1.12, 0.08, g);
-      mesh(new THREE.BoxGeometry(0.42, 0.42, 0.02), sign, 0, 1.85, -0.04, g);
+      g.position.set(p.x, 0, p.z + 0.46); // على الواجهة الأمامية للعمود، فوق قاعدته الصفراء
+      mesh(new THREE.BoxGeometry(0.34, 0.06, 0.2), bracket, 0, 1.12, 0.1, g);
+      mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 16), red, 0, 1.46, 0.2, g);
+      mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.12, 10), black, 0, 1.83, 0.2, g);
+      mesh(new THREE.BoxGeometry(0.42, 0.42, 0.02), sign, 0, 2.4, 0.02, g);
       S.add(g);
     });
   }
@@ -295,10 +290,10 @@
   function spotFor(kind) {
     const K = KINDS[kind];
     if (K.lane === "ext") {
-      const s = EXT_SPOTS.filter((p) => Math.abs(p.x - px.x) < 11);
+      const s = EXT_SPOTS.filter((p) => Math.abs(p.x - px.x) < 12);
       if (!s.length) return null;
       const p = s[Math.floor(Math.random() * s.length)];
-      return { x: p.x, z: p.z + 1.15, ry: 0 };
+      return { x: p.x, z: p.z + 1.45, ry: 0 }; // أمام الطفاية في الفراغ بين المنطقتين
     }
     for (let tries = 0; tries < 24; tries++) {
       const x = Math.max(-28, Math.min(28, px.x + rnd(-11, 11)));
