@@ -157,29 +157,135 @@
   function buildExtinguishers() {
     if (extBuilt || typeof S === "undefined") return;
     extBuilt = true;
-    const red = std({ color: 0xc62828, roughness: 0.35, metalness: 0.3 });
-    const black = std({ color: 0x1a1a1a, roughness: 0.6 });
-    const sign = std({
-      map: tex(128, 128, (g, w, h) => {
-        g.fillStyle = "#d32f2f";
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = "#fff";
-        g.font = "bold 64px sans-serif";
-        g.textAlign = "center";
-        g.fillText("🧯", w / 2, h * 0.68);
-      }),
+    // جسم الطفاية: أسطوانة بقمة مستديرة (Lathe) بلون أحمر لامع
+    const red = std({ color: 0xb3121b, roughness: 0.3, metalness: 0.3, emissive: 0x2a0000, emissiveIntensity: 0.25 });
+    const black = std({ color: 0x151515, roughness: 0.55 });
+    const steel = std({ color: 0xc9d1d8, roughness: 0.25, metalness: 0.9 });
+    const bracketM = std({ color: 0x2a2f36, roughness: 0.5, metalness: 0.6 });
+    const prof = [];
+    const R0 = 0.17,
+      HB = 0.72;
+    prof.push(new THREE.Vector2(0, 0), new THREE.Vector2(R0 - 0.02, 0), new THREE.Vector2(R0, 0.03), new THREE.Vector2(R0, HB));
+    for (let i = 1; i <= 8; i++) {
+      const t = (i / 8) * (Math.PI / 2);
+      prof.push(new THREE.Vector2(Math.max(0.045, R0 * Math.cos(t)), HB + R0 * 0.75 * Math.sin(t)));
+    }
+    const bodyGeo = new THREE.LatheGeometry(prof, 28);
+    // ملصق الطفاية: شريط أبيض بنص واضح حول الجسم
+    const labelTex = tex(512, 128, (g, w, h) => {
+      g.fillStyle = "#f7f7f2";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#c62828";
+      g.fillRect(0, 0, w, 14);
+      g.fillRect(0, h - 14, w, 14);
+      g.fillStyle = "#1a1a1a";
+      g.textAlign = "center";
+      // سطران في الجهة الأمامية ومثلهما في الخلفية
+      [0.25, 0.75].forEach((u) => {
+        g.font = "900 34px sans-serif";
+        g.fillText("طفاية حريق", w * u, 58);
+        g.font = "800 26px sans-serif";
+        g.fillText("ABC · 6 kg", w * u, 98);
+      });
     });
-    const bracket = std({ color: 0x2a2f36, roughness: 0.5, metalness: 0.6 });
+    const labelMat = std({ map: labelTex, roughness: 0.6 });
+    // لافتة السلامة القياسية: مربع أحمر، رسم طفاية أبيض، ونص عربي/إنجليزي، وتوهج خفيف يجعلها واضحة من بعيد
+    const signTex = tex(256, 320, (g, w, h) => {
+      g.fillStyle = "#c62828";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#fff";
+      g.lineWidth = 8;
+      g.strokeRect(10, 10, w - 20, h - 20);
+      g.fillStyle = "#fff";
+      // الأسطوانة
+      g.beginPath();
+      g.moveTo(98, 92);
+      g.lineTo(98, 222);
+      g.quadraticCurveTo(98, 236, 112, 236);
+      g.lineTo(150, 236);
+      g.quadraticCurveTo(164, 236, 164, 222);
+      g.lineTo(164, 92);
+      g.quadraticCurveTo(131, 66, 98, 92);
+      g.fill();
+      g.fillRect(118, 52, 26, 20); // الرأس
+      g.fillRect(140, 46, 46, 10); // المقبض
+      g.lineWidth = 9; // الخرطوم
+      g.beginPath();
+      g.moveTo(122, 62);
+      g.bezierCurveTo(70, 62, 62, 120, 72, 170);
+      g.stroke();
+      g.fillStyle = "#c62828";
+      g.fillRect(108, 130, 46, 34);
+      g.fillStyle = "#fff";
+      g.textAlign = "center";
+      g.font = "900 30px sans-serif";
+      g.fillText("طفاية حريق", w / 2, 276);
+      g.font = "800 17px sans-serif";
+      g.fillText("FIRE EXTINGUISHER", w / 2, 300);
+    });
+    const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.28 });
+    // علامة أرضية «اترك المكان خالياً»: خطوط حمراء وبيضاء مائلة أمام العمود
+    const keepTex = tex(256, 128, (g, w, h) => {
+      g.fillStyle = "#f4f4f4";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#c62828";
+      for (let x = -h; x < w + h; x += 40) {
+        g.beginPath();
+        g.moveTo(x, h);
+        g.lineTo(x + 20, h);
+        g.lineTo(x + 20 + h, 0);
+        g.lineTo(x + h, 0);
+        g.fill();
+      }
+      g.strokeStyle = "#c62828";
+      g.lineWidth = 10;
+      g.strokeRect(5, 5, w - 10, h - 10);
+    });
+    const keepMat = new THREE.MeshStandardMaterial({ map: keepTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 });
     EXT_SPOTS.forEach((p) => {
       const g = new THREE.Group();
       g.position.set(p.x, 0, p.z + 0.46); // على الواجهة الأمامية للعمود، فوق قاعدته الصفراء
-      mesh(new THREE.BoxGeometry(0.34, 0.06, 0.2), bracket, 0, 1.12, 0.1, g);
-      mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 16), red, 0, 1.46, 0.2, g);
-      mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.12, 10), black, 0, 1.83, 0.2, g);
-      mesh(new THREE.BoxGeometry(0.42, 0.42, 0.02), sign, 0, 2.4, 0.02, g);
+      // حامل جداري مع حزام
+      mesh(new THREE.BoxGeometry(0.46, 0.6, 0.04), bracketM, 0, 1.45, 0.02, g);
+      mesh(new THREE.BoxGeometry(0.4, 0.06, 0.28), bracketM, 0, 1.14, 0.14, g);
+      const ext = new THREE.Group();
+      ext.position.set(0, 1.17, 0.25);
+      ext.scale.setScalar(1.2); // أكبر قليلاً ليُرى بوضوح من كاميرا اللعب
+      g.add(ext);
+      mesh(bodyGeo, red, 0, 0, 0, ext);
+      const band = mesh(new THREE.CylinderGeometry(R0 + 0.004, R0 + 0.004, 0.22, 28, 1, true), labelMat, 0, 0.36, 0, ext);
+      band.rotation.y = -Math.PI / 2;
+      const strap = mesh(new THREE.TorusGeometry(R0 + 0.012, 0.012, 6, 28), bracketM, 0, 0.6, 0, ext);
+      strap.rotation.x = Math.PI / 2;
+      // الرأس: صمام معدني، مقبض وذراع، ومقياس ضغط أبيض
+      const topY = HB + R0 * 0.75;
+      mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 14), steel, 0, topY + 0.04, 0, ext);
+      const lever = mesh(new THREE.BoxGeometry(0.2, 0.025, 0.05), steel, 0.06, topY + 0.13, 0, ext);
+      lever.rotation.z = -0.25;
+      mesh(new THREE.BoxGeometry(0.18, 0.025, 0.05), black, 0.05, topY + 0.07, 0, ext);
+      const gauge = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 18), std({ color: 0xffffff, roughness: 0.3 }), -0.02, topY + 0.03, 0.055, ext);
+      gauge.rotation.x = Math.PI / 2;
+      // الخرطوم الأسود يلتف إلى جانب الجسم وفوهته للأسفل
+      const hose = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.03, topY + 0.04, 0),
+        new THREE.Vector3(-0.14, topY - 0.02, 0.04),
+        new THREE.Vector3(-0.21, topY - 0.25, 0.06),
+        new THREE.Vector3(-0.21, 0.35, 0.05),
+      ]);
+      mesh(new THREE.TubeGeometry(hose, 20, 0.018, 8, false), black, 0, 0, 0, ext);
+      mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.09, 10), black, -0.21, 0.3, 0.05, ext);
+      // اللافتة فوق الطفاية
+      mesh(new THREE.BoxGeometry(0.7, 0.88, 0.025), signMat, 0, 2.9, 0.03, g);
+      // علامة الأرض أمام العمود (المخالفة «طفاية محجوبة» تضع الصناديق فوقها)
+      const keep = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75), keepMat);
+      keep.rotation.x = -Math.PI / 2;
+      keep.position.set(0, 0.012, 0.75);
+      keep.receiveShadow = true;
+      g.add(keep);
       S.add(g);
     });
   }
+
 
   /* ---------- أنواع المخالفات ---------- */
   const KINDS = {
