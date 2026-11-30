@@ -5570,7 +5570,7 @@ demo.truckIn = Math.max(0, demo.truckIn - dt);
 if(demo.truckIn <= 0) startTruckDemo();
 }
 }
-if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.keypad && !STUDY.on && !jam.active){
+if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.active && !fire.keypad && !STUDY.on && !jam.active){
 spawnT -= dt;
 if(spawnT <= 0){
 if(spawn() === false) spawnT = .25; else spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);
@@ -5620,7 +5620,8 @@ if(jy){
 }
 slowT = STUDY.on ? slowT : Math.max(0, slowT - dt);
 beltSlowT = STUDY.on ? beltSlowT : Math.max(0, beltSlowT - dt);
-const beltK = (fire.keypad || STUDY.on || jam.active) ? 0 : (slowT > 0 ? 0.35 : (beltSlowT > 0 ? 0.6 : 1));
+/* إنذار الحريق يوقف الحزام طوال الإنذار (من صدوره حتى انتهائه)، فلا يتحرك وهو في منطقة التجمع ولا في طريقه إليها */
+const beltK = (fire.active || fire.keypad || STUDY.on || jam.active) ? 0 : (slowT > 0 ? 0.35 : (beltSlowT > 0 ? 0.6 : 1));
 let best = null, bd = 2.8;
 /* طابور الحزام: كل صندوق يتقدم حتى يبقى BELT_GAP خلف الذي أمامه */
 const beltLim = new Map();

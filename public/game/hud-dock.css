@@ -6,13 +6,13 @@
 html.hud-dock #hud {
   --hd-h: 56px;
   --hd-u: 36px;
-  --hd-line: rgba(255, 255, 255, 0.12);
-  --hd-soft: rgba(255, 255, 255, 0.1);
+  --hd-line: rgba(255, 255, 255, 0.28);
+  --hd-soft: rgba(255, 255, 255, 0.22);
   --hd-amber: #fbbf24;
   --hd-emerald: #10b981;
   --hd-red: #ef4444;
   --hd-text: #f1f5f9;
-  --hd-muted: #94a3b8;
+  --hd-muted: #e2e8f0;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 8px);
   left: 50%;
@@ -28,13 +28,15 @@ html.hud-dock #hud {
   justify-content: flex-start;
   gap: 8px;
   direction: rtl;
-  /* شفافية أكبر للشريط تحت الوحدات (طلب 30/11): يظهر المشهد من خلفه، والوحدات تبقى مقروءة */
-  background: rgba(2, 6, 23, 0.48);
-  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  /* زجاج فاتح شفاف (طلب 30/11: لا أسود، وشفافية أكبر): المشهد يظهر بوضوح خلف الشريط */
+  background: linear-gradient(180deg, rgba(150, 195, 240, 0.16), rgba(70, 115, 170, 0.1));
+  -webkit-backdrop-filter: blur(5px) saturate(1.2);
+  backdrop-filter: blur(5px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.15);
   border: 1px solid var(--hd-line);
   border-radius: 12px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
   font-family: "Cairo", system-ui, sans-serif;
 }
 html.hud-dock #hud .hud-start,
@@ -123,7 +125,7 @@ html.hud-dock #tui-menu {
   display: grid;
   place-items: center;
   padding: 0 !important;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   border: 1px solid var(--hd-soft) !important;
   color: var(--hd-text) !important;
 }
@@ -133,7 +135,7 @@ html.hud-dock #tui-menu svg { width: 18px; height: 18px; }
 /* ===== مهام اليوم ===== */
 html.hud-dock #mhud {
   padding: 0 10px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   border: 1px solid var(--hd-soft) !important;
   overflow: visible;
 }
@@ -270,7 +272,8 @@ html.hud-dock #fod-col .fs {
   height: 26px !important;
   display: grid;
   place-items: center;
-  color: rgba(148, 163, 184, 0.55);
+  color: rgba(255, 255, 255, 0.8);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.7));
   transition: all 0.15s ease;
 }
 html.hud-dock #fod-col .fs svg { width: 22px !important; height: 22px !important; filter: none; }
@@ -286,7 +289,7 @@ html.hud-dock #hud .cbadge {
   gap: 6px;
   width: auto !important;
   padding: 0 10px 0 8px;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   border: 1px solid var(--hd-soft) !important;
 }
 html.hud-dock #hud .cbadge b {
@@ -330,9 +333,9 @@ html.hud-dock #tmbox {
   align-items: center;
   gap: 7px;
   padding: 0 10px 0 8px !important;
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid rgba(251, 191, 36, 0.3) !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55) !important;
+  background: rgba(20, 45, 80, 0.38) !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3) !important;
   overflow: hidden;
   direction: ltr;
 }
@@ -354,7 +357,7 @@ html.hud-dock #tmbox .hd-tbar b {
   background: var(--hd-amber);
   transition: transform 0.15s linear, background 0.15s ease;
 }
-html.hud-dock #tmbox.urgent { border-color: rgba(239, 68, 68, 0.55) !important; background: rgba(15, 23, 42, 0.95) !important; }
+html.hud-dock #tmbox.urgent { border-color: rgba(239, 68, 68, 0.7) !important; background: rgba(120, 20, 20, 0.3) !important; }
 html.hud-dock #tmbox.urgent b { color: #fecaca !important; }
 html.hud-dock #tmbox.urgent .hd-tbar b { background: var(--hd-red); }
 /* الوقت المكتسب لكل طرد مع الإرهاق: داخل الحاوية بجانب الرقم */
@@ -437,4 +440,15 @@ html.hud-dock #mhud .mh-pop::before { right: 14px !important; left: auto !import
 }
 html[lang="en"].hud-dock #tmbox.fat::after {
   content: attr(data-fat) "s";
+}
+
+/* قراءة واضحة فوق خلفية فاتحة متغيرة: ظل خفيف للنصوص والأرقام */
+html.hud-dock #hud #sc,
+html.hud-dock #hud #tm,
+html.hud-dock #hud .sg-l,
+html.hud-dock #hud .sg-n,
+html.hud-dock #hud #mhud .mh-sum b,
+html.hud-dock #hud .cbadge b,
+html.hud-dock #fod-col .fc-t {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
 }
