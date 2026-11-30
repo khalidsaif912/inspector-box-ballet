@@ -28,12 +28,13 @@ html.hud-dock #hud {
   justify-content: flex-start;
   gap: 8px;
   direction: rtl;
-  background: rgba(2, 6, 23, 0.82);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* شفافية أكبر للشريط تحت الوحدات (طلب 30/11): يظهر المشهد من خلفه، والوحدات تبقى مقروءة */
+  background: rgba(2, 6, 23, 0.48);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  backdrop-filter: blur(8px) saturate(1.15);
   border: 1px solid var(--hd-line);
   border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   font-family: "Cairo", system-ui, sans-serif;
 }
 html.hud-dock #hud .hud-start,
