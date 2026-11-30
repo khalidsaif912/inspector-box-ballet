@@ -53,7 +53,8 @@ describe("small fire rules", () => {
   });
 
   it("gives a player holding the extinguisher more time before the clerk comes", () => {
-    expect(R.decide({ on: true, t: 20, taken: true })).toBe("player");
+    expect(R.decide({ on: true, t: 19.9, taken: true })).toBe("player");
+    expect(R.RULES.TOTAL_LIMIT).toBe(20);
     expect(R.decide({ on: true, t: R.RULES.TOTAL_LIMIT, taken: true })).toBe("call-clerk");
     expect(R.decide({ on: true, out: true, t: 50 })).toBe("none");
   });
