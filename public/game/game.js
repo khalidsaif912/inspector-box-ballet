@@ -5160,6 +5160,12 @@ for(let d = CAO_GAP; d <= 10; d += .3){
 }
 return best || { x: Math.max(-24, Math.min(22, px.x + pref * CAO_GAP)), dir: -pref, clear: 0 };
 }
+/* رقم صيغة سؤال CAO التالية لكل نوع، محفوظ بين الورديات */
+function caoVarNext(placard){
+  const k = 'acg_cao_var_' + (placard ? 'p' : 'c');
+  let n = 0; try { n = +localStorage.getItem(k) || 0; localStorage.setItem(k, String(n + 1)); } catch(e){ n = Math.floor(Math.random() * 3); }
+  return n;
+}
 function caoOpen(it){
 const f = gameRules.cao.flightFor(Math.round(it.m.position.x) + totalProcessed);
 caoQ.active = true; caoQ.answered = false; caoQ.it = it; caoQ.flight = f; caoQ.mode = 'cao'; evt.lastInsp = evt.t;
@@ -5168,13 +5174,15 @@ $('cao-item').textContent = it.data.name + ' • ' + it.data.imp + ' / ' + it.da
 $('cao-flight').textContent = I18N.T('الرحلة ','Flight ') + (f.id + ' · ' + f.from + ' ✈ ' + f.to) + I18N.T(' — طائرة ركاب',' — passenger aircraft');
 /* شحنة الملصق عالي الدقة: سؤال نعم/لا مباشر بدل خيارات التحميل الثلاثة */
 CAO_BUBBLE.classList.toggle('placard', placardQ);
-if(CAO_Q) CAO_Q.textContent = placardQ
-  ? I18N.T('هل يُسمح بشحن هذه الشحنة على طائرة ركاب؟','Is this shipment allowed on a passenger aircraft?')
-  : CAO_Q_DEFAULT;
+/* صيغة مختلفة في كل مرة (تدور عبر الورديات) حتى لا يبدو أنه السؤال نفسه؛ المعنى والجواب الصحيح ثابتان */
+const cv = window.InspectorQuiz && InspectorQuiz.caoVariant ? InspectorQuiz.caoVariant(placardQ, caoVarNext(placardQ)) : null;
+const tx = (pair, fb) => pair ? I18N.T(pair[0], pair[1]) : fb;
+if(CAO_Q) CAO_Q.textContent = tx(cv && cv.q, placardQ ? I18N.T('هل يُسمح بشحن هذه الشحنة على طائرة ركاب؟','Is this shipment allowed on a passenger aircraft?') : CAO_Q_DEFAULT);
 if(caoAccept) caoAccept.hidden = false;
 if(caoStow) caoStow.hidden = placardQ;
-if(caoAccept) caoAccept.textContent = placardQ ? I18N.T('✅ نعم، مسموح','✅ Yes, allowed') : caoAccept.getAttribute('data-t');
-if(caoReject) caoReject.textContent = placardQ ? I18N.T('🚫 لا، غير مسموح','🚫 No, not allowed') : caoReject.getAttribute('data-t');
+if(caoAccept) caoAccept.textContent = tx(cv && cv.accept, placardQ ? I18N.T('✅ نعم، مسموح','✅ Yes, allowed') : caoAccept.getAttribute('data-t'));
+if(caoStow && !placardQ) caoStow.textContent = tx(cv && cv.stow, caoStow.getAttribute('data-t'));
+if(caoReject) caoReject.textContent = tx(cv && cv.reject, placardQ ? I18N.T('🚫 لا، غير مسموح','🚫 No, not allowed') : caoReject.getAttribute('data-t'));
 /* المفتش يحضر بنفسه: يقف أمام اللاعب في الممر الطبيعي المفتوح ويطلب القرار */
 const I_ = inspector;
 // ضمان موضع وقوف آمن وطبيعي في مساحة المشي بعيداً عن أقفاص الحاويات والحزام والرافعة
@@ -5234,6 +5242,7 @@ CAO_BUBBLE.classList.remove('placard');
 if(CAO_Q) CAO_Q.textContent = CAO_Q_DEFAULT;
 if(caoStow) caoStow.hidden = false;
 if(caoAccept) caoAccept.textContent = caoAccept.getAttribute('data-t');
+if(caoStow) caoStow.textContent = caoStow.getAttribute('data-t');
 if(caoReject) caoReject.textContent = caoReject.getAttribute('data-t');
 CAO_BUBBLE.classList.remove('in');
 CAO_SAY.classList.remove('in');
@@ -5352,7 +5361,7 @@ function quizOpen(){
   if(!QUIZ_BUBBLE || !quizHasAny()) return;
   const q = InspectorQuiz.pick(quizBank.list, quizBank.recent);
   if(!q) return;
-  quizBank.recent = quizBank.recent.filter(id => id !== q.id).concat(q.id).slice(-InspectorQuiz.recentKeep);
+  quizBank.recent = InspectorQuiz.remember(quizBank.recent, q.id, quizBank.list);   // لا تكرار حتى تظهر كل الأسئلة
   try { localStorage.setItem(QUIZ_CACHE + '_recent', JSON.stringify(quizBank.recent)); } catch(e){}
   const sh = InspectorQuiz.shuffle(q), tx = InspectorQuiz.localize(q, I18N.lang);
   caoQ.active = true; caoQ.answered = false; caoQ.it = null; caoQ.mode = 'quiz';

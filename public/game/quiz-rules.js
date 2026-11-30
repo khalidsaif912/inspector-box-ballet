@@ -70,6 +70,34 @@
     return pool[Math.floor(r() * pool.length) % pool.length];
   }
 
+  /* ذاكرة الأسئلة: لا يتكرر سؤال حتى تظهر كل الأسئلة المفعّلة مرة واحدة، ثم تبدأ دورة جديدة.
+     السؤال الأخير يبقى في الذاكرة الجديدة فلا يُعاد مباشرة في أول الدورة التالية */
+  function remember(recent, id, list) {
+    const ids = (list || []).map(normalize).filter((q) => q.on && !validate(q)).map((q) => q.id);
+    const next = (recent || []).filter((x) => x !== id && ids.indexOf(x) >= 0).concat(id);
+    return ids.length && ids.every((x) => next.indexOf(x) >= 0) ? [id] : next;
+  }
+
+  /* صيغ متنوعة لسؤال CAO (المعنى والإجابة الصحيحة ثابتان: الرفض / «لا»)
+     [عربي، إنجليزي] لكل نص. الصيغة 0 هي نص الواجهة الأصلي */
+  const CAO_VARIANTS = [
+    { q: ["هل تُحمّل هذه الشحنة على هذه الرحلة؟", "Do you load this shipment on this flight?"],
+      accept: ["✅ أقبل التحميل", "✅ Accept loading"], stow: ["📦 أقبل وأضعها في حاوية خطرة", "📦 Accept in a DG container"], reject: ["🚫 أرفض التحميل — CAO لطائرات الشحن فقط", "🚫 Refuse — CAO is cargo aircraft only"] },
+    { q: ["الرحلة على طائرة ركاب. ماذا تفعل بهذه الشحنة؟", "This flight is a passenger aircraft. What do you do with this shipment?"],
+      accept: ["✅ أحمّلها كما هي", "✅ Load it as it is"], stow: ["📦 أحمّلها داخل حاوية خطرة", "📦 Load it inside a DG container"], reject: ["🚫 أرفضها وأحوّلها إلى رحلة شحن", "🚫 Refuse it and rebook on a freighter"] },
+    { q: ["على أي طائرة يجب أن تُشحن هذه الشحنة؟", "Which aircraft must this shipment fly on?"],
+      accept: ["✅ أي طائرة ركاب", "✅ Any passenger aircraft"], stow: ["📦 طائرة ركاب داخل حاوية خطرة", "📦 Passenger aircraft in a DG container"], reject: ["🚫 طائرة شحن فقط — أرفضها هنا", "🚫 Cargo aircraft only — refuse it here"] },
+  ];
+  const CAO_PLACARD_VARIANTS = [
+    { q: ["هل يُسمح بشحن هذه الشحنة على طائرة ركاب؟", "Is this shipment allowed on a passenger aircraft?"], accept: ["✅ نعم، مسموح", "✅ Yes, allowed"], reject: ["🚫 لا، غير مسموح", "🚫 No, not allowed"] },
+    { q: ["على الطرد ملصق CAO والرحلة طائرة ركاب. هل تقبله؟", "The parcel carries a CAO label and the flight is a passenger aircraft. Do you accept it?"], accept: ["✅ نعم، أقبله", "✅ Yes, accept it"], reject: ["🚫 لا، أرفضه", "🚫 No, refuse it"] },
+    { q: ["هذا الملصق يسمح بالشحن على طائرات الركاب. صحيح؟", "This label allows carriage on passenger aircraft. True?"], accept: ["✅ صحيح", "✅ True"], reject: ["🚫 خطأ — لطائرات الشحن فقط", "🚫 False — cargo aircraft only"] },
+  ];
+  const caoVariant = (placard, n) => {
+    const list = placard ? CAO_PLACARD_VARIANTS : CAO_VARIANTS;
+    return list[((n % list.length) + list.length) % list.length];
+  };
+
   /* نص السؤال والإجابات بلغة اللاعب (الإنجليزية إن وُجدت، وإلا العربية) */
   function localize(question, lang) {
     const q = normalize(question);
@@ -180,6 +208,40 @@
     { id: "d26", q: "ماذا يعني اعتماد RA3 للمستودع؟", qEn: "What does the warehouse's RA3 status mean?",
       a: ["وكيل منظَّم في بلد ثالث يؤمّن الشحن المتجه للاتحاد الأوروبي", "رخصة لتخزين المواد المشعّة", "شهادة لجودة الأغذية"],
       aEn: ["A third-country regulated agent securing EU-bound cargo", "A licence to store radioactive material", "A food quality certificate"] },
+    /* السلامة من الحريق (مرتبطة بحدث الحريق الصغير وإنذار الإخلاء) */
+    { id: "d27", q: "ما الترتيب الصحيح لاستخدام طفاية الحريق (PASS)؟", qEn: "What is the correct way to use a fire extinguisher (PASS)?",
+      a: ["اسحب المسمار، وجّه لقاعدة اللهب، اضغط المقبض، حرّك يميناً ويساراً", "وجّه لأعلى اللهب ثم اضغط المقبض", "اضغط المقبض أولاً ثم اسحب المسمار"],
+      aEn: ["Pull the pin, aim at the base, squeeze the handle, sweep side to side", "Aim at the top of the flames, then squeeze", "Squeeze the handle first, then pull the pin"] },
+    { id: "d28", q: "من أي مسافة تقريباً تبدأ رش طفاية حريق محمولة؟", qEn: "From roughly what distance do you start spraying a portable extinguisher?",
+      a: ["نحو 2 إلى 3 أمتار من النار", "ملاصقاً للهب تماماً", "من 10 أمتار أو أكثر"],
+      aEn: ["About 2–3 metres from the fire", "Right up against the flames", "From 10 metres or more"] },
+    { id: "d29", q: "طفاية البودرة ABC مناسبة لأي حرائق؟", qEn: "Which fires is an ABC dry-powder extinguisher suitable for?",
+      a: ["الورق والكرتون والسوائل القابلة للاشتعال والغازات", "حرائق المعادن فقط", "زيوت الطبخ فقط"],
+      aEn: ["Paper and cardboard, flammable liquids and gases", "Metal fires only", "Cooking oils only"] },
+    { id: "d30", q: "رأيت حريقاً صغيراً في كرتون بالمستودع. ما أول ما تفعله؟", qEn: "You see a small fire in cardboard in the warehouse. What do you do first?",
+      a: ["أنبّه من حولي وأبلّغ وأستخدم أقرب طفاية إن كان ذلك آمناً", "أتركه لأنه سينطفئ وحده", "أغادر دون أن أخبر أحداً"],
+      aEn: ["Alert people nearby, report it and use the nearest extinguisher if safe", "Leave it — it will burn out", "Walk away without telling anyone"] },
+    { id: "d31", q: "عند سماع إنذار الحريق في المستودع، ماذا تفعل؟", qEn: "When the warehouse fire alarm sounds, what do you do?",
+      a: ["أوقف العمل وأتوجّه إلى منطقة التجمع", "أكمل فرز الطرود أولاً", "أحتمي داخل غرفة التجميد"],
+      aEn: ["Stop work and go to the assembly point", "Finish sorting the parcels first", "Shelter inside the freezer room"] },
+    /* ULD والتبريد ورموز المناولة الخاصة */
+    { id: "d32", q: "ماذا يعني ULD في الشحن الجوي؟", qEn: "What is a ULD in air cargo?",
+      a: ["وحدة تحميل موحّدة: حاوية أو منصة طائرة", "وثيقة شحن إلكترونية", "رمز لمادة خطرة"],
+      aEn: ["A unit load device: an aircraft container or pallet", "An electronic shipping document", "A dangerous-goods code"] },
+    { id: "d33", q: "عند بناء منصة ULD، أين توضع الطرود الأثقل؟", qEn: "When building a ULD pallet, where do the heaviest pieces go?",
+      a: ["في الأسفل وقرب المنتصف", "في الأعلى", "على الحواف الخارجية"],
+      aEn: ["At the bottom, near the centre", "On top", "On the outer edges"] },
+    { id: "d34", q: "ما رمز المناولة الخاصة للبضائع المجمّدة؟", qEn: "Which special handling code marks frozen goods?",
+      a: ["FRO", "AVI", "HUM"], aEn: ["FRO", "AVI", "HUM"] },
+    { id: "d35", q: "ماذا يعني رمز AVI على الشحنة؟", qEn: "What does the code AVI on a shipment mean?",
+      a: ["حيوانات حيّة", "قطع غيار طائرات", "بريد دبلوماسي"], aEn: ["Live animals", "Aircraft spare parts", "Diplomatic mail"] },
+    { id: "d36", q: "الثلج الجاف المستخدم لتبريد الشحنات، إلى أي فئة خطرة ينتمي؟", qEn: "Dry ice used to chill shipments belongs to which hazard class?",
+      a: ["الفئة 9", "الفئة 8", "الفئة 3"], aEn: ["Class 9", "Class 8", "Class 3"] },
+    { id: "d37", q: "بطاريات الليثيوم المشحونة منفردة، إلى أي فئة خطرة تنتمي؟", qEn: "Lithium batteries shipped on their own belong to which hazard class?",
+      a: ["الفئة 9", "الفئة 2", "الفئة 6"], aEn: ["Class 9", "Class 2", "Class 6"] },
+    { id: "d38", q: "قبل دخول غرفة التجميد، ما أهم إجراء سلامة؟", qEn: "Before entering the freezer room, what matters most for safety?",
+      a: ["ملابس واقية من البرد والتأكد أن الباب يُفتح من الداخل", "الدخول بسرعة دون معدات", "إطفاء إضاءة الغرفة"],
+      aEn: ["Cold-protective clothing and a door that opens from inside", "Go in quickly without gear", "Switch off the room lights"] },
   ].map((q, i) => normalize(Object.assign({ on: true, ord: i + 1 }, q)));
 
   /* صور أسئلة الشهادات في game/images/quiz:
@@ -220,8 +282,8 @@
     penalty: 20,
     timeBonus: 3,
     asksPerShift: 2,
-    recentKeep: 6,
-    normalize, validate, shuffle, pick, localize, schedule, newId,
+    recentKeep: 500, // تتسع لكل الأسئلة؛ الدورة تُصفَّر في remember()
+    normalize, validate, shuffle, pick, remember, caoVariant, localize, schedule, newId,
     defaults: () => DEFAULTS.map((q) => Object.assign({}, q, { a: q.a.slice(), aEn: q.aEn.slice() })),
   };
 })(typeof window !== "undefined" ? window : this);
