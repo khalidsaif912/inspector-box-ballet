@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 /* الرسائل المؤقتة وفقاعات الشرح غير الموقِفة تظهر في شريط جانبي يسار الشاشة بدل الوسط،
@@ -39,5 +40,35 @@ describe("shift report mistake zoom", () => {
     expect(report).toContain('role="button" tabindex="0"');
     expect(report).toContain("el.id = 'rv-zoom'");
     expect(css).toContain("#rv-zoom.on{display:flex");
+  });
+});
+
+describe("certificate question pictures", () => {
+  type Q = { id: string };
+  const ctx: {
+    window: {
+      InspectorQuiz?: { topicImages(q: Q): { before: string; after: string }; defaults(): Q[] };
+    };
+  } = { window: {} };
+  runInNewContext(readFileSync("public/game/quiz-rules.js", "utf8"), ctx);
+  const IQ = ctx.window.InspectorQuiz!;
+  const byId = (id: string) => IQ.defaults().find((q) => q.id === id)!;
+
+  it("shows a neutral certificate before answering only when the name is in the question", () => {
+    expect(IQ.topicImages(byId("d17"))).toEqual({
+      before: "game/images/quiz/cert-ceiv-fresh.svg",
+      after: "game/images/quiz/ceiv-fresh.svg",
+    });
+    expect(IQ.topicImages(byId("d13")).before).toBe("game/images/quiz/cert-ceiv-pharma.svg");
+    // PCR هو الجواب نفسه: لا صورة قبل الإجابة
+    expect(IQ.topicImages(byId("d18"))).toEqual({ before: "", after: "game/images/quiz/pcr.svg" });
+  });
+
+  it("has a picture file for every certificate question", () => {
+    for (const id of ["d13", "d17", "d19", "d21", "d23", "d24", "d26"]) {
+      const t = IQ.topicImages(byId(id));
+      expect(existsSync("public/" + t.before), id).toBe(true);
+      expect(existsSync("public/" + t.after), id).toBe(true);
+    }
   });
 });

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f7"/></linearGradient></defs>
+<rect x="6" y="6" width="628" height="388" rx="26" fill="url(#bg)" stroke="#33691e" stroke-width="6"/>
+<rect x="6" y="6" width="628" height="72" rx="26" fill="#33691e"/><rect x="6" y="50" width="628" height="28" fill="#33691e"/>
+<text x="320" y="56" text-anchor="middle" font-size="38" font-weight="900" fill="#fff" font-family="Segoe UI,Tahoma,sans-serif" letter-spacing="1">PCR</text>
+<circle cx="150" cy="225" r="128" fill="#33691e" opacity=".09"/>
+<g transform="translate(150 215)">
+   <path d="M-95 -70 Q-45 -90 0 -70 V85 Q-45 65 -95 85 Z" fill="#fff" stroke="#1b5e20" stroke-width="7" stroke-linejoin="round"/>
+   <path d="M95 -70 Q45 -90 0 -70 V85 Q45 65 95 85 Z" fill="#e8f5e9" stroke="#1b5e20" stroke-width="7" stroke-linejoin="round"/>
+   <g stroke="#9ccc65" stroke-width="6" stroke-linecap="round"><line x1="-75" y1="-35" x2="-20" y2="-45"/><line x1="-75" y1="-5" x2="-20" y2="-15"/><line x1="-75" y1="25" x2="-20" y2="15"/></g>
+   <circle cx="48" cy="5" r="28" fill="#e53935" stroke="#7f0000" stroke-width="5"/><path d="M48 -23 q8 -18 22 -16 q-4 16 -22 16" fill="#43a047"/></g>
+<text x="604" y="150" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">لوائح الشحنات</text><text x="604" y="188" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">القابلة للتلف</text>
+<text x="604" y="234" text-anchor="end" font-size="18" font-weight="700" fill="#5b6b77" font-family="Segoe UI,Tahoma,sans-serif">رسم توضيحي · Illustration</text>
+
+<g transform="translate(300 310)"><rect width="137" height="36" rx="18" fill="#33691e" opacity=".13"/><text x="68.5" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#33691e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">IATA manual</text></g><g transform="translate(445 310)"><rect width="137" height="36" rx="18" fill="#33691e" opacity=".13"/><text x="68.5" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#33691e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">Perishables</text></g>
+</svg>

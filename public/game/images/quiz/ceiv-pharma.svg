@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f7"/></linearGradient></defs>
+<rect x="6" y="6" width="628" height="388" rx="26" fill="url(#bg)" stroke="#0b5394" stroke-width="6"/>
+<rect x="6" y="6" width="628" height="72" rx="26" fill="#0b5394"/><rect x="6" y="50" width="628" height="28" fill="#0b5394"/>
+<text x="320" y="56" text-anchor="middle" font-size="38" font-weight="900" fill="#fff" font-family="Segoe UI,Tahoma,sans-serif" letter-spacing="1">IATA CEIV Pharma</text>
+<circle cx="150" cy="225" r="128" fill="#0b5394" opacity=".09"/>
+<g transform="translate(150 215)">
+   <g transform="rotate(-35)"><rect x="-80" y="-30" width="160" height="60" rx="30" fill="#fff" stroke="#0b3a5b" stroke-width="7"/>
+   <path d="M0 -30 H50 A30 30 0 0 1 50 30 H0 Z" fill="#1e88e5"/><rect x="-80" y="-30" width="160" height="60" rx="30" fill="none" stroke="#0b3a5b" stroke-width="7"/></g>
+   <g transform="translate(78 -50)"><rect x="-11" y="-60" width="22" height="95" rx="11" fill="#fff" stroke="#0b3a5b" stroke-width="6"/><circle cx="0" cy="45" r="22" fill="#e53935" stroke="#0b3a5b" stroke-width="6"/><rect x="-5" y="-20" width="10" height="60" fill="#e53935"/></g></g>
+<text x="604" y="150" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">مناولة الأدوية</text><text x="604" y="188" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">بجودة معتمدة</text>
+<text x="604" y="234" text-anchor="end" font-size="18" font-weight="700" fill="#5b6b77" font-family="Segoe UI,Tahoma,sans-serif">رسم توضيحي · Illustration</text>
+
+<g transform="translate(300 310)"><rect width="104" height="36" rx="18" fill="#0b5394" opacity=".13"/><text x="52.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0b5394" font-family="Cairo,Segoe UI,Tahoma,sans-serif">+2…+8 °C</text></g><g transform="translate(412 310)"><rect width="49" height="36" rx="18" fill="#0b5394" opacity=".13"/><text x="24.5" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0b5394" font-family="Cairo,Segoe UI,Tahoma,sans-serif">GDP</text></g><g transform="translate(469 310)"><rect width="126" height="36" rx="18" fill="#0b5394" opacity=".13"/><text x="63.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0b5394" font-family="Cairo,Segoe UI,Tahoma,sans-serif">Cold chain</text></g>
+</svg>

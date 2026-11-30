@@ -19,6 +19,7 @@
   const PASS_EVERY = 90; // عبوران كل 3 دقائق
   const MAX_STOPS = 2; // لا يقف عند كل المناطق
   const TIDY = 3; // عدد الطرود الذي يجعله يرفع إبهامه للمنطقة
+  const REACT_T = 1.8; // مدة التوقف وهز الرأس عند مخالفة سلامة
   const FADE = 0.3;
   // السرعة الطبيعية لكل مشية بأمتار المجسّم (مقيسة من حركة القدم أثناء ملامسة الأرض)
   const NATURAL = { Walking: 1.21, Texting_Walk: 1.04 };
@@ -107,6 +108,7 @@
               });
             }
             if (o.isBone && /RightHand$/.test(o.name)) hand = o;
+            if (o.isBone && /Head$/.test(o.name)) S.head = o;
           });
           model.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
@@ -304,6 +306,16 @@
       const dx = S.to.x - S.x,
         dz = S.to.z - S.z,
         dist = Math.hypot(dx, dz);
+      // مرّ قرب مخالفة سلامة: يتوقف ويلتفت إليها ويهز رأسه ثم يكمل (مرة واحدة لكل مخالفة)
+      const hz = S.state === "walk" && window.Hazards ? Hazards.near(S.x, S.z, 3.4) : null;
+      if (hz && !hz.clerk) {
+        hz.clerk = true;
+        S.state = "react";
+        S.reactT = 0;
+        S.faceTo = Math.atan2(hz.g.position.x - S.x, hz.g.position.z - S.z);
+        play("Idle_3", 0.3);
+        return;
+      }
       const b = S.state === "leave" ? null : blocker(ctx);
       if (b) {
         // يقف ويلتفت قليلاً نحو من أمامه؛ إن طال الانتظار يغيّر وجهته
@@ -339,6 +351,13 @@
         play(gait, FADE);
         S.actions[gait].setEffectiveTimeScale(S.state === "leave" ? 1.25 : 1);
       }
+    } else if (S.state === "react") {
+      S.reactT += dt;
+      turnTo(S.faceTo, dt, 6);
+      if (S.reactT >= REACT_T) {
+        S.state = "walk";
+        S.faceTo = null;
+      }
     } else if (S.state === "pause") {
       S.pauseT -= dt;
       if (S.faceTo !== null && S.faceTo !== undefined) turnTo(S.faceTo, dt, 4);
@@ -362,6 +381,11 @@
     }
 
     S.mixer.update(dt);
+    // هز الرأس «لا» فوق حركة الوقوف: يميناً ويساراً مع غلاف ناعم يبدأ ويهدأ
+    if (S.state === "react" && S.head) {
+      const k = Math.min(1, S.reactT / REACT_T);
+      S.head.rotateY(Math.sin(S.reactT * 12) * 0.38 * Math.sin(Math.PI * k));
+    }
     S.root.position.set(S.x, 0, S.z);
     S.root.rotation.y = S.yaw;
     S.root.updateMatrixWorld(true);

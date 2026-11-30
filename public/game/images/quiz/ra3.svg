@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f7"/></linearGradient></defs>
+<rect x="6" y="6" width="628" height="388" rx="26" fill="url(#bg)" stroke="#0d47a1" stroke-width="6"/>
+<rect x="6" y="6" width="628" height="72" rx="26" fill="#0d47a1"/><rect x="6" y="50" width="628" height="28" fill="#0d47a1"/>
+<text x="320" y="56" text-anchor="middle" font-size="38" font-weight="900" fill="#fff" font-family="Segoe UI,Tahoma,sans-serif" letter-spacing="1">RA3</text>
+<circle cx="150" cy="225" r="128" fill="#0d47a1" opacity=".09"/>
+<g transform="translate(150 220)">
+   <path d="M-48 -20 V-55 A48 48 0 0 1 48 -55 V-20" fill="none" stroke="#37474f" stroke-width="16"/>
+   <rect x="-75" y="-25" width="150" height="115" rx="16" fill="#0d47a1" stroke="#04224d" stroke-width="7"/>
+   <circle cy="20" r="15" fill="#fff"/><rect x="-6" y="25" width="12" height="35" rx="5" fill="#fff"/>
+   <g fill="#ffd600"><circle cx="105.0" cy="15.0" r="6"/><circle cx="90.9" cy="67.5" r="6"/><circle cx="52.5" cy="105.9" r="6"/><circle cx="-0.0" cy="120.0" r="6"/><circle cx="-52.5" cy="105.9" r="6"/><circle cx="-90.9" cy="67.5" r="6"/><circle cx="-105.0" cy="15.0" r="6"/><circle cx="-90.9" cy="-37.5" r="6"/><circle cx="-52.5" cy="-75.9" r="6"/><circle cx="0.0" cy="-90.0" r="6"/><circle cx="52.5" cy="-75.9" r="6"/><circle cx="90.9" cy="-37.5" r="6"/></g></g>
+<text x="604" y="150" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">أمن الشحن المتجه</text><text x="604" y="188" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">للاتحاد الأوروبي</text>
+<text x="604" y="234" text-anchor="end" font-size="18" font-weight="700" fill="#5b6b77" font-family="Segoe UI,Tahoma,sans-serif">رسم توضيحي · Illustration</text>
+
+<g transform="translate(300 310)"><rect width="82" height="36" rx="18" fill="#0d47a1" opacity=".13"/><text x="41.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0d47a1" font-family="Cairo,Segoe UI,Tahoma,sans-serif">Secure</text></g><g transform="translate(390 310)"><rect width="104" height="36" rx="18" fill="#0d47a1" opacity=".13"/><text x="52.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0d47a1" font-family="Cairo,Segoe UI,Tahoma,sans-serif">Screened</text></g><g transform="translate(502 310)"><rect width="38" height="36" rx="18" fill="#0d47a1" opacity=".13"/><text x="19.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#0d47a1" font-family="Cairo,Segoe UI,Tahoma,sans-serif">EU</text></g>
+</svg>

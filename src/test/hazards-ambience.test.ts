@@ -28,7 +28,9 @@ describe("spot the violation", () => {
 
   it("never deducts more than the player has and does not punish wrong taps", () => {
     expect(hz).toContain("Math.min(score, MISS)");
-    expect(hz.match(/score -=/g)).toHaveLength(1);
+    expect(hz).toContain("Math.min(score, INSP_FINE)");
+    // خصمان فقط: فوات المخالفة، وغرامة المفتش — لا خصم على النقر الخاطئ
+    expect(hz.match(/score -=/g)).toHaveLength(2);
   });
 
   it("checks the tap before the pickup click and only while the game runs", () => {
@@ -38,6 +40,19 @@ describe("spot the violation", () => {
 
   it("shows its chip in the notice lane", () => {
     expect(lane).toContain('{ sel: "#hazard-chip" }');
+  });
+});
+
+describe("inspector and clerk react to violations", () => {
+  it("the inspector warns on the first violation of the shift and fines 20 from the second", () => {
+    expect(hz).toContain("const INSP_FINE = 20;");
+    expect(hz).toMatch(/if \(H\.inspSeen < 2\)/);
+    expect(game).toContain("I_.state === 'hazard'");
+  });
+  it("the clerk stops and shakes his head once per violation", () => {
+    const staff = readFileSync("public/game/ambient-staff.js", "utf8");
+    expect(staff).toContain("hz.clerk = true;");
+    expect(staff).toContain('S.state === "react" && S.head');
   });
 });
 
@@ -64,7 +79,12 @@ describe("wiring", () => {
   });
 
   it("hooks into the game loop and shift reset only", () => {
-    expect(game.match(/Hazards\.\w+/g)?.sort()).toEqual(["Hazards.reset", "Hazards.update"]);
+    expect([...new Set(game.match(/Hazards\.\w+/g))].sort()).toEqual([
+      "Hazards.inspectorSaw",
+      "Hazards.near",
+      "Hazards.reset",
+      "Hazards.update",
+    ]);
     expect(game.match(/Ambience\.\w+/g)?.sort()).toEqual(["Ambience.reset", "Ambience.update"]);
   });
 });

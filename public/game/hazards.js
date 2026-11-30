@@ -378,7 +378,7 @@
   const ORDER = Object.keys(KINDS);
 
   /* ---------- الحالة ---------- */
-  const H = { cur: null, next: 0, clock: 0, found: 0, missed: 0, last: null, chip: null };
+  const H = { cur: null, next: 0, clock: 0, found: 0, missed: 0, inspSeen: 0, last: null, chip: null };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   const busy = () =>
@@ -486,12 +486,41 @@
     const lost = Math.min(score, MISS);
     score -= lost;
     H.missed++;
+    if (typeof logMistake === "function") logMistake({ k: "hazard", kind: H.cur.kind, pts: lost });
     snd("error");
     if (lost) spawnFloatTag("−" + lost + " ⚠️", "#ff5252");
     toast("⏱ " + T("فاتتك مخالفة: ", "Missed violation: ") + T(k.short[0], k.short[1]) + " — " + T(k.ar, k.en), "#ff8a65", 4600);
     if (typeof hud === "function") hud();
     clear();
     schedule();
+  }
+
+  /* من يمر قرب المخالفة الحالية؟ (الموظف المتجول والمفتش يتوقفان ويهزّان رأسيهما) */
+  function near(x, z, r) {
+    if (!H.cur) return null;
+    const p = H.cur.g.position;
+    return Math.hypot(p.x - x, p.z - z) <= r ? H.cur : null;
+  }
+  /* المفتش صادف مخالفة لم يُبلَّغ عنها: الأولى في الوردية تنبيه، ومن الثانية خصم INSP_FINE */
+  const INSP_FINE = 20;
+  function inspectorSaw() {
+    if (!H.cur || H.cur.insp) return null;
+    H.cur.insp = true;
+    H.inspSeen++;
+    const k = KINDS[H.cur.kind];
+    if (H.inspSeen < 2) {
+      snd("warn");
+      toast("🦺 " + T("المفتش لاحظ مخالفة: ", "The inspector spotted a violation: ") + T(k.short[0], k.short[1]) + T(" — المرة القادمة خصم " + INSP_FINE, " — next time it costs " + INSP_FINE), "#ffb74d", 4200);
+      return "warn";
+    }
+    const lost = Math.min(score, INSP_FINE);
+    score -= lost;
+    snd("error");
+    if (lost) spawnFloatTag("−" + lost + " 🦺", "#ff5252");
+    toast("🦺 " + T("غرامة المفتش: ", "Inspector fine: ") + T(k.short[0], k.short[1]) + (lost ? " −" + lost : ""), "#ff5252", 4200);
+    if (typeof logMistake === "function") logMistake({ k: "hazard-insp", kind: H.cur.kind, pts: lost });
+    if (typeof hud === "function") hud();
+    return "fine";
   }
 
   function schedule() {
@@ -546,6 +575,7 @@
     H.clock = 0;
     H.found = 0;
     H.missed = 0;
+    H.inspSeen = 0;
     H.last = null;
     H.next = rnd(FIRST[0], FIRST[1]);
   }
@@ -554,6 +584,8 @@
   window.Hazards = {
     update,
     reset,
+    near,
+    inspectorSaw,
     kinds: KINDS,
     state: H,
     get active() {

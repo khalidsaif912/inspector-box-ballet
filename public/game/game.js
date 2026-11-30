@@ -4689,6 +4689,7 @@ pa.x = Math.max(-33, Math.min(33, pa.x)); pa.z = Math.max(-11.9, Math.min(9.6, p
 /* ممرات المشاة الآمنة للمفتش — على المستوى الأعلى لأن resetInspector و caoOpen تستخدمانها خارج الإغلاق */
 const INSP_SAFE = { minZ: -2.2, maxZ: 5.8, zebraZ: 2.5, minX: -33.2, maxX: 33.2 };
 /* المفتش يدخل ويخرج من بابي الدخول الجانبيين (DOCK): يبدأ خارج المبنى ويختفي بعد عبوره الباب */
+const INSP_HZ_T = 1.8;   // مدة وقوف المفتش وهز رأسه عند مخالفة سلامة
 const INSP_DOOR_X = 37.5, INSP_DOOR_Z = Math.min(INSP_SAFE.maxZ, DOCK.z), INSP_DOOR_NEAR = 29;
 /* الحد الأدنى للمسافة بين المفتش والرافعة الشوكية (يُضاف إلى نصف عرض الرافعة) */
 const INSP_FK_GAP = 1.5;
@@ -4914,6 +4915,21 @@ if(I_.state === 'verdict_pause'){
   return;
 }
 
+// 2ب. صادف مخالفة سلامة: يقف ويلتفت إليها ويهز رأسه ثم يكمل (المرة الثانية في الوردية غرامة، hazards.js)
+if(I_.state === 'hazard'){
+  I_.hzT += dt;
+  const h = I_.hzAt, k = Math.min(1, I_.hzT / INSP_HZ_T);
+  I_.g.rotation.y = lrp(I_.g.rotation.y, Math.atan2(h.x - I_.x, h.z - I_.z), Math.min(1, dt * 8));
+  if(I_.rig && I_.rig.pose) I_.rig.pose({ dt, phase: I_.t * 5, moving: false });
+  if(dt > 0){
+    if(!I_.headBone){ I_.g.traverse(o => { if(!I_.headBone && o.isBone && o.visible !== false && /Head$/.test(o.name)) I_.headBone = o; }); }
+    if(I_.headBone) I_.headBone.rotateY(Math.sin(I_.hzT * 12) * 0.38 * Math.sin(Math.PI * k));
+  }
+  I_.g.position.set(I_.x, 0, I_.z);
+  if(I_.hzT >= INSP_HZ_T) I_.state = 'walk';
+  return;
+}
+
 // 3. مرحلة المشي والدورية في ممرات المستودع الطبيعية (walk)
 /* الرافعة الشوكية أمامه: ينحرف عنها جانبياً، وإن كانت قريبة جداً يتوقف حتى تبتعد */
 const fkx = fk.position.x - I_.x, fkz = fk.position.z - I_.z, fkAhead = fkx * I_.dir, fkD = Math.hypot(fkx, fkz);
@@ -4993,6 +5009,16 @@ for(const it of items){
     I_.targetItem = it;
     I_.inspectT = 0;
     break;
+  }
+}
+
+// مخالفة سلامة أمامه أو بجانبه: يتوقف عندها (مرة واحدة لكل مخالفة)
+if(I_.state === 'walk' && !I_.demo && window.Hazards){
+  const hz = Hazards.near(I_.x, I_.z, 4.2);
+  if(hz && !hz.insp && (hz.g.position.x - I_.x) * I_.dir > -1){
+    I_.state = 'hazard'; I_.hzT = 0; I_.hzAt = { x: hz.g.position.x, z: hz.g.position.z }; I_.headBone = null;   // يُبحث عنه من جديد (قد يتبدل النموذج بعد التحميل)
+    Hazards.inspectorSaw();
+    return;
   }
 }
 
@@ -5167,8 +5193,12 @@ snd('whistle'); snd('warn');
 }
 /* رد المفتش: فقاعة بيضاء واضحة تبقى معروضة حتى تُقرأ */
 let caoHoldT = null;
-function caoSay(text, ok){
+function caoSay(text, ok, pic){
 $('cao-say-text').textContent = text;
+/* بطاقة شرح اختيارية مع رد المفتش (أسئلة الشهادات) */
+let sayImg = $('cao-say-img');
+if(!sayImg && pic){ sayImg = document.createElement('img'); sayImg.id = 'cao-say-img'; sayImg.alt = ''; sayImg.decoding = 'async'; CAO_SAY.appendChild(sayImg); }
+if(sayImg){ if(pic){ sayImg.src = pic; sayImg.hidden = false; } else { sayImg.hidden = true; sayImg.removeAttribute('src'); } }
 CAO_SAY.classList.remove('good', 'bad');
 CAO_SAY.classList.add(ok ? 'good' : 'bad');
 CAO_SAY.classList.remove('in');
@@ -5314,7 +5344,11 @@ function quizOpen(){
   caoQ.quiz = { q, order: sh.order, correct: sh.correct, text: tx };
   evt.lastInsp = evt.t;
   const img = $('quiz-img');
-  if(q.img){ img.src = q.img; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+  /* صورة السؤال: صورة المحرر إن وُجدت، وإلا لوحة الشهادة المذكورة في السؤال (InspectorQuiz.topicImages) */
+  const tImg = InspectorQuiz.topicImages ? InspectorQuiz.topicImages(q) : { before: '', after: '' };
+  caoQ.quiz.after = tImg.after;
+  const qSrc = q.img || tImg.before;
+  if(qSrc){ img.src = qSrc; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
   $('quiz-q').textContent = tx.q;
   $('quiz-tag').textContent = I18N.T('سؤال ', 'Q ') + evt.quizIdx + '/' + evt.quizAt.length;
   $('quiz-ans').innerHTML = sh.order.map((k, i) => `<button class="cq-b quiz-b" type="button" data-qa="${i}"><kbd>${i + 1}</kbd><span></span></button>`).join('');
@@ -5366,7 +5400,7 @@ function quizAnswer(i){
     snd('ok', 1.3); screenFlash('gold');
     spawnFloatTag('+' + IQ.reward + ' 🎓', '#69f0ae');
     caoReact = INSP_REACT.ok[Math.random() * INSP_REACT.ok.length | 0]; inspector.t = 0; inspEmote(caoReact.emo);
-    caoSay(I18N.T(caoReact.ar + ' «', caoReact.en + ' “') + right + I18N.T('» +', '” +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + qT + I18N.T(' ث', 's'), true);
+    caoSay(I18N.T(caoReact.ar + ' «', caoReact.en + ' “') + right + I18N.T('» +', '” +') + IQ.reward + I18N.T(' نقطة و +', ' pts and +') + qT + I18N.T(' ث', 's'), true, Q.after);
   } else {
     const lost = Math.min(score, IQ.penalty);
     score = Math.max(0, score - IQ.penalty);
@@ -5375,7 +5409,7 @@ function quizAnswer(i){
     snd('error'); penaltyFx(lost, true);
     spawnFloatTag('−' + IQ.penalty, '#ff5252');
     caoReact = INSP_REACT.bad[Math.random() * INSP_REACT.bad.length | 0]; inspector.t = 0; inspEmote(caoReact.emo);
-    caoSay(I18N.T(caoReact.ar + '. الصحيح: «', caoReact.en + '. Correct: “') + right + I18N.T('» −', '” −') + IQ.penalty + I18N.T(' نقطة', ' pts'), false);
+    caoSay(I18N.T(caoReact.ar + '. الصحيح: «', caoReact.en + '. Correct: “') + right + I18N.T('» −', '” −') + IQ.penalty + I18N.T(' نقطة', ' pts'), false, Q.after);
   }
   clearTimeout(caoHoldT);
   /* أسرع من قبل (كان 3.8/5.2 ث)، ونقرة أو Enter بعد لحظة تُكمل فوراً */

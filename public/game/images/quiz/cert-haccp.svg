@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f3ead2"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d365"/><stop offset="1" stop-color="#c99a1c"/></linearGradient></defs>
+<rect x="4" y="4" width="632" height="392" rx="18" fill="#1b2530"/>
+<rect x="22" y="22" width="596" height="356" rx="8" fill="url(#p)" stroke="url(#gd)" stroke-width="6"/>
+<rect x="36" y="36" width="568" height="328" rx="4" fill="none" stroke="#c99a1c" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="36" y="36" width="568" height="10" fill="#e65100"/>
+<text x="320" y="92" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="6" fill="#6b5a2e" font-family="Segoe UI,Tahoma,sans-serif">CERTIFICATE</text>
+<text x="320" y="122" text-anchor="middle" direction="rtl" font-size="22" font-weight="800" fill="#6b5a2e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">شهادة اعتماد</text>
+<text x="320" y="202" text-anchor="middle" font-size="64" font-weight="900" fill="#e65100" font-family="Segoe UI,Tahoma,sans-serif">HACCP</text>
+<line x1="150" y1="248" x2="490" y2="248" stroke="#c99a1c" stroke-width="2"/>
+<text x="320" y="282" text-anchor="middle" font-size="18" font-weight="700" fill="#4a4436" font-family="Segoe UI,Tahoma,sans-serif">Air Cargo Warehouse · مستودع الشحن الجوي</text>
+<g transform="translate(110 300)"><path d="M-14 10 L-24 52 L-6 44 L2 58 L8 14 Z M14 10 L24 52 L6 44 L-2 58 L-8 14 Z" fill="#e65100"/>
+<circle r="34" fill="url(#gd)" stroke="#8a6d00" stroke-width="3"/><circle r="25" fill="none" stroke="#fff6d5" stroke-width="2" stroke-dasharray="3 3"/>
+<path d="M-11 0 L-3 9 L12 -9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<line x1="400" y1="336" x2="560" y2="336" stroke="#4a4436" stroke-width="1.5"/>
+<path d="M410 328 q14 -18 26 -4 t26 -2 t30 -6 t24 4" fill="none" stroke="#1b2530" stroke-width="2"/>
+<text x="480" y="356" text-anchor="middle" font-size="12" font-weight="700" fill="#6b5a2e" font-family="Segoe UI,Tahoma,sans-serif">Authorized · معتمد</text>
+</svg>

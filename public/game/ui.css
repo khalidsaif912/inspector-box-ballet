@@ -1650,3 +1650,8 @@ html[dir="rtl"] .mf-card,html:not([lang="en"]) .mf-card{direction:rtl}
 #rv-zoom .rz-l{margin:12px 0 0;padding:12px 14px;background:#fff;border:2px dashed #9aa8b2;border-radius:4px;font-size:clamp(15px,3.4vmin,19px);line-height:1.7;font-weight:700}
 #rv-zoom .rz-k{display:block;font-size:12px;font-weight:900;color:var(--mute);letter-spacing:.02em;margin-bottom:2px}
 #rv-zoom .rz-hint{display:block;margin-top:12px;text-align:center;color:var(--mute);font-size:12px;font-weight:700}
+
+/* بطاقة شرح الشهادة مع رد المفتش بعد سؤال الشهادات */
+#cao-say-img{display:block;width:min(300px,100%);height:auto;margin:8px auto 0;border-radius:10px;border:2px solid #12212e;box-shadow:0 4px 12px rgba(0,0,0,.35);background:#fff}
+#cao-say-img[hidden]{display:none}
+@media (max-height:460px){#cao-say-img{width:min(200px,100%)}}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f7"/></linearGradient></defs>
+<rect x="6" y="6" width="628" height="388" rx="26" fill="url(#bg)" stroke="#2e7d32" stroke-width="6"/>
+<rect x="6" y="6" width="628" height="72" rx="26" fill="#2e7d32"/><rect x="6" y="50" width="628" height="28" fill="#2e7d32"/>
+<text x="320" y="56" text-anchor="middle" font-size="38" font-weight="900" fill="#fff" font-family="Segoe UI,Tahoma,sans-serif" letter-spacing="1">IATA CEIV Fresh</text>
+<circle cx="150" cy="225" r="128" fill="#2e7d32" opacity=".09"/>
+<g transform="translate(150 215)">
+   <path d="M-70 40 C-90 -30 -20 -90 60 -80 C70 0 10 60 -70 40 Z" fill="#43a047" stroke="#1b5e20" stroke-width="7"/>
+   <path d="M-62 32 C-20 -10 20 -40 52 -70" fill="none" stroke="#1b5e20" stroke-width="6" stroke-linecap="round"/>
+   <g transform="translate(55 55)" stroke="#29b6f6" stroke-width="8" stroke-linecap="round"><line x1="-30" y1="0" x2="30" y2="0"/><line x1="-15" y1="-26" x2="15" y2="26"/><line x1="-15" y1="26" x2="15" y2="-26"/></g>
+   <g transform="translate(-40 75)"><ellipse cx="0" cy="0" rx="40" ry="18" fill="#ff8a65" stroke="#bf360c" stroke-width="5"/><path d="M38 0 L62 -16 L62 16 Z" fill="#ff8a65" stroke="#bf360c" stroke-width="5" stroke-linejoin="round"/><circle cx="-22" cy="-4" r="4" fill="#3e2723"/></g></g>
+<text x="604" y="150" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">الشحنات</text><text x="604" y="188" text-anchor="start" direction="rtl" font-size="29" font-weight="900" fill="#12212e" font-family="Cairo,Segoe UI,Tahoma,sans-serif">القابلة للتلف</text>
+<text x="604" y="234" text-anchor="end" font-size="18" font-weight="700" fill="#5b6b77" font-family="Segoe UI,Tahoma,sans-serif">رسم توضيحي · Illustration</text>
+
+<g transform="translate(300 310)"><rect width="137" height="36" rx="18" fill="#2e7d32" opacity=".13"/><text x="68.5" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#2e7d32" font-family="Cairo,Segoe UI,Tahoma,sans-serif">فواكه وخضار</text></g><g transform="translate(445 310)"><rect width="71" height="36" rx="18" fill="#2e7d32" opacity=".13"/><text x="35.5" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#2e7d32" font-family="Cairo,Segoe UI,Tahoma,sans-serif">أسماك</text></g><g transform="translate(524 310)"><rect width="60" height="36" rx="18" fill="#2e7d32" opacity=".13"/><text x="30.0" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#2e7d32" font-family="Cairo,Segoe UI,Tahoma,sans-serif">زهور</text></g>
+</svg>

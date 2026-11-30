@@ -26,6 +26,8 @@
       case 'chill': return '❄️ ' + T('طرد مبرّد فسد', 'Chilled parcel spoiled');
       case 'missed': return (a && a.isHz ? '☣️ ' + T('مادة خطرة فاتتك', 'Missed dangerous good') : '📦 ' + T('طرد فاتك', 'Missed parcel'));
       case 'fine': return '🦺 ' + T('مخالفة المفتش', 'Inspector fine');
+      case 'hazard': { const k = window.Hazards && Hazards.kinds[e.kind]; return '⚠️ ' + T('مخالفة سلامة فاتتك', 'Missed safety violation') + (k ? ' — ' + esc(T(k.short[0], k.short[1])) : ''); }
+      case 'hazard-insp': { const k = window.Hazards && Hazards.kinds[e.kind]; return '🦺 ' + T('المفتش وجد مخالفة سلامة', 'Inspector found a violation') + (k ? ' — ' + esc(T(k.short[0], k.short[1])) : ''); }
       default: return esc(g.k);
     }
   }

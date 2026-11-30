@@ -1006,6 +1006,8 @@
     missed: { ar: "لا تترك الطرود تسقط من نهاية الحزام.", en: "Don't let parcels fall off the belt's end." },
     "missed-hz": { ar: "المادة الخطرة الفائتة خطر على السلامة — أولويتها أعلى.", en: "A missed dangerous good is a safety risk — sort it first." },
     fine: { ar: "لا تترك الطرد خارج منطقته؛ المفتش يغرّمك.", en: "Never leave a parcel outside its zone; the inspector fines it." },
+    hazard: { ar: "راقب المستودع: المس مخالفة السلامة قبل أن ينتهي وقتها.", en: "Watch the warehouse: tap a safety violation before its time runs out." },
+    "hazard-insp": { ar: "بلّغ عن مخالفات السلامة قبل أن يمر المفتش بها.", en: "Report safety violations before the inspector walks past them." },
   };
   const oxidizerPairs = new Set(["3+5.1", "4.1+5.1", "4.2+5.1"]);
   const corrosivePairs = new Set(["3+8", "4.3+8", "5.1+8"]);
