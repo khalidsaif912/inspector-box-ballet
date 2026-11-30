@@ -56,4 +56,10 @@ describe("protected admin data", () => {
     expect(head).toContain("var H='transom-cargo-game.web.app'");
     expect(head).toMatch(/github\\\.io/);
   });
+  it("lets the admin reveal the typed password and hides it again on submit", () => {
+    expect(admin).toContain("document.querySelectorAll('input[type=password]').forEach(inp =>");
+    expect(admin).toContain("inp.type = on ? 'text' : 'password'");
+    expect(admin).toContain("pwShow($('code'), false);");
+    expect(admin).toContain("showPw:'إظهار كلمة المرور'");
+  });
 });
