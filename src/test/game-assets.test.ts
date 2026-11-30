@@ -113,7 +113,8 @@ describe("Game assets and shared rules", () => {
   it("never hides fire alarm messages behind the tips toggle", () => {
     expect(game).not.toMatch(/tip\('fire'/);
     expect(game).not.toMatch(/tip\('codepad'/);
-    expect(game).toMatch(/toast\('🚨 إنذار حريق/);
+    // the alarm banner is always raised (no duplicate start toast in the feed)
+    expect(game).toMatch(/\$\('fire-banner'\)\.classList\.add\('on'\)/);
   });
 
   it("lets players cancel the emergency code pad with a mandatory reminder", () => {
