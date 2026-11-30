@@ -213,3 +213,45 @@ html[lang="en"] #fire-banner {
 #smallfire-chip b { font-family: ui-monospace, Consolas, monospace; color: #ffd28a; margin-inline-start: 4px; }
 @keyframes sfGlow { to { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 112, 40, 0.32); } }
 @media (prefers-reduced-motion: reduce) { #smallfire-chip.on { animation: none; } }
+
+/* ===== توقف الحزام (#jam-banner): شريط مدمج بنفس لغة شريط الإنذار بدل اللوحة البرتقالية الكبيرة =====
+   العنوان + عدّاد الصناديق في سطر واحد، والشرح الطويل يذهب إلى سجل الرسائل (tip) ولا يُكرَّر هنا. */
+#jam-banner {
+  width: auto !important;
+  max-width: min(92vw, 420px) !important;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px !important;
+  padding-inline-start: 20px !important;
+  border: 1px solid rgba(255, 176, 32, 0.75) !important;
+  border-radius: 10px !important;
+  background:
+    repeating-linear-gradient(-45deg, #ffb020 0 6px, #141414 6px 12px) right / 7px 100% no-repeat,
+    linear-gradient(180deg, rgba(58, 38, 6, 0.92), rgba(32, 20, 2, 0.9)) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  color: #fff3d6 !important;
+  text-align: start !important;
+}
+html[lang="en"] #jam-banner {
+  background:
+    repeating-linear-gradient(-45deg, #ffb020 0 6px, #141414 6px 12px) left / 7px 100% no-repeat,
+    linear-gradient(180deg, rgba(58, 38, 6, 0.92), rgba(32, 20, 2, 0.9)) !important;
+}
+#jam-banner.on { animation: jamEdge 1.4s ease-in-out infinite alternate !important; }
+@keyframes jamEdge { to { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 176, 32, 0.35); } }
+#jam-banner .jb-t { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 14px !important; font-weight: 900; color: #fff !important; }
+#jam-banner .jb-s { display: none !important; }
+#jam-banner .jb-c {
+  margin: 0 !important; gap: 6px !important; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px !important; font-weight: 800;
+  color: #ffe3a3; background: rgba(255, 176, 32, 0.14); border: 1px solid rgba(255, 176, 32, 0.45);
+}
+#jam-banner .jb-c b { font-size: 15px !important; color: #fff; }
+@media (max-width: 600px), (max-height: 480px) {
+  #jam-banner { padding: 5px 8px 5px 10px !important; padding-inline-start: 17px !important; gap: 8px; }
+  #jam-banner .jb-t { font-size: 12.5px !important; }
+  #jam-banner .jb-c { font-size: 10.5px !important; padding: 2px 7px; }
+  #jam-banner .jb-c b { font-size: 13px !important; }
+}
+@media (prefers-reduced-motion: reduce) { #jam-banner.on { animation: none !important; } }

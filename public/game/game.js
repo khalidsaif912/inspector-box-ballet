@@ -2763,7 +2763,7 @@ function fwFrame(now){
 function beltLoad(){ let n = 0; for(const it of items) if(it.st === 'belt') n++; return n; }
 function jamText(n){
   $('jam-n').textContent = n;
-  $('jam-goal').textContent = I18N.T('صندوق على الحزام — المطلوب ' + gameRules.belt.clearAt + ' أو أقل', 'parcels on the belt — need ' + gameRules.belt.clearAt + ' or fewer');
+  $('jam-goal').textContent = I18N.T('على الحزام · المطلوب ' + gameRules.belt.clearAt + ' أو أقل', 'on belt · need ≤ ' + gameRules.belt.clearAt);   // مختصر: الشرح في سجل الرسائل
 }
 function startJam(){
   jam.active = true;
