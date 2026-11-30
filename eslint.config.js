@@ -6,7 +6,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", "public/vendor", "public/m1", "public/theme.js"] },
+  // .claude/skills: مهارات طرف ثالث مثبّتة كما هي (skills-lock.json) — لا نعيد تنسيقها
+  { ignores: ["dist", ".output", ".vinxi", "public/vendor", "public/m1", "public/theme.js", ".claude", ".agents"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
