@@ -182,27 +182,32 @@
       aEn: ["A third-country regulated agent securing EU-bound cargo", "A licence to store radioactive material", "A food quality certificate"] },
   ].map((q, i) => normalize(Object.assign({ on: true, ord: i + 1 }, q)));
 
-  /* صور أسئلة الشهادات (رسوم توضيحية أصلية، ليست شعارات رسمية) في game/images/quiz:
-     before: لوحة شهادة محايدة تحمل الاسم فقط — تظهر مع السؤال إن كان الاسم مذكوراً في نصه، فلا تكشف الجواب.
-     after: بطاقة شرح برسم وأيقونة — تظهر مع رد المفتش بعد الإجابة.
+  /* صور أسئلة الشهادات في game/images/quiz:
+     logo-*.png: شعار الشهادة كما في توقيع الشركة (أرفقه المستخدم) — يظهر مع السؤال إن كان اسمها مذكوراً فيه.
+     cert-*.svg: لوحة شهادة محايدة بالاسم فقط — بدل الشعار حين يكون نص الشعار نفسه هو الجواب
+       (HACCP و GDP و RA3 مكتوب حول شعارها معنى الاختصار؛ وسؤال «ماذا يعني…» يُكشف به).
+     *.svg: بطاقة شرح برسم توضيحي — تظهر مع رد المفتش بعد الإجابة.
      الاسم الموجود في الإجابات فقط (مثل PCR) لا يُعرض قبل الإجابة لأنه هو الجواب. */
   const TOPICS = [
     { k: "ceiv-pharma", re: /CEIV\s*Pharma/i },
     { k: "ceiv-fresh", re: /CEIV\s*Fresh/i },
     { k: "pcr", re: /\bPCR\b/, noCert: true },
-    { k: "haccp", re: /HACCP/i },
-    { k: "gdp", re: /\bGDP\b/ },
+    { k: "haccp", re: /HACCP/i, spells: true },
+    { k: "gdp", re: /\bGDP\b/, spells: true },
     { k: "iso-9001", re: /ISO\s*9001/i },
     { k: "iso-45001", re: /ISO\s*45001/i },
-    { k: "ra3", re: /\bRA3\b/i },
+    { k: "ra3", re: /\bRA3\b/i, spells: true },
   ];
+  const ASKS_MEANING = /ماذا\s+(يعني|تعني)|\bwhat\s+does\b.*\bmean\b|\bwhat\s+is\s+(HACCP|GDP|RA3)\b/i;
   const IMG_DIR = "game/images/quiz/";
   function topicImages(q) {
     if (!q) return { before: "", after: "" };
     const qt = (q.q || "") + " " + (q.qEn || "");
     const right = ((q.a && q.a[0]) || "") + " " + ((q.aEn && q.aEn[0]) || "");
     for (const t of TOPICS) {
-      if (t.re.test(qt)) return { before: t.noCert ? "" : IMG_DIR + "cert-" + t.k + ".svg", after: IMG_DIR + t.k + ".svg" };
+      if (!t.re.test(qt)) continue;
+      const before = t.noCert ? "" : t.spells && ASKS_MEANING.test(qt) ? IMG_DIR + "cert-" + t.k + ".svg" : IMG_DIR + "logo-" + t.k + ".png";
+      return { before, after: IMG_DIR + t.k + ".svg" };
     }
     for (const t of TOPICS) if (t.re.test(right)) return { before: "", after: IMG_DIR + t.k + ".svg" };
     return { before: "", after: "" };

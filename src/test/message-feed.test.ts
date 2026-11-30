@@ -54,18 +54,23 @@ describe("certificate question pictures", () => {
   const IQ = ctx.window.InspectorQuiz!;
   const byId = (id: string) => IQ.defaults().find((q) => q.id === id)!;
 
-  it("shows a neutral certificate before answering only when the name is in the question", () => {
+  it("shows the certificate logo with its question, never a picture that spells the answer", () => {
     expect(IQ.topicImages(byId("d17"))).toEqual({
-      before: "game/images/quiz/cert-ceiv-fresh.svg",
+      before: "game/images/quiz/logo-ceiv-fresh.png",
       after: "game/images/quiz/ceiv-fresh.svg",
     });
-    expect(IQ.topicImages(byId("d13")).before).toBe("game/images/quiz/cert-ceiv-pharma.svg");
+    expect(IQ.topicImages(byId("d13")).before).toBe("game/images/quiz/logo-ceiv-pharma.png");
+    expect(IQ.topicImages(byId("d23")).before).toBe("game/images/quiz/logo-iso-9001.png");
+    expect(IQ.topicImages(byId("d20")).before).toBe("game/images/quiz/logo-haccp.png");
+    // «ماذا يعني HACCP/GDP/RA3؟»: الشعار مكتوب حوله المعنى، فتظهر اللوحة المحايدة بدلاً منه
+    for (const id of ["d19", "d21", "d26"])
+      expect(IQ.topicImages(byId(id)).before, id).toMatch(/cert-.*\.svg$/);
     // PCR هو الجواب نفسه: لا صورة قبل الإجابة
     expect(IQ.topicImages(byId("d18"))).toEqual({ before: "", after: "game/images/quiz/pcr.svg" });
   });
 
   it("has a picture file for every certificate question", () => {
-    for (const id of ["d13", "d17", "d19", "d21", "d23", "d24", "d26"]) {
+    for (const id of ["d13", "d17", "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26"]) {
       const t = IQ.topicImages(byId(id));
       expect(existsSync("public/" + t.before), id).toBe(true);
       expect(existsSync("public/" + t.after), id).toBe(true);
