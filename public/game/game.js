@@ -2124,17 +2124,17 @@ else if(r < 0.85){ slowT = 8; snd('ship'); toast('🎁 مفاجأة: الحزا�
 else { time = Math.max(0, time - 6); snd('error'); spawnFloatTag(I18N.T('-6 ث','-6s'),'#ff5252'); toast('💥 مفاجأة سيئة: -6 ثوانٍ','#ff5252'); }
 hud();
 }
-/* المفتش يسأل عن شحنات CAO مرة واحدة فقط في الوردية.
+/* المفتش قد يسأل عن شحنة CAO مرة واحدة في الوردية إن وقع عليها الاختيار من قائمة أسئلته.
    لذلك نحدّ ظهور شحنات CAO بنفس العدد: لا شحنة تُمرّ بلا سؤال ولا سؤال زائد. */
 const caoRun = { spawned: 0, placardUsed: false };
 /* ===== جدولة أحداث الوردية عشوائياً بلا تعارض =====
-   • المفتش (أسئلة CAO) مرة واحدة في وقت عشوائي، وجولاته مرتبطة بالتباعد نفسه.
+   • سؤال CAO واحد من ضمن قائمة الأسئلة، وجولات المفتش مرتبطة بالتباعد نفسه.
    • إنذار الحريق مرة واحدة في وقت عشوائي، ولا يبدأ إلا حين لا يكون هناك مفتش أو سؤال أو شاحنة أو لغز أو قيادة رافعة. */
 const evt = { t: 0, fireAt: 70, caoAt: [30, 75, 130], caoIdx: 0, patrol: 0, lastInsp: -999, heavyAt: 50, quizAt: [40, 90], quizIdx: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 function evtReset(){
   evt.t = 0; evt.caoIdx = 0; evt.patrol = 0; evt.lastInsp = -999;
-  evt.caoAt = [rnd(25, 110)];   // سؤال CAO واحد في وقت عشوائي (gameRules.cao.maxAsks = 1)
+  evt.caoAt = [];   // لا موعد ثابت: سؤال CAO من ضمن قائمة أسئلة المفتش (quizOpen ← InspectorQuiz.withCao)
   let f = rnd(45, 110);
   for(let i = 0; i < 30 && evt.caoAt.some(c => Math.abs(c - f) < 22); i++) f = rnd(45, 120);
   evt.fireAt = f;
@@ -2165,7 +2165,7 @@ const list = stage===4 ? HZ : ((stage>=2 && Math.random() < (stage===3?0.6:0.45)
 let raw = (stage>=2 && stage<4 && Math.random() < 0.13 && !items.some(i => i.data.isMys)) ? MYS : list[Math.random()*list.length | 0];
 /* طرد مجمّد عشوائي: واحد فقط في كل مرة، ولا يظهر أثناء حمل/انتظار لغز الباب */
 if(raw !== MYS && gameRules.freezer.shouldSpawn({ processed: totalProcessed, present: items.some(i => i.data.isFrz) || frzP.active, rng: Math.random, boost: OVL() ? gameRules.economy.overload.freezerBoost : 1 })) raw = FRZ_RAW;
-/* شحنة CAO (سؤال المفتش) تظهر مرة واحدة في وقت مجدول عشوائياً؛ غير ذلك تُستبدل بشحنة خطرة عادية */
+/* شحنة CAO (سؤال المفتش) تظهر فقط حين يختار المفتش سؤال CAO من قائمة أسئلته؛ غير ذلك تُستبدل بشحنة خطرة عادية */
 const caoDue = evt.caoIdx < gameRules.cao.maxAsks && evt.t >= evt.caoAt[evt.caoIdx] && !fire.active && !inspector.active && !caoQ.active &&
   !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 25;
 if(caoDue){
@@ -5366,10 +5366,14 @@ function caoLeaveForklift(){
 function quizOpen(){
   evt.quizIdx++;
   if(!QUIZ_BUBBLE || !quizHasAny()) return;
-  const q = InspectorQuiz.pick(quizBank.list, quizBank.recent);
+  /* سؤال CAO واحد من ضمن القائمة: بنفس احتمال باقي الأسئلة ويخضع لمنع التكرار */
+  const pool = InspectorQuiz.withCao ? InspectorQuiz.withCao(quizBank.list) : quizBank.list;
+  const q = InspectorQuiz.pick(pool, quizBank.recent);
   if(!q) return;
-  quizBank.recent = InspectorQuiz.remember(quizBank.recent, q.id, quizBank.list);   // لا تكرار حتى تظهر كل الأسئلة
+  quizBank.recent = InspectorQuiz.remember(quizBank.recent, q.id, pool);   // لا تكرار حتى تظهر كل الأسئلة
   try { localStorage.setItem(QUIZ_CACHE + '_recent', JSON.stringify(quizBank.recent)); } catch(e){}
+  /* وقع الاختيار على CAO: تنزل شحنة CAO على الحزام الآن، ويأتي المفتش ليسأل عنها حين تُفحص */
+  if(q.id === InspectorQuiz.CAO_ID){ evt.caoAt = [evt.t]; evt.caoIdx = 0; evt.lastInsp = -999; return; }
   const sh = InspectorQuiz.shuffle(q), tx = InspectorQuiz.localize(q, I18N.lang);
   caoQ.active = true; caoQ.answered = false; caoQ.it = null; caoQ.mode = 'quiz';
   caoQ.quiz = { q, order: sh.order, correct: sh.correct, text: tx };

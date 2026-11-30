@@ -11,6 +11,8 @@ type Quiz = {
   pick(list: Q[], recent?: string[], rng?: () => number): Q | null;
   remember(recent: string[], id: string, list: Q[]): string[];
   caoVariant(placard: boolean, n: number): Variant;
+  CAO_ID: string;
+  withCao(list: Q[]): Q[];
 };
 const ctx: Record<string, unknown> = {};
 runInNewContext(readFileSync("public/game/quiz-rules.js", "utf8"), ctx);
@@ -61,6 +63,25 @@ describe("inspector question variety", () => {
     const p = new Set([0, 1, 2].map((n) => quiz.caoVariant(true, n).q[0]));
     expect(p.size).toBe(3);
     expect(game).toContain("InspectorQuiz.caoVariant(placardQ, caoVarNext(placardQ))");
-    expect(game).toContain("InspectorQuiz.remember(quizBank.recent, q.id, quizBank.list)");
+    expect(game).toContain("InspectorQuiz.remember(quizBank.recent, q.id, pool)");
+  });
+
+  it("treats the CAO question as one slot in the pool, with the same odds and no-repeat rule", () => {
+    const list = quiz.defaults();
+    const pool = quiz.withCao(list);
+    expect(pool.length).toBe(list.length + 1);
+    expect(pool.filter((q) => q.id === quiz.CAO_ID).length).toBe(1);
+    expect(quiz.withCao(pool).length).toBe(pool.length); // لا يُضاف مرتين
+    // يظهر مرة واحدة فقط في كل دورة كاملة مثل أي سؤال آخر
+    let recent: string[] = [];
+    let seen = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const q = quiz.pick(pool, recent);
+      if (q!.id === quiz.CAO_ID) seen++;
+      recent = quiz.remember(recent, q!.id, pool);
+    }
+    expect(seen).toBe(1);
+    expect(game).toContain("if(q.id === InspectorQuiz.CAO_ID){ evt.caoAt = [evt.t];");
+    expect(game).toContain("evt.caoAt = [];");
   });
 });

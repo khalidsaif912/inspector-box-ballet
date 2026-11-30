@@ -127,6 +127,12 @@
     });
   }
 
+  /* سؤال CAO «مقعد» ضمن قائمة الأسئلة (قرار المستخدم 30/11): يُختار بنفس احتمال أي سؤال آخر ويخضع لمنع التكرار.
+     حين يقع عليه الاختيار لا تُفتح فقاعة سؤال، بل تنزل على الحزام شحنة CAO ويسأل المفتش عنها */
+  const CAO_ID = "cao";
+  const CAO_SLOT = { id: CAO_ID, q: "CAO", qEn: "CAO", a: ["cargo", "pax"], aEn: ["cargo", "pax"], on: true, ord: 0 };
+  const withCao = (list) => (list || []).filter((q) => q && q.id !== CAO_ID).concat([CAO_SLOT]);
+
   const newId = () => "q" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 
   /* أسئلة افتراضية قابلة للتعديل والحذف من صفحة الإدارة (الإجابة الأولى هي الصحيحة) */
@@ -283,6 +289,7 @@
     timeBonus: 3,
     asksPerShift: 2,
     recentKeep: 500, // تتسع لكل الأسئلة؛ الدورة تُصفَّر في remember()
+    CAO_ID, withCao,
     normalize, validate, shuffle, pick, remember, caoVariant, localize, schedule, newId,
     defaults: () => DEFAULTS.map((q) => Object.assign({}, q, { a: q.a.slice(), aEn: q.aEn.slice() })),
   };
