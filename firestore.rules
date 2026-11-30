@@ -17,8 +17,9 @@ service cloud.firestore {
         && okProgress(request.resource.data);
       allow delete: if isAdmin();
     }
+    // سجل الدخول والنتائج: يكتبها أي لاعب، ولا يقرؤها إلا المدير (صفحة الإدارة بعد دخول Firebase)
     match /logins/{doc} {
-      allow read: if true;
+      allow read: if isAdmin();
       allow create: if request.resource.data.keys().hasOnly(['id','name','dept','at']) && okStr(request.resource.data.name);
       allow update: if false;
       allow delete: if isAdmin();
@@ -37,7 +38,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /scores/{doc} {
-      allow read: if true;
+      allow read: if isAdmin();
       allow create: if request.resource.data.keys().hasOnly(['id','name','dept','score','at'])
         && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 100000;
       allow update: if false;

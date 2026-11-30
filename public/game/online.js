@@ -4,7 +4,9 @@
 'use strict';
 const CFG = { projectId: 'game1-21af4', apiKey: 'AIzaSyBa5CcYG3aXHVZ1p6NGjy23MqBDHSjAGdY' };
 const KEY = 'acg_emp', GKEY = 'acg_guest';
-const ADMIN_EMAIL = 'admin@game1.app';
+const ADMIN_EMAIL = 'admin@game1.app', TK = 'acg_admin_tok';
+/* رمز دخول المدير في Firebase يُحفظ لجلسة المتصفح فقط (sessionStorage) */
+function keepTok(id, rt, sec){ tok = id; try { sessionStorage.setItem(TK, JSON.stringify({ id, rt, exp: Date.now() + sec * 1000 })); } catch(e){} }
 let emp = null, dir = null, tok = null, guestLogged = false;
 /* الضيف (بلا رقم وظيفي): هوية ثابتة لكل جهاز G-xxxxxx تُحفظ محلياً، فتظهر جلساته ونتائجه في صفحة الإدارة.
    «بصمة» الجهاز (نظام التشغيل، الطراز، الشاشة، المنطقة الزمنية، اللغة، المعالج والذاكرة) — بلا المتصفح:
@@ -143,7 +145,12 @@ const Online = {
     try { const d = dec(await send('GET', url('players/' + p.id))); return { xp: d.xp || 0, dgr: !!d.dgr, dgrBest: d.dgrBest || 0 }; } catch(e){ return null; }
   },
   async _query(coll, field, limit){
-    const r = await send('POST', `${base()}:runQuery?key=${CFG.apiKey}`, { structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit } });
+    // مع حساب الإدارة نرسل رمز الدخول: سجل الدخول والنتائج لا يقرؤها إلا المدير (firestore.rules)
+    const headers = { 'Content-Type': 'application/json' };
+    if(tok) headers.Authorization = 'Bearer ' + tok;
+    const res = await fetch(`${base()}:runQuery?key=${CFG.apiKey}`, { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit } }) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const r = await res.json();
     return r.filter(x => x.document).map(x => dec(x.document));
   },
 
@@ -151,8 +158,24 @@ const Online = {
   async adminLogin(code){
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${CFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ADMIN_EMAIL, password: String(code), returnSecureToken: true }) });
     if(!r.ok) throw new Error('auth');
-    tok = (await r.json()).idToken; return true;
+    const j = await r.json();
+    keepTok(j.idToken, j.refreshToken, +j.expiresIn || 3600);
+    return true;
   },
+  /* يعيد جلسة المدير بعد تحديث الصفحة، ويجدد الرمز قبل انتهائه (ساعة واحدة) دون طلب الرمز السري مرة أخرى */
+  async adminRestore(){
+    let s = null; try { s = JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch(e){}
+    if(!s || !s.rt) return !!tok;
+    if(s.id && s.exp - Date.now() > 120000){ tok = s.id; return true; }
+    try {
+      const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${CFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.rt) });
+      if(!r.ok) throw new Error('refresh');
+      const j = await r.json();
+      keepTok(j.id_token, j.refresh_token, +j.expires_in || 3600);
+      return true;
+    } catch(e){ tok = null; try { sessionStorage.removeItem(TK); } catch(_){} return false; }
+  },
+  adminLogout(){ tok = null; try { sessionStorage.removeItem(TK); } catch(e){} },
   /* mode: 'all' | 'id' (+id) | 'date' (+date بصيغة YYYY-MM-DD). يعيد خطة المسح دون تنفيذها */
   async planWipe(o){
     const scores = await this._query('scores', 'at', 1000), players = await this._query('players', 'best', 1000);

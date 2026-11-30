@@ -32,3 +32,18 @@ describe("guest devices in the admin page", () => {
     expect(admin).toContain("players.filter(p => !G(p)).concat(guests)");
   });
 });
+
+describe("protected admin data", () => {
+  it("lets only the Firebase admin read the login log and scores; players stay public for the leaderboard", () => {
+    expect(rules).toMatch(/match \/logins\/\{doc\} \{\s*allow read: if isAdmin\(\);/);
+    expect(rules).toMatch(/match \/scores\/\{doc\} \{\s*allow read: if isAdmin\(\);/);
+    expect(rules).toMatch(/match \/players\/\{id\} \{\s*allow read: if true;/);
+  });
+
+  it("sends the admin token with queries and keeps the session across reloads", () => {
+    expect(online).toContain("if(tok) headers.Authorization = 'Bearer ' + tok;");
+    expect(online).toContain("async adminRestore()");
+    expect(admin).toContain("await Online.adminLogin(code).catch(() => {}); load();");
+    expect(admin).toContain("await Online.adminRestore();");
+  });
+});
