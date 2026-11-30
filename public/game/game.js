@@ -2124,17 +2124,17 @@ else if(r < 0.85){ slowT = 8; snd('ship'); toast('🎁 مفاجأة: الحزا�
 else { time = Math.max(0, time - 6); snd('error'); spawnFloatTag(I18N.T('-6 ث','-6s'),'#ff5252'); toast('💥 مفاجأة سيئة: -6 ثوانٍ','#ff5252'); }
 hud();
 }
-/* المفتش يسأل عن شحنات CAO ثلاث مرات فقط في الوردية.
+/* المفتش يسأل عن شحنات CAO مرة واحدة فقط في الوردية.
    لذلك نحدّ ظهور شحنات CAO بنفس العدد: لا شحنة تُمرّ بلا سؤال ولا سؤال زائد. */
 const caoRun = { spawned: 0, placardUsed: false };
 /* ===== جدولة أحداث الوردية عشوائياً بلا تعارض =====
-   • المفتش (أسئلة CAO) ثلاث مرات في أوقات عشوائية متباعدة، وجولاته مرتبطة بالتباعد نفسه.
+   • المفتش (أسئلة CAO) مرة واحدة في وقت عشوائي، وجولاته مرتبطة بالتباعد نفسه.
    • إنذار الحريق مرة واحدة في وقت عشوائي، ولا يبدأ إلا حين لا يكون هناك مفتش أو سؤال أو شاحنة أو لغز أو قيادة رافعة. */
 const evt = { t: 0, fireAt: 70, caoAt: [30, 75, 130], caoIdx: 0, patrol: 0, lastInsp: -999, heavyAt: 50, quizAt: [40, 90], quizIdx: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 function evtReset(){
   evt.t = 0; evt.caoIdx = 0; evt.patrol = 0; evt.lastInsp = -999;
-  evt.caoAt = [rnd(15, 40), rnd(60, 90), rnd(110, 145)];
+  evt.caoAt = [rnd(25, 110)];   // سؤال CAO واحد في وقت عشوائي (gameRules.cao.maxAsks = 1)
   let f = rnd(45, 110);
   for(let i = 0; i < 30 && evt.caoAt.some(c => Math.abs(c - f) < 22); i++) f = rnd(45, 120);
   evt.fireAt = f;
@@ -2165,7 +2165,7 @@ const list = stage===4 ? HZ : ((stage>=2 && Math.random() < (stage===3?0.6:0.45)
 let raw = (stage>=2 && stage<4 && Math.random() < 0.13 && !items.some(i => i.data.isMys)) ? MYS : list[Math.random()*list.length | 0];
 /* طرد مجمّد عشوائي: واحد فقط في كل مرة، ولا يظهر أثناء حمل/انتظار لغز الباب */
 if(raw !== MYS && gameRules.freezer.shouldSpawn({ processed: totalProcessed, present: items.some(i => i.data.isFrz) || frzP.active, rng: Math.random, boost: OVL() ? gameRules.economy.overload.freezerBoost : 1 })) raw = FRZ_RAW;
-/* شحنات CAO (أسئلة المفتش) تظهر فقط في الأوقات المجدولة العشوائية (٣ مرات) ومتباعدة؛ غير ذلك تُستبدل بشحنة خطرة عادية */
+/* شحنة CAO (سؤال المفتش) تظهر مرة واحدة في وقت مجدول عشوائياً؛ غير ذلك تُستبدل بشحنة خطرة عادية */
 const caoDue = evt.caoIdx < gameRules.cao.maxAsks && evt.t >= evt.caoAt[evt.caoIdx] && !fire.active && !inspector.active && !caoQ.active &&
   !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 25;
 if(caoDue){
@@ -2174,7 +2174,7 @@ if(caoDue){
 } else if(raw[0][0]==='h' && gameRules.cao.isCao(raw[3])) raw = caoSwap(raw);
 const caoParcel = raw[0][0]==='h' && gameRules.cao.isCao(raw[3]);
 /* الشحنة الأولى فقط تحمل لوحة DANGER الحقيقية بدقة عالية */
-const placard = caoParcel && !caoRun.placardUsed;
+const placard = caoParcel && !caoRun.placardUsed && Math.random() < 0.5;   // سؤال واحد فقط: نصف الورديات بلوحة الملصق (نعم/لا) ونصفها بخيارات التحميل الثلاثة
 if(caoParcel){ caoRun.spawned++; if(placard) caoRun.placardUsed = true; }
 const itObj = { t:raw[0], emoji:raw[1], name:raw[2], imp:raw[3], div:raw[4], isHz:raw[0][0]==='h', isMys:raw===MYS, isFrz:raw===FRZ_RAW, cao: caoParcel, placard };
 const m = new THREE.Mesh(BOXG, new THREE.MeshStandardMaterial({map:tex(raw, placard), roughness:0.5, metalness:0.05}));

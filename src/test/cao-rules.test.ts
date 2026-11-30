@@ -126,8 +126,8 @@ describe("CAO wiring in the game", () => {
     expect(game).toMatch(/cao: caoParcel,/);
   });
 
-  it("asks the inspector at most three times per shift", () => {
-    expect(cao.maxAsks).toBe(3);
+  it("asks the inspector one CAO question per shift", () => {
+    expect(cao.maxAsks).toBe(1);
     // الأسئلة مجدولة عشوائياً (ثلاث مرات متباعدة) ولا تتجاوز الحد
     expect(game).toMatch(/evt\.caoIdx < gameRules\.cao\.maxAsks/);
     expect(game).toMatch(/evt\.t - evt\.lastInsp >= 25/);

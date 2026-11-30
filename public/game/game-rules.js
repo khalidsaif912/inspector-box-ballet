@@ -400,8 +400,8 @@
     answer: "reject",
     reward: 45,
     penalty: 30,
-    // المفتش يسأل عن شحنات CAO ثلاث مرات فقط في الوردية الواحدة
-    maxAsks: 3,
+    // المفتش يسأل عن شحنات CAO مرة واحدة فقط في الوردية الواحدة
+    maxAsks: 1, // سؤال CAO واحد في الوردية (قرار المستخدم 30/11)
     isCao(imp) {
       return cao.codes.indexOf(imp) >= 0;
     },
