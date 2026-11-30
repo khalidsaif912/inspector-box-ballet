@@ -40,7 +40,7 @@
         elapsed: 0,
         active: false,
         done: false,
-        x: -36,
+        x: -46,
         lane: 3,
         turn: 0,
         turned: false,
@@ -113,12 +113,12 @@
         }
         if (state.turn >= rules.turnDuration) state.turned = true;
       } else state.x += rules.speed * dt;
-      if (state.x > 37) {
+      if (state.x > rules.outsideX) {
         state.active = false;
         if ((state.trip || 0) < (state.trips || 1) - 1) {
           // تجهيز العبور التالي
           state.trip = (state.trip || 0) + 1;
-          state.x = -36;
+          state.x = -rules.outsideX;
           state.turn = 0;
           state.turned = false;
           state.dropped = false;
@@ -128,16 +128,28 @@
       }
       return result;
     },
+    // تدخل من باب الرصيف في الجدار الأيسر وتخرج من باب الجدار الأيمن (z = doorZ)، لا من الجدار نفسه:
+    // تبدأ خارج المبنى عند −outsideX، وبين doorIn و doorOut من الجدار تنتقل بنعومة بين محور الباب وممرها.
+    outsideX: 46,
+    doorZ: 6,
+    doorIn: 27,
+    doorOut: 34,
+    doorBlend(x) {
+      const t = Math.max(0, Math.min(1, (Math.abs(x) - rules.doorIn) / (rules.doorOut - rules.doorIn)));
+      return t * t * (3 - 2 * t);
+    },
     position(state) {
       const angle = (state.turn / rules.turnDuration) * Math.PI * 2;
-      return {
-        x: state.x + (state.x === 0 && !state.turned ? Math.sin(angle) * rules.turnRadius : 0),
-        z:
-          state.lane +
-          (state.dz || 0) +
-          (state.x === 0 && !state.turned ? (1 - Math.cos(angle)) * rules.turnRadius : 0),
-        yaw: Math.PI / 2 + (state.x === 0 && !state.turned ? angle : 0),
-      };
+      const turning = state.x === 0 && !state.turned;
+      const x = state.x + (turning ? Math.sin(angle) * rules.turnRadius : 0);
+      const lane = state.lane + (state.dz || 0) + (turning ? (1 - Math.cos(angle)) * rules.turnRadius : 0);
+      if (turning) return { x, z: lane, yaw: Math.PI / 2 + angle };
+      const w = rules.doorBlend(x);
+      const z = lane + (rules.doorZ - lane) * w;
+      // اتجاه المقدمة يتبع ميل المسار أثناء الانعطاف نحو الباب أو منه
+      const h = 0.05,
+        dw = (rules.doorBlend(x + h) - rules.doorBlend(x - h)) / (2 * h);
+      return { x, z, yaw: Math.PI / 2 - Math.atan((rules.doorZ - lane) * dw) };
     },
     touches(ax, az, bx, bz, px, pz) {
       const dx = bx - ax,

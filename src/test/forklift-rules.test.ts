@@ -168,3 +168,25 @@ describe("Reckless forklift dodging", () => {
     expect(rules.dodge(s, 0.1, [{ x: s.x ?? 0, z: 3, r: 1 }])).toBe(0);
   });
 });
+
+describe("Reckless forklift uses the side doors", () => {
+  const f = rules as unknown as {
+    outsideX: number;
+    doorZ: number;
+    reset(): ForkliftState;
+    position(s: ForkliftState): { x: number; z: number; yaw: number };
+  };
+  it("starts outside the building and passes the left wall through the door", () => {
+    const s = f.reset();
+    expect(s.x).toBe(-f.outsideX);
+    Object.assign(s, { active: true, lane: 0, x: -35 });
+    expect(f.position(s).z).toBeCloseTo(f.doorZ, 1);
+  });
+  it("leaves through the right door and keeps its lane in the middle of the hall", () => {
+    const s = f.reset();
+    Object.assign(s, { active: true, lane: -1, turned: true, x: 35 });
+    expect(f.position(s).z).toBeCloseTo(f.doorZ, 1);
+    Object.assign(s, { x: 10 });
+    expect(f.position(s).z).toBeCloseTo(-1, 5);
+  });
+});

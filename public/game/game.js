@@ -521,18 +521,31 @@ g.fillStyle = 'rgba(0,0,0,.18)'; for(let y=0;y<h;y+=128) g.fillRect(0,y,w,3);
 const wallMat = new THREE.MeshStandardMaterial({map:wallTex, roughness:0.6, metalness:0.35});
 const mkWall = (w,h,d,x,y,z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), wallMat); m.position.set(x,y,z); m.receiveShadow = true; S.add(m); return m; };
 mkWall(70, 11, 0.6, 0, 5.5, -17.5);
-mkWall(0.6, 11, 44, -35, 5.5, 2);
-mkWall(0.6, 11, 44, 35, 5.5, 2);
+/* بابا الدخول (أقصى اليمين وأقصى اليسار): فتحة حقيقية في الجدار الجانبي يدخل منها المفتش والرافعة والموظف
+   ويخرجون، بدل الظهور من الجدار. الباب نفسه وحركته في dock-doors.js. z يطابق باب الرصيف القديم عند z=6 */
+const DOCK = { z: 6, w: 4.8, h: 5.6 };
+const DOCK_Z0 = DOCK.z - DOCK.w / 2, DOCK_Z1 = DOCK.z + DOCK.w / 2;
+/* كل قطعة جدار بخامة مكررة بنسبة طولها، فتبقى الألواح المموجة بعرض الجدار الأصلي نفسه */
+const mkSideWall = (d, h, x, y, z) => {
+  const t = wallTex.clone(); t.needsUpdate = true; t.repeat.set(d / (44 / 14), 2 * h / 11);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, d), new THREE.MeshStandardMaterial({map:t, roughness:0.6, metalness:0.35}));
+  m.position.set(x, y, z); m.receiveShadow = true; S.add(m); return m;
+};
+[-35, 35].forEach(x => {
+  mkSideWall(DOCK_Z0 + 20, 11, x, 5.5, (DOCK_Z0 - 20) / 2);
+  mkSideWall(24 - DOCK_Z1, 11, x, 5.5, (DOCK_Z1 + 24) / 2);
+  mkSideWall(DOCK.w, 11 - DOCK.h, x, DOCK.h + (11 - DOCK.h) / 2, DOCK.z);
+  B(0.7, 1.2, DOCK_Z0 + 20, 0x3a4048, x * 34.8 / 35, 0.6, (DOCK_Z0 - 20) / 2, S, 0.8, 0.1);
+  B(0.7, 1.2, 24 - DOCK_Z1, 0x3a4048, x * 34.8 / 35, 0.6, (DOCK_Z1 + 24) / 2, S, 0.8, 0.1);
+});
 B(70, 1.2, 0.7, 0x3a4048, 0, 0.6, -17.3, S, 0.8, 0.1);
-B(0.7, 1.2, 44, 0x3a4048, -34.8, 0.6, 2, S, 0.8, 0.1);
-B(0.7, 1.2, 44, 0x3a4048, 34.8, 0.6, 2, S, 0.8, 0.1);
 // شريط تحذير أصفر/أسود على قاعدة الجدار
 const hazTex = canvasTex(256, 32, (g,w,h)=>{ g.fillStyle='#f5c400'; g.fillRect(0,0,w,h); g.fillStyle='#151515'; for(let x=-32;x<w;x+=32){ g.beginPath(); g.moveTo(x,h); g.lineTo(x+16,h); g.lineTo(x+32,0); g.lineTo(x+16,0); g.fill(); } }, 30, 1);
 const hazMat = new THREE.MeshStandardMaterial({map:hazTex, roughness:0.5});
 const hz1 = new THREE.Mesh(new THREE.BoxGeometry(70, 0.3, 0.72), hazMat); hz1.position.set(0, 1.25, -17.3); S.add(hz1);
 // أبواب رصيف التحميل
 [-1,1].forEach(s => {
-[-6, 6].forEach(z => {
+[-6].forEach(z => {   // باب z=+6 صار باب الدخول المتحرك (dock-doors.js)
 B(0.3, 6.2, 5.4, 0x2b3138, s*34.6, 3.1, z, S, 0.6, 0.4);
 const door = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.6, 4.8), new THREE.MeshStandardMaterial({map:canvasTex(64,256,(g,w,h)=>{ g.fillStyle='#8c99a6'; g.fillRect(0,0,w,h); g.fillStyle='rgba(0,0,0,.25)'; for(let y=0;y<h;y+=12) g.fillRect(0,y,w,2); },1,1), roughness:0.5, metalness:0.5}));
 door.position.set(s*34.45, 2.8, z); door.receiveShadow = true; S.add(door);
@@ -1842,7 +1855,7 @@ try { R.domElement.focus({preventScroll:true}); } catch(e){}
 }
 function startInspDemo(){
 const I_=inspector;demo.insp=true;I_.demo=true;evt.patrol++;evt.lastInsp=evt.t;I_.dir=Math.random()<.5?1:-1;
-I_.z=INSP_SAFE.zebraZ; I_.targetZ=INSP_SAFE.zebraZ; I_.x=-INSP_SAFE.maxX*I_.dir;
+I_.z=INSP_DOOR_Z; I_.targetZ=INSP_SAFE.zebraZ; I_.x=-INSP_DOOR_X*I_.dir;
 I_.active=true;I_.g.visible=true;I_.t=0;
 I_.g.position.set(I_.x,0,I_.z);
 I_.g.rotation.y=I_.dir>0?Math.PI/2:-Math.PI/2;
@@ -4679,6 +4692,8 @@ pa.x = Math.max(-33, Math.min(33, pa.x)); pa.z = Math.max(-11.9, Math.min(9.6, p
 // ===== المفتش: يمر بسرعة مرة واحدة ويخالف الطرود المتروكة خارج المناطق =====
 /* ممرات المشاة الآمنة للمفتش — على المستوى الأعلى لأن resetInspector و caoOpen تستخدمانها خارج الإغلاق */
 const INSP_SAFE = { minZ: -2.2, maxZ: 5.8, zebraZ: 2.5, minX: -33.2, maxX: 33.2 };
+/* المفتش يدخل ويخرج من بابي الدخول الجانبيين (DOCK): يبدأ خارج المبنى ويختفي بعد عبوره الباب */
+const INSP_DOOR_X = 37.5, INSP_DOOR_Z = Math.min(INSP_SAFE.maxZ, DOCK.z), INSP_DOOR_NEAR = 29;
 /* الحد الأدنى للمسافة بين المفتش والرافعة الشوكية (يُضاف إلى نصف عرض الرافعة) */
 const INSP_FK_GAP = 1.5;
 /* المسافة بين المفتش والموظف: وقفة سؤال CAO، وهامش جسده الصلب، ومدى تفاديه للموظف أثناء الدورية */
@@ -4820,9 +4835,9 @@ if(tgt && tgt.m && tgt.m.position){
 }
 
 I_.dir = Math.random() < 0.5 ? 1 : -1;
-I_.z = Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, patrolZ));
-I_.targetZ = I_.z;
-I_.x = -INSP_SAFE.maxX * I_.dir; // البداية من عتبة باب المستودع داخل المبنى
+I_.targetZ = Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, patrolZ));
+I_.z = INSP_DOOR_Z;
+I_.x = -INSP_DOOR_X * I_.dir; // يبدأ خارج باب الدخول ويدخل منه
 I_.active = true; I_.g.visible = true; I_.t = 0; evt.patrol++; evt.lastInsp = evt.t;
 I_.state = 'walk';
 I_.targetItem = null;
@@ -4912,7 +4927,8 @@ if(fkAhead > -(FK_HX + 1.8) && fkAhead < fkNeed + 3.5 && Math.abs(fkz) < fkNeed)
   let side = fkz >= 0 ? -1 : 1, goal = fk.position.z + side * fkNeed;
   if(goal < INSP_SAFE.minZ || goal > INSP_SAFE.maxZ){ side = -side; goal = fk.position.z + side * fkNeed; }
   if(goal >= INSP_SAFE.minZ && goal <= INSP_SAFE.maxZ) fkAvoid = goal - (I_.targetZ || I_.z);
-  fkWait = fkAhead > 0 && fkAhead < fkNeed + .4 && Math.abs(fkz) < fkNeed - .3;
+  /* عند باب الدخول يمشي في محور الباب: لا ينتظر إلا إن كانت الرافعة في الفتحة نفسها (الموقف بجانب الباب لا يسدها) */
+  fkWait = fkAhead > 0 && fkAhead < fkNeed + .4 && Math.abs(fkz) < (Math.abs(I_.x) > INSP_DOOR_NEAR ? 1.9 : fkNeed - .3);
 }
 /* الموظف أمامه: يتنحّى جانباً بمسافة INSP_PLAYER_SIDE، وإن كان ملاصقاً يتوقف حتى يبتعد بدل أن يصطدم به */
 let plAvoid = 0;
@@ -4940,10 +4956,8 @@ I_.waitT = 0;
 I_.t += dt;
 I_.x += I_.dir * (I_.demo ? 5.5 : 3.4) * dt;
 
-// توجيه المسار إلى الممر المركزي عند الاقتراب من البوابات الطرفية لتفادي منصات البضائع
-if(Math.abs(I_.x) > 28){
-  I_.targetZ = lrp(I_.targetZ, INSP_SAFE.zebraZ, Math.min(1, dt * 5));
-}
+// قرب الجدارين الجانبيين يمشي في محور باب الدخول (يدخل ويخرج منه) دون أن ينسى ممر دوريته
+const atDoor = Math.abs(I_.x) > INSP_DOOR_NEAR;
 
 // تجنب الصناديق الملقاة على الأرض والمشي حولها بسلاسة بدل اختراقها
 let avoidZ = 0;
@@ -4958,7 +4972,7 @@ for(const it of items){
   }
 }
 
-const curGoalZ = Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, (I_.targetZ || I_.z) + (fkAvoid || plAvoid || avoidZ)));
+const curGoalZ = atDoor ? INSP_DOOR_Z : Math.max(INSP_SAFE.minZ, Math.min(INSP_SAFE.maxZ, (I_.targetZ || I_.z) + (fkAvoid || plAvoid || avoidZ)));
 I_.z = lrp(I_.z, curGoalZ, Math.min(1, dt * 4.5));
 
 const targetWalkAngle = I_.dir > 0 ? Math.PI/2 : -Math.PI/2;
@@ -4986,8 +5000,8 @@ for(const it of items){
   }
 }
 
-// انتهاء الجولة والوصول إلى بوابة الخروج دون اختراق الجدران الخارجية
-if(Math.abs(I_.x) >= INSP_SAFE.maxX){
+// انتهاء الجولة: يخرج من باب الدخول في جهة سيره ويختفي خارج المبنى
+if(Math.abs(I_.x) >= INSP_DOOR_X && Math.sign(I_.x) === Math.sign(I_.dir)){
   I_.active = false; I_.g.visible = false; I_.done = true; I_.cooldown = 14; I_.elapsed = 0;
   if(I_.scanRing) I_.scanRing.visible = false;
   if(I_.demo){ I_.demo = false; demo.insp = false; demo.inspDone = true; if(demo.truckDone) saveTutorialDone(); demo.truckIn = 6; hideIntro(); }
@@ -5461,7 +5475,8 @@ if(window.Ambience) Ambience.update(dt);
 /* أثناء سؤال المفتش تتجمد الوردية، لكن الموظف المتجول والحيوان الهارب يكملان حركتهما فيبقى المشهد حياً */
 const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;
 if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
-if(window.AmbientStaff) AmbientStaff.update(liveDt, { run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.DockDoors) DockDoors.update(liveDt);
+if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){

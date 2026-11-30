@@ -24,6 +24,9 @@
   const NATURAL = { Walking: 1.21, Texting_Walk: 1.04 };
   const YIELD = { player: 2.4, forklift: 5.5, inspector: 3.2 };
   const EDGE_X = 33;
+  const OUTSIDE_X = 38; // خارج المبنى خلف باب الدخول
+  const DOOR_IN = 30; // داخل الباب مباشرة قبل أن ينعطف
+  const doorZ = (ctx) => Math.min(ctx.safe.maxZ, ctx.door || 6);
 
   const S = {
     root: null,
@@ -217,10 +220,13 @@
       .slice(0, Math.min(MAX_STOPS, n))
       .sort((p, q) => (p.x - q.x) * dir)
       .map((z) => ({ x: Math.max(-EDGE_X + 1.5, Math.min(EDGE_X - 1.5, z.x)), z: ctx.safe.minZ + 0.4, face: Math.PI, zone: z }));
-    const lane = ctx.safe.zebraZ;
-    stops.push({ x: dir * (EDGE_X + 2), z: lane, exit: true });
-    S.x = -dir * (EDGE_X + 2);
-    S.z = lane;
+    // يدخل من باب الدخول في الجدار الجانبي ويخرج من باب الجدار المقابل (لا من الجدار نفسه)
+    const dz = doorZ(ctx);
+    stops.unshift({ x: -dir * DOOR_IN, z: dz, via: true });
+    stops.push({ x: dir * DOOR_IN, z: dz, via: true });
+    stops.push({ x: dir * OUTSIDE_X, z: dz, exit: true });
+    S.x = -dir * OUTSIDE_X;
+    S.z = dz;
     S.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     S.route = stops;
     S.to = S.route.shift();
@@ -281,7 +287,10 @@
     // إنذار الحريق: يغادر من أقرب طرف ثم يختفي، ويعود بعد انتهاء الإنذار
     if (ctx.fireActive && S.state !== "leave" && S.state !== "gone") {
       S.state = "leave";
-      S.to = { x: S.x < 0 ? -EDGE_X - 2 : EDGE_X + 2, z: ctx.safe.zebraZ };
+      const side = S.x < 0 ? -1 : 1;
+      const dz = doorZ(ctx);
+      S.to = Math.abs(S.x) < DOOR_IN ? { x: side * DOOR_IN, z: dz, via: true } : { x: side * OUTSIDE_X, z: dz, exit: true };
+      S.route = [{ x: side * OUTSIDE_X, z: dz, exit: true }];
       S.gait = "Walking";
     }
     if (!ctx.fireActive && S.state === "gone") {
@@ -302,6 +311,10 @@
         turnTo(Math.atan2(b.x - S.x, b.z - S.z), dt, 3);
         play("Idle_3", FADE);
       } else if (dist < 0.15) {
+        if (S.to.via) {
+          S.to = S.route.shift();
+          return;
+        }
         if (S.state === "leave" || S.to.exit) {
           S.state = S.state === "leave" ? "gone" : "off";
           show(false);
