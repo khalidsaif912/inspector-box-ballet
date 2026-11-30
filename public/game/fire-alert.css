@@ -99,17 +99,100 @@ html[lang="en"] #fire-banner {
   #fire-hint.on, #fire-banner .fb-t::before { animation: none !important; }
 }
 
-/* ===== لوحة رقم الطوارئ في الشاشات القصيرة: كلها ظاهرة بلا قصّ ===== */
-@media (max-height: 480px) {
-  #code-pad { padding: 6px !important; align-items: center; }
-  .cp { width: min(100%, 520px) !important; padding: 8px 12px !important; display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: center; border-radius: 14px !important; }
-  .cp > :not(.cp-keys) { grid-column: 1; }
-  .cp-keys { grid-column: 2; grid-row: 1 / span 8; max-width: 156px !important; gap: 4px !important; margin: 0 !important; }
-  .cp-keys button { font-size: 14px !important; }
-  .cp-t { font-size: 15px !important; }
-  .cp-disp { font-size: 17px !important; margin: 6px 0 2px !important; }
-  .cp-cancel { height: 32px !important; }
+/* ===== لوحة رقم الطوارئ — طرفية طوارئ تكتيكية =====
+   game.js يملأ #cp-disp/#cp-err/#cp-timer كما كان؛ code-pad.js يعرضها خانات وشريط وقت. */
+#code-pad { background: radial-gradient(ellipse at 50% 45%, rgba(4, 14, 10, 0.55), rgba(2, 6, 8, 0.82)) !important; backdrop-filter: blur(3px) !important; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important; }
+#code-pad .cp {
+  --g: #34d27b; --g2: #baffd6; --ink: #eafff2; --mut: #8fc9a8;
+  position: relative; width: min(100%, 330px); transform: none;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 14px 12px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(14, 34, 27, 0.97), rgba(5, 14, 11, 0.98));
+  border: 1px solid rgba(52, 210, 123, 0.55);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(186, 255, 214, 0.12), 0 0 0 4px rgba(52, 210, 123, 0.08);
+  overflow: hidden; animation: cpIn 0.22s ease-out;
 }
+#code-pad .cp::before { /* شريط علوي أخضر/أسود مثل علامات مخارج الطوارئ */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: repeating-linear-gradient(135deg, var(--g) 0 10px, #062314 10px 20px);
+}
+@keyframes cpIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+#code-pad .cp-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#code-pad .cp-head { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+#code-pad .cp-badge { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(52, 210, 123, 0.16); border: 1px solid rgba(52, 210, 123, 0.5); }
+#code-pad .cp-badge svg { width: 19px; height: 19px; fill: var(--g2); }
+#code-pad .cp-htxt { flex: 1; min-width: 0; text-align: start; }
+#code-pad .cp-t { font: 900 16px/1.2 system-ui, Tahoma, sans-serif; color: var(--ink); text-align: start; }
+#code-pad .cp-sub { font-size: 11.5px; color: var(--mut); text-align: start; margin-top: 2px; }
+#code-pad .cp-timer { flex: none; margin: 0; min-width: 52px; padding: 5px 9px; border-radius: 999px; text-align: center; font: 800 12px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--g2); background: rgba(52, 210, 123, 0.12); border: 1px solid rgba(52, 210, 123, 0.4); direction: ltr; }
+#code-pad .cp-tbar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#code-pad .cp-tbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--g), #a6f5c6); transform-origin: left center; transition: transform 0.9s linear, background 0.3s; direction: ltr; }
+#code-pad .cp.late .cp-timer { color: #ffd0cc; background: rgba(255, 82, 82, 0.16); border-color: rgba(255, 82, 82, 0.55); animation: cpTick 1s steps(1) infinite; }
+#code-pad .cp.late .cp-tbar i { background: linear-gradient(90deg, #ff5a52, #ffb199); }
+@keyframes cpTick { 50% { opacity: 0.55; } }
 
-/* لوحة الأرقام بترتيب الهاتف المعتاد 1 2 3 من اليسار حتى في الواجهة العربية */
-.cp-keys { direction: ltr; }
+/* خانات الرقم: 8 خانات بفاصل بعد الرابعة، تقرأ من اليسار */
+#code-pad .cp-disp { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0 !important; padding: 0; border: 0; }
+#code-pad .cp-slots { display: flex; justify-content: center; gap: 5px; direction: ltr; }
+#code-pad .cp-slot { flex: 1 1 0; max-width: 30px; height: 38px; border-radius: 8px; display: grid; place-items: center; font: 900 19px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--g2); background: rgba(3, 14, 9, 0.9); border: 1px solid rgba(52, 210, 123, 0.28); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); transition: border-color 0.15s, background 0.15s; }
+#code-pad .cp-slot.gap { margin-right: 7px; }
+#code-pad .cp-slot.f { border-color: rgba(52, 210, 123, 0.75); background: rgba(52, 210, 123, 0.12); animation: cpPop 0.16s ease-out; }
+#code-pad .cp-slot.cur { border-color: var(--g2); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(52, 210, 123, 0.25); }
+#code-pad .cp-slot.cur::after { content: ""; width: 2px; height: 18px; background: var(--g2); animation: cpTick 1s steps(1) infinite; }
+@keyframes cpPop { from { transform: scale(0.86); } to { transform: none; } }
+#code-pad .cp.bad .cp-slots { animation: cpShake 0.38s ease; }
+#code-pad .cp.bad .cp-slot { border-color: rgba(255, 82, 82, 0.7); }
+#code-pad .cp.ok .cp-slot { border-color: var(--g2); background: rgba(52, 210, 123, 0.3); color: #fff; }
+#code-pad .cp.ok { border-color: var(--g2); box-shadow: 0 0 0 4px rgba(52, 210, 123, 0.3), 0 22px 60px rgba(0, 0, 0, 0.65); }
+@keyframes cpShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+#code-pad .cp-err { min-height: 0; margin: -2px 0 0; font-size: 12px; font-weight: 800; text-align: center; }
+#code-pad .cp-err:empty { display: none; }
+#code-pad .cp-warn { margin: 0; padding: 6px 9px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1.45; color: #ffd9a8; background: rgba(251, 191, 36, 0.08); border: 1px dashed rgba(251, 191, 36, 0.35); text-align: center; }
+
+/* لوحة الأرقام: أزرار مستديرة الزوايا بحجم لمس ≥ 44px وترتيب الهاتف 1 2 3 */
+#code-pad .cp-keys { direction: ltr; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 260px; margin: 0 auto; }
+#code-pad .cp-keys button {
+  aspect-ratio: auto; height: 50px; min-height: 44px; border-radius: 12px;
+  font: 800 21px/1 system-ui, Tahoma, sans-serif; color: var(--ink);
+  background: linear-gradient(180deg, rgba(52, 210, 123, 0.16), rgba(52, 210, 123, 0.06));
+  border: 1px solid rgba(52, 210, 123, 0.35);
+  box-shadow: inset 0 1px 0 rgba(186, 255, 214, 0.14), 0 2px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.06s, background 0.12s, box-shadow 0.06s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+}
+#code-pad .cp-keys button:hover { background: linear-gradient(180deg, rgba(52, 210, 123, 0.26), rgba(52, 210, 123, 0.1)); }
+#code-pad .cp-keys button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(186, 255, 214, 0.1); background: rgba(52, 210, 123, 0.38); }
+#code-pad .cp-keys button:focus-visible, #code-pad .cp-cancel:focus-visible { outline: 2px solid var(--g2); outline-offset: 2px; }
+#code-pad .cp-keys button.ok { background: linear-gradient(180deg, #45e08a, #1f9e55); color: #04230f; border-color: #baffd6; font-size: 22px; }
+#code-pad .cp-keys button.del { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.18); color: #ffc9c4; font-size: 19px; }
+#code-pad .cp-cancel { margin: 0; width: 100%; height: 38px; border-radius: 10px; font: 700 12.5px/1 system-ui, Tahoma, sans-serif; color: #ffc1c1; background: transparent; border: 1px solid rgba(255, 82, 82, 0.4); }
+#code-pad .cp-cancel:active { background: rgba(255, 82, 82, 0.22); transform: scale(0.98); }
+
+/* الترتيب في الوضع العمودي/المكتبي: المعلومات ثم الأزرار ثم الإلغاء في الأسفل */
+#code-pad .cp-info { display: contents; }
+#code-pad .cp-head { order: 1; } #code-pad .cp-tbar { order: 2; } #code-pad .cp-slots { order: 3; }
+#code-pad .cp-err { order: 4; } #code-pad .cp-warn { order: 5; } #code-pad .cp-keys { order: 6; } #code-pad .cp-cancel { order: 7; }
+
+/* هاتف أفقي / شاشة قصيرة: عمودان — المعلومات يميناً، الأرقام يساراً، كله ظاهر بلا تمرير */
+@media (max-height: 500px) {
+  #code-pad .cp { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; width: min(100%, 560px); padding: 12px 14px 10px; }
+  #code-pad .cp-info { display: flex; gap: 7px; grid-column: 1; }
+  #code-pad .cp-keys { grid-column: 2; width: calc(3 * min(56px, (100dvh - 70px) / 4.4) + 12px); gap: 6px; max-width: none; }
+  #code-pad .cp-keys button { height: min(50px, calc((100dvh - 70px) / 4.4)); min-height: 40px; font-size: 19px; border-radius: 11px; }
+  #code-pad .cp-slot { height: 34px; font-size: 17px; }
+  #code-pad .cp-warn { padding: 5px 8px; font-size: 10.5px; }
+  #code-pad .cp-cancel { height: 34px; }
+}
+@media (max-height: 340px) {
+  #code-pad .cp-sub, #code-pad .cp-warn { display: none; }
+}
+/* هاتف عمودي ضيق جداً */
+@media (max-width: 360px) and (min-height: 501px) {
+  #code-pad .cp { padding: 12px 11px 10px; }
+  #code-pad .cp-slot { height: 34px; font-size: 17px; }
+  #code-pad .cp-keys button { height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #code-pad .cp, #code-pad .cp-slot.f, #code-pad .cp.bad .cp-slots, #code-pad .cp-slot.cur::after, #code-pad .cp.late .cp-timer { animation: none !important; }
+}
