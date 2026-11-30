@@ -412,6 +412,7 @@
       if (typeof fk !== "undefined" && Math.hypot(x - fk.position.x, z - fk.position.z) < 4.5) continue;
       if (Math.abs(x - 1.7) < 2.2 && z < -2) continue; // صندوق FOD
       if (x < -24 && z < 6) continue; // حاوية ULD والطرود عند الجدار الأيسر
+      if (window.SmallFireRules && Math.hypot(x - SmallFireRules.RULES.POS.x, z - SmallFireRules.RULES.POS.z) < 2.4) continue; // منصة الكرتون عند غرفة التجميد
       if (x > 26) continue; // رصيف الرافعة
       return { x, z, ry: rnd(-0.5, 0.5) };
     }

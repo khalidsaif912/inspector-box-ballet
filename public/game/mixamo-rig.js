@@ -170,6 +170,12 @@
               handL.getWorldPosition(out); handR.getWorldPosition(hv);
               return out.add(hv).multiplyScalar(0.5);
             },
+            /* موضع الكف اليمنى في العالم (لحمل أداة بيد واحدة مثل طفاية الحريق) */
+            handPoint: function (out) {
+              if (!handR) return null;
+              if (!out) out = new THREE.Vector3();
+              return handR.getWorldPosition(out);
+            },
             pose: function (p) {
               var dt = Math.min(p.dt || 0.016, 0.05);
               var next = want(p);

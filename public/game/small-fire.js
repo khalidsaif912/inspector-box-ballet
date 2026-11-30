@@ -1,4 +1,4 @@
-/* حريق صغير في أقصى يسار المستودع (كرتون على منصة بجانب الجدار).
+/* حريق صغير في أقصى يسار المستودع: تشتعل منصة كرتون موجودة أصلاً عند ركن غرفة التجميد.
    على اللاعب أن يأخذ الطفاية من عمودها (+20) ثم يطفئ النار (+50) ويعيد الطفاية.
    إن مرت 15 ثانية دون أن يأخذها، أو 20 ثانية دون أن يطفئها، يأتي الموظف المتجول ويطفئها (−50).
 
@@ -150,7 +150,7 @@
     if (V || typeof S === "undefined" || typeof THREE === "undefined") return;
     const g = new THREE.Group();
     g.position.set(RULES.POS.x, 0, RULES.POS.z);
-    g.visible = false;
+    g.rotation.y = 0.12; // منصة مخزّنة بجانب الغرفة منذ بداية الوردية (ليست مجسّماً يظهر فجأة)
     const std = (o) => new THREE.MeshStandardMaterial(o);
     const box = (w, h, d, m, x, y, z, ry) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -168,9 +168,23 @@
     const card = std({ color: 0xb98d5a, roughness: 0.95 });
     V = { g };
     V.card = card;
-    V.boxes = [box(0.62, 0.5, 0.55, card, -0.22, 0.41, -0.15, 0.2), box(0.5, 0.36, 0.46, card, 0.3, 0.34, 0.22, -0.35), box(0.42, 0.3, 0.4, card, -0.05, 0.81, -0.05, 0.6)];
+    V.boxes = [
+      box(0.62, 0.5, 0.55, card, -0.26, 0.41, -0.2, 0.05),
+      box(0.56, 0.5, 0.5, card, 0.3, 0.41, -0.18, -0.08),
+      box(0.5, 0.36, 0.46, card, 0.28, 0.34, 0.3, 0.1),
+      box(0.46, 0.34, 0.42, card, -0.2, 0.83, -0.15, 0.25),
+    ];
+    // شريط لاصق على الكرتون كما في بقية الطرود المخزّنة
+    const tape = std({ color: 0xd9c49a, roughness: 0.6 });
+    V.boxes.forEach((b) => {
+      const p = b.geometry.parameters;
+      const t = new THREE.Mesh(new THREE.BoxGeometry(p.width + 0.005, 0.012, 0.1), tape);
+      t.position.y = p.height / 2 + 0.002;
+      b.add(t);
+    });
     // أثر احتراق على الأرض
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(1.05, 28), new THREE.MeshBasicMaterial({ map: softTex([[0, "rgba(10,8,6,.85)"], [0.6, "rgba(20,14,10,.5)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
+    scorch.material.opacity = 0; // يظهر الأثر مع الاحتراق فقط
     scorch.rotation.x = -Math.PI / 2;
     scorch.position.y = 0.015;
     g.add(scorch);
@@ -193,6 +207,8 @@
     V.light.position.set(0, 1.2, 0.3);
     g.add(V.light);
     S.add(g);
+    // اللاعب لا يمشي داخل المنصة
+    if (typeof STATIC_OBSTACLES !== "undefined") STATIC_OBSTACLES.push({ minX: RULES.POS.x - 0.75, maxX: RULES.POS.x + 0.75, minZ: RULES.POS.z - 0.7, maxZ: RULES.POS.z + 0.7 });
     // الدخان والشرر وغيمة الطفاية في المشهد مباشرة (إحداثيات عالمية)
     V.smoke = particles(46, new THREE.PointsMaterial({ map: softTex([[0, "rgba(70,70,74,.75)"], [1, "rgba(70,70,74,0)"]]), size: 1.9, transparent: true, depthWrite: false, opacity: 0.8 }));
     V.embers = particles(30, new THREE.PointsMaterial({ map: softTex([[0, "rgba(255,220,120,1)"], [1, "rgba(255,90,0,0)"]]), size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -204,10 +220,12 @@
       V.hand = src.clone(true);
       V.hand.visible = false;
       V.hand.scale.setScalar(1.1); // قامة اللاعب في اللعبة ≈ 3.1 وحدة
+      V.hand.rotation.order = "YXZ";
       V.hand.position.set(0, 0, 0);
       V.hand.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(V.hand);
-      V.handY = 1.6 - bb.max.y; // أعلى الطفاية (المقبض) عند مستوى اليد المتدلية
+      V.top = bb.max.y; // من القاعدة إلى المقبض
+      V.handY = 1.6 - bb.max.y; // احتياط حين لا تتوفر عظمة اليد
       S.add(V.hand);
     }
   }
@@ -344,7 +362,6 @@
     build();
     if (!V) return false;
     Object.assign(F, { on: true, out: false, t: 0, hp: 1, size: 0.7, taken: false, spraying: false, clerkCalled: false, clerkSpray: false, backup: false, by: null, outT: 0, warnedHeat: false, done: true });
-    V.g.visible = true;
     V.boxes.forEach((b) => b.material.color.setHex(0xb98d5a));
     V.scorch.material.opacity = 0;
     if (typeof snd === "function") snd("warn");
@@ -380,10 +397,7 @@
   function finish() {
     F.on = false;
     F.out = false;
-    if (V) {
-      V.g.visible = false;
-      V.light.intensity = 0;
-    }
+    if (V) V.light.intensity = 0; // تبقى المنصة متفحمة حتى نهاية الوردية
     if (!F.holding) chip(false);
     else chipUpdate();
   }
@@ -441,6 +455,26 @@
     return F.holding;
   }
 
+  const HP = typeof THREE !== "undefined" ? new THREE.Vector3() : null;
+  function placeHand() {
+    const y = typeof rig !== "undefined" ? rig.rotation.y : 0;
+    const acr = typeof activeCharRig === "function" ? activeCharRig() : null;
+    const live = acr && acr.root && acr.root.visible;
+    const h = V.hand;
+    if (F.spraying) {
+      const p = live && acr.holdPoint ? acr.holdPoint(HP) : null;
+      if (p) h.position.set(p.x + Math.sin(y) * 0.12, p.y - V.top * 0.62, p.z + Math.cos(y) * 0.12);
+      else h.position.set(px.x + Math.sin(y) * 0.75, V.handY + 0.3, px.z + Math.cos(y) * 0.75);
+      h.rotation.set(0.45, y + Math.PI, 0); // مائلة: الفوهة إلى قاعدة اللهب
+    } else {
+      const p = live && acr.handPoint ? acr.handPoint(HP) : null;
+      // المقبض في الكف (أخفض قليلاً من الرسغ)، والجسم يتدلى بجانب الساق
+      if (p) h.position.set(p.x, p.y - V.top + 0.06, p.z);
+      else h.position.set(px.x + Math.sin(y) * 0.15 - Math.cos(y) * 0.48, V.handY, px.z + Math.cos(y) * 0.15 + Math.sin(y) * 0.48);
+      h.rotation.set(0, y + Math.PI / 2, 0); // الخرطوم إلى الخلف بمحاذاة الساق
+    }
+  }
+
   /* ---------- التحديث كل إطار ---------- */
   let crackT = 0,
     chipT = 0;
@@ -450,21 +484,17 @@
       if (F.on || F.holding) reset();
       return;
     }
+    build(); // المنصة موجودة من بداية الوردية
     const now = performance.now() / 1000;
     // أثناء الرش يلتفت اللاعب نحو النار
     if (F.spraying && F.holding && typeof curRotY !== "undefined" && typeof rig !== "undefined") {
       curRotY = Math.atan2(RULES.POS.x - px.x, RULES.POS.z - px.z);
       rig.rotation.y = curRotY;
     }
-    // اللاعب يحمل الطفاية: تُرسم أمامه بين يديه (المقبض عند اليدين)
-    if (F.holding && V && V.hand) {
-      const y = typeof rig !== "undefined" ? rig.rotation.y : 0;
-      const side = F.spraying ? 0.05 : 0.48,
-        fwd = F.spraying ? 0.75 : 0.15; // باليد اليمنى أثناء المشي، وأمامه بين يديه أثناء الرش
-      V.hand.position.set(px.x + Math.sin(y) * fwd - Math.cos(y) * side, V.handY + (F.spraying ? 0.3 : 0), px.z + Math.cos(y) * fwd + Math.sin(y) * side);
-      V.hand.rotation.set(0, y + Math.PI, 0);
-    }
+    // اللاعب يحمل الطفاية: مقبضها في كفّه اليمنى وهو يمشي، وبين يديه مائلة نحو النار وهو يرش
+    if (F.holding && V && V.hand) placeHand();
     animate(dt, now);
+    if (V && F.on && !F.out) V.smoke.material.opacity = 0.8;
     if (dt <= 0) return;
     F.clock += dt;
 
@@ -520,7 +550,7 @@
         }
       } else {
         F.outT += dt;
-        if (F.outT > 7) finish();
+        if (F.outT > 2.5) finish();
       }
     }
 
@@ -567,6 +597,8 @@
       s.scale.set(h * 0.46, h, 1);
       s.position.set(u.ox * F.size, 0.5 + h * 0.45, u.oz * F.size);
     });
+    // الدخان الباقي يتلاشى بسرعة بعد الإخماد
+    V.smoke.material.opacity = burning ? 0.8 : Math.max(0, V.smoke.material.opacity - dt * 0.5);
     V.light.intensity = burning ? (2.6 + 0.8 * Math.sin(now * 17) + 0.4 * Math.sin(now * 41)) * F.size * (0.3 + 0.7 * F.hp) : Math.max(0, V.light.intensity - dt * 3);
     // الكرتون يتفحم تدريجياً، والأثر الأسود يظهر
     if (F.on) {
@@ -577,8 +609,10 @@
     if (dt > 0) {
       const P = RULES.POS;
       // الدخان: أكثف أثناء الاشتعال، وأبيض رمادي بعد الإخماد
-      const rate = burning ? 9 * F.size : F.on && F.outT < 5 ? 6 : 0;
-      for (let i = 0; i < Math.round(rate * dt + Math.random() * 0.6); i++) emit(V.smoke, P.x + rnd(-0.3, 0.3), 1.1, P.z + rnd(-0.3, 0.3), rnd(-0.15, 0.15) + 0.12, rnd(0.6, 1.1), rnd(-0.15, 0.15), rnd(2.4, 3.6));
+      // بعد الإخماد: نفثة بيضاء قصيرة تخفت خلال ثانية واحدة ثم تتوقف
+      const after = F.on && F.out ? Math.max(0, 1 - F.outT / 1.0) : 0;
+      const rate = burning ? 9 * F.size : 7 * after;
+      for (let i = 0; i < Math.floor(rate * dt + Math.random()); i++) emit(V.smoke, P.x + rnd(-0.3, 0.3), 1.1, P.z + rnd(-0.3, 0.3), rnd(-0.15, 0.15) + 0.12, rnd(0.6, 1.1), rnd(-0.15, 0.15), burning ? rnd(2.4, 3.6) : rnd(0.8, 1.3));
       V.smoke.material.color.setHex(burning ? 0x5a5a5e : 0xb8bcc2);
       stepParticles(V.smoke, dt, 0.25, 0.15);
       if (burning && Math.random() < dt * 14 * F.hp) emit(V.embers, P.x + rnd(-0.35, 0.35), 0.7, P.z + rnd(-0.35, 0.35), rnd(-0.5, 0.5), rnd(1.4, 2.6), rnd(-0.5, 0.5), rnd(0.6, 1.2));
@@ -615,8 +649,9 @@
       wallExt(true);
     }
     if (V) {
-      V.g.visible = false;
       V.light.intensity = 0;
+      V.boxes.forEach((b) => b.material.color.setHex(0xb98d5a));
+      V.scorch.material.opacity = 0;
       if (V.hand) V.hand.visible = false;
       [V.smoke, V.embers, V.spray].forEach((p) => p.userData.life.fill(-1));
     }
