@@ -14,7 +14,7 @@
   const GAP = 8;
   // عناصر ثابتة نضع العمود تحتها (يسار الشاشة) وشارات الوسط التي قد تتقاطع معه
   const ABOVE = "#hud, #hud .hud-start, #hud .hud-end, #hud .hud-side, #fod-col, .top-btns, #stg";
-  const CENTER = "#inspector-badge, #fire-banner, #jam-banner, #shift-chip, #hazard-chip";
+  const CENTER = "#inspector-badge, #fire-banner, #jam-banner, #shift-chip, #hazard-chip, #smallfire-chip";
 
   let feed = null;
   const cards = [];

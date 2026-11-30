@@ -131,6 +131,7 @@
             cb.rotation.set(GRIP.rot[0], GRIP.rot[1], GRIP.rot[2]);
             hand.add(cb);
             S.clipboard = cb;
+            S.hand = hand;
           }
           const mixer = new THREE.AnimationMixer(model);
           (gltf.animations || []).forEach((clip) => {
@@ -252,6 +253,9 @@
     S.clock = 0;
     S.nextPass = FIRST_PASS;
     S.blockedT = 0;
+    S.mission = null;
+    if (S.ext) S.ext.visible = false;
+    if (S.clipboard) S.clipboard.visible = true;
     show(false);
   }
 
@@ -272,6 +276,7 @@
 
   function update(dt, ctx) {
     if (!S.ready || !ctx) return;
+    S.ctx = ctx;
     // خارج الوردية أو جهاز بطيء جداً: لا يظهر
     if (!ctx.run || ctx.lowPerf) {
       if (S.shown) show(false);
@@ -280,6 +285,14 @@
     }
     if (dt <= 0) return;
     S.clock += dt;
+    if (S.state === "respond") {
+      missionStep(dt);
+      if (S.state === "respond") {
+        S.mixer.update(dt);
+        place(dt);
+        return;
+      }
+    }
     if (S.state === "off") {
       if (S.clock < S.nextPass || ctx.fireActive) return;
       S.nextPass = S.clock + PASS_EVERY;
@@ -386,6 +399,9 @@
       const k = Math.min(1, S.reactT / REACT_T);
       S.head.rotateY(Math.sin(S.reactT * 12) * 0.38 * Math.sin(Math.PI * k));
     }
+    place(dt);
+  }
+  function place(dt) {
     S.root.position.set(S.x, 0, S.z);
     S.root.rotation.y = S.yaw;
     S.root.updateMatrixWorld(true);
@@ -394,7 +410,124 @@
     S.root.position.y = -S.lift;
   }
 
+  /* ===== مهمة طارئة: يذهب مسرعاً إلى حريق صغير ويطفئه بطفايته (small-fire.js) =====
+     cb('spray') حين يبدأ الرش، cb('abort') إن تعذّر الوصول. يغادر حين تنطفئ النار. */
+  const RUSH = 2.3; // مشي سريع بدل الجري (لا يوجد مقطع جري)
+  const STAND = 2.3; // مسافة الرش من مركز النار
+  function extProp() {
+    if (S.ext || !S.root) return S.ext;
+    const src = window.Hazards && Hazards.extinguisher && Hazards.extinguisher();
+    if (!src) return null;
+    const e = src.clone(true);
+    e.position.set(0, 0, 0);
+    e.rotation.set(0, 0, 0);
+    e.scale.setScalar(1.1);
+    e.updateMatrixWorld(true);
+    S.extTop = new THREE.Box3().setFromObject(e).max.y; // ارتفاع الطفاية بالأمتار
+    e.scale.setScalar(1.1 / S.scale);
+    e.rotation.set(0, Math.PI, 0);
+    extPose(e, false);
+    e.visible = false;
+    S.root.add(e);
+    S.ext = e;
+    return e;
+  }
+  // باليد اليمنى أثناء المشي، وأمامه مرفوعة أثناء الرش (بوحدات المجسّم قبل مقياس الجذر)
+  function extPose(e, spraying) {
+    const k = 1 / S.scale,
+      top = spraying ? 1.9 : 1.6;
+    e.position.set((spraying ? -0.05 : -0.48) * k, (top - (S.extTop || 1)) * k, (spraying ? 0.75 : 0.15) * k);
+  }
+  function respond(x, z, cb) {
+    const ctx = S.ctx;
+    if (!S.ready || !S.root || !ctx || ctx.lowPerf || ctx.fireActive) return false;
+    const dz = doorZ(ctx);
+    const side = x < 0 ? -1 : 1;
+    const outside = !S.shown || S.state === "off" || S.state === "gone";
+    if (outside) {
+      // يدخل من الباب الجانبي الأقرب إلى النار
+      S.x = side * OUTSIDE_X;
+      S.z = dz;
+      S.yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      show(true);
+    }
+    const route = [];
+    if (outside || Math.abs(S.x) > DOOR_IN) route.push({ x: side * DOOR_IN, z: dz, via: true });
+    else route.push({ x: x - side * STAND * 1.1, z: S.z, via: true }); // على طول الممر الذي يمشي فيه ثم نحو النار
+    S.mission = { x, z, cb, phase: "go", t: 0 };
+    S.route = route;
+    S.to = S.route.shift();
+    S.state = "respond";
+    S.faceTo = null;
+    if (S.clipboard) S.clipboard.visible = false;
+    const e = extProp();
+    if (e) e.visible = true;
+    return true;
+  }
+  function release() {
+    if (S.state !== "respond") return;
+    endMission();
+  }
+  function endMission() {
+    S.mission = null;
+    if (S.ext) {
+      S.ext.visible = false;
+      extPose(S.ext, false);
+    }
+    if (S.clipboard) S.clipboard.visible = true;
+    const ctx = S.ctx;
+    const side = S.x < 0 ? -1 : 1;
+    const dz = ctx ? doorZ(ctx) : 6;
+    S.state = "leave";
+    S.to = { x: side * DOOR_IN, z: dz, via: true };
+    S.route = [{ x: side * OUTSIDE_X, z: dz, exit: true }];
+    S.gait = "Walking";
+  }
+  function missionStep(dt) {
+    const M = S.mission;
+    if (!M) return endMission();
+    const active = window.SmallFire && SmallFire.active;
+    if (!active) return endMission();
+    M.t += dt;
+    if (M.phase === "go") {
+      if (!S.to) {
+        // نقطة الرش: على بعد STAND من النار من جهة قدومه
+        const dx = S.x - M.x,
+          dz = S.z - M.z,
+          d = Math.hypot(dx, dz) || 1;
+        S.to = { x: M.x + (dx / d) * STAND, z: M.z + (dz / d) * STAND, stand: true };
+      }
+      const dx = S.to.x - S.x,
+        dz = S.to.z - S.z,
+        dist = Math.hypot(dx, dz);
+      if (dist < 0.2) {
+        if (S.to.stand) {
+          M.phase = "spray";
+          if (S.ext) extPose(S.ext, true);
+          if (M.cb) M.cb("spray");
+        } else S.to = S.route.shift() || null;
+        return;
+      }
+      const sp = NATURAL.Walking * S.scale * RUSH;
+      const step = Math.min(dist, sp * dt);
+      S.x += (dx / dist) * step;
+      S.z += (dz / dist) * step;
+      turnTo(Math.atan2(dx, dz), dt, 8);
+      play("Walking", FADE);
+      S.actions.Walking.setEffectiveTimeScale(RUSH * 0.85);
+      if (M.t > 30 && M.cb) {
+        M.cb("abort");
+        M.cb = null;
+      }
+    } else {
+      play("Idle_3", 0.25);
+      turnTo(Math.atan2(M.x - S.x, M.z - S.z), dt, 8);
+    }
+  }
+
   window.AmbientStaff = {
+    respond,
+    release,
     load,
     update,
     reset,

@@ -28,6 +28,7 @@
       case 'fine': return '🦺 ' + T('مخالفة المفتش', 'Inspector fine');
       case 'hazard': { const k = window.Hazards && Hazards.kinds[e.kind]; return '⚠️ ' + T('مخالفة سلامة فاتتك', 'Missed safety violation') + (k ? ' — ' + esc(T(k.short[0], k.short[1])) : ''); }
       case 'hazard-insp': { const k = window.Hazards && Hazards.kinds[e.kind]; return '🦺 ' + T('المفتش وجد مخالفة سلامة', 'Inspector found a violation') + (k ? ' — ' + esc(T(k.short[0], k.short[1])) : ''); }
+      case 'smallfire': return '🔥 ' + T('حريق صغير أطفأه غيرك', 'Small fire put out by someone else') + (e.by === 'team' ? T(' — فريق السلامة', ' — safety team') : T(' — الموظف المتجول', ' — a colleague'));
       default: return esc(g.k);
     }
   }

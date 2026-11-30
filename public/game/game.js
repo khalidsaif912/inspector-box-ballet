@@ -1646,7 +1646,7 @@ torsoTwist:0, torsoLean:0, torsoRoll:0, pelvisDrop:0
 let animPrevX = null, animPrevZ = null, animVel = 0;
 function anim(dt, spd, vx, vz){
 /* حمل القطة يأخذ وضعية الحمل نفسها (الذراعان أمام الصدر) كي تستقر بين اليدين */
-const isHeld = !!held || !!(window.Prog && Prog.petHeld && Prog.petHeld());
+const isHeld = !!held || !!(window.Prog && Prog.petHeld && Prog.petHeld()) || !!(window.SmallFire && SmallFire.holding() && SmallFire.state.spraying);   // الطفاية تُحمل بيد واحدة، والذراعان أماماً أثناء الرش فقط
 const sprinting = !isHeld && !!(key.ShiftLeft || key.ShiftRight);
 let moved = 0;
 if(animPrevX !== null) moved = Math.hypot(px.x - animPrevX, px.z - animPrevZ);
@@ -2147,7 +2147,7 @@ function evtAllowPatrol(){
 }
 function fireSafe(){
   return time > 20 && !(window.Prog && Prog.busy()) && !jam.active && !cardP.active && !uldP.active && !inspector.active && !caoQ.active && !truckState.active && !STUDY.on && !FD.on && !frzP.active && !FRZ.pending &&
-    !introHold && !liftAnim.active && rushN === 0 && !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 12;
+    !introHold && !liftAnim.active && rushN === 0 && !(window.SmallFire && (SmallFire.active || SmallFire.holding())) && !items.some(i => i.data.cao && !i.caoChecked) && evt.t - evt.lastInsp >= 12;
 }
 function caoSwap(raw){
   const pool = HZ.filter(h => !gameRules.cao.isCao(h[3]));
@@ -3929,6 +3929,8 @@ if(held) forkUnload();
 else { const it = forkCargo(); if(it) forkLoad(it); else stopDrive(); }
 return;
 }
+/* الحريق الصغير: أخذ الطفاية/الرش/إعادتها له الأولوية (small-fire.js) */
+if(window.SmallFire && SmallFire.act()) return;
 /* الحيوان الأليف: الإمساك به ووضعه في القفص له الأولوية حين يكون قريباً */
 if(window.Prog && Prog.act()) return;
 if(!held && FD.near && FD.left > 0){ mountDrive(); return; }
@@ -4147,7 +4149,7 @@ if(window.Prog) Prog.roundStart();
 $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
-px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Hazards) Hazards.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
+px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
 FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
@@ -5514,6 +5516,7 @@ shakeTrauma = Math.max(0, shakeTrauma - dt * TRAUMA_DECAY);
 /* لوحة الفرز: تُحسب قبل حركة هذا الإطار حتى تُجمّد الساعة فور الوقوف أمامها */
 updateStudy(dt);
 if(window.Hazards) Hazards.update(dt);
+if(window.SmallFire) SmallFire.update(dt);
 if(window.Ambience) Ambience.update(dt);
 /* أثناء سؤال المفتش تتجمد الوردية، لكن الموظف المتجول والحيوان الهارب يكملان حركتهما فيبقى المشهد حياً */
 const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;

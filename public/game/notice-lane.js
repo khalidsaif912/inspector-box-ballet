@@ -21,6 +21,7 @@
     { sel: "#jam-banner" },
     { sel: "#shift-chip" },
     { sel: "#hazard-chip" },
+    { sel: "#smallfire-chip" },
     { sel: "#intro" },
     { sel: "#toast" },
     // تكبر حتى 1.15 أثناء حركة الظهور (balletPop): نحجز مساحتها المكبّرة

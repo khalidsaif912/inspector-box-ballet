@@ -153,6 +153,7 @@
   /* ---------- طفايات الحريق: جزء ثابت من المشهد، والمخالفة أن تُحجب ---------- */
   // طفاية حريق على واجهة العمود الذي بين «شحن عام» و«قابلة للتلف» (العمود عند z = -12.6، عرضه 0.9)
   const EXT_SPOTS = [{ x: -8, z: -12.6 }];
+  let extNode = null; // الطفاية المعلقة (يأخذها اللاعب عند الحريق الصغير)
   let extBuilt = false;
   function buildExtinguishers() {
     if (extBuilt || typeof S === "undefined") return;
@@ -252,6 +253,7 @@
       ext.position.set(0, 1.17, 0.25);
       ext.scale.setScalar(1.2); // أكبر قليلاً ليُرى بوضوح من كاميرا اللعب
       g.add(ext);
+      extNode = ext;
       mesh(bodyGeo, red, 0, 0, 0, ext);
       const band = mesh(new THREE.CylinderGeometry(R0 + 0.004, R0 + 0.004, 0.22, 28, 1, true), labelMat, 0, 0.36, 0, ext);
       band.rotation.y = -Math.PI / 2;
@@ -390,7 +392,8 @@
     (typeof cardP !== "undefined" && cardP.active) ||
     (typeof uldP !== "undefined" && uldP.active) ||
     (typeof STUDY !== "undefined" && STUDY.on) ||
-    (typeof demo !== "undefined" && (demo.insp || demo.truck));
+    (typeof demo !== "undefined" && (demo.insp || demo.truck)) ||
+    !!(window.SmallFire && (SmallFire.active || SmallFire.holding()));
 
   // مكان ظاهر قرب اللاعب، بعيد عنه قليلاً وعن الرافعة
   function spotFor(kind) {
@@ -587,6 +590,9 @@
     near,
     inspectorSaw,
     kinds: KINDS,
+    extinguisher: () => extNode,
+    // نقطة الوقوف أمام العمود لأخذ الطفاية أو إعادتها
+    extSpot: () => ({ x: EXT_SPOTS[0].x, z: EXT_SPOTS[0].z + 1.2 }),
     state: H,
     get active() {
       return H.cur;
