@@ -8,6 +8,7 @@ const SHELL = [
   "./characters.html",
   "./game/game.css",
   "./game/ui.css",
+  "./game/hud-tactical.css",
   "./game/game.js",
   "./game/crew-rig.js",
   "./game/character-rig.js",

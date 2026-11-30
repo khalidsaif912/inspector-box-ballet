@@ -2397,7 +2397,7 @@ if(stgTxt) stgSet(stageIcons[stage], `${I18N.T('المرحلة','Stage')} ${stag
 if(stgFill) stgFill.style.width = prog.percent + '%';
 $('stg').classList.remove('final'); $('stg').title = '';
 } else {
-if(stgTxt){ stgSet('🏁', I18N.T('المرحلة ٤','Stage 4'), I18N.T('خبير ⭐','Expert ⭐')); $('stg').title = I18N.t('🏁 المرحلة ٤ • مستوى الخبراء — مواد خطرة فقط'); }
+if(stgTxt){ stgSet('🏁', I18N.T('المرحلة 4','Stage 4'), I18N.T('خبير ⭐','Expert ⭐')); $('stg').title = I18N.t('🏁 المرحلة ٤ • مستوى الخبراء — مواد خطرة فقط'); }
 if(stgFill) stgFill.style.width = '100%';
 $('stg').classList.add('final');
 }
@@ -3673,7 +3673,7 @@ function fodRender(){
   const el = $('fod-col'); if(!el) return;
   el.dataset.lv = FODQ.n; el.querySelectorAll('.fs').forEach((s, i) => s.classList.toggle('on', i < FODQ.n));
   const b = $('dash-btn'); if(b) b.dataset.lv = FODQ.n;
-  const l = $('fod-lv'); if(l) l.textContent = engName(Math.min(FODQ.n, 3)) + ' ' + I18N.T(FOD_NAMES[FODQ.n] + '/٤', (FODQ.n + 1) + '/4');
+  const l = $('fod-lv'); if(l) l.textContent = engName(Math.min(FODQ.n, 3)) + ' ' + ((FODQ.n + 1) + '/4')   /* أرقام موحّدة في الشريط */;
 }
 engineRender();
 /* لوحة FOD تبقى في سطر الشريط نفسه: إن غطّى توسيطُها الكبسولاتِ المجاورة (شاشات صغيرة)
