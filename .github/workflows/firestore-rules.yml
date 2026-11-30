@@ -1,11 +1,10 @@
 name: Deploy Firestore rules
 
-# ينشر firestore.rules إلى مشروع game1-21af4 عند تغييرها (أو يدوياً).
-# يحتاج أن يملك حساب الخدمة FIREBASE_SERVICE_ACCOUNT صلاحية «Firebase Rules Admin».
+# ينشر firestore.rules إلى مشروع game1-21af4 يدوياً فقط (Actions › Run workflow).
+# حساب الخدمة FIREBASE_SERVICE_ACCOUNT الحالي لا يملك صلاحية القواعد (403 من serviceusage)، فالنشر الفعلي
+# يتم من لوحة Firebase › Firestore › Rules (نُشرت القواعد الحالية هكذا في 30/11/2026). يعمل هذا الملف إن
+# أُعطي الحساب دور «Firebase Rules Admin» و«Service Usage Consumer».
 on:
-  push:
-    branches: [main]
-    paths: [firestore.rules, .github/workflows/firestore-rules.yml]
   workflow_dispatch:
 
 permissions:
