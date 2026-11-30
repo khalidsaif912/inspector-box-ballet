@@ -4149,7 +4149,7 @@ if(window.Prog) Prog.roundStart();
 $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
-px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
+px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Reporter) Reporter.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
 FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
@@ -4804,6 +4804,13 @@ setTimeout(() => {
   const url = (matchMedia('(pointer: coarse)').matches ? 'game/models/clerk-mobile.glb' : 'game/models/clerk.glb') + '?v=' + CLERK_V;
   AmbientStaff.load(url).then(root => S.add(root)).catch(err => console.warn('[clerk] unavailable:', err));
 }, 6000);
+/* «الفتّان» (reporter.js): موظف قصير يصوّر ويرسل للإدارة على واتساب. دور ثانوي بلا نقاط. يُحمَّل بعد الموظف المتجول */
+const REPORTER_V = 1;
+setTimeout(() => {
+  if(!window.Reporter) return;
+  const url = (matchMedia('(pointer: coarse)').matches ? 'game/models/reporter-mobile.glb' : 'game/models/reporter.glb') + '?v=' + REPORTER_V;
+  Reporter.load(url).then(root => S.add(root)).catch(err => console.warn('[reporter] unavailable:', err));
+}, 9000);
 function resetInspector(){
   inspector.active = false;
   inspector.g.visible = false;
@@ -5532,6 +5539,7 @@ const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;
 if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
 if(window.DockDoors) DockDoors.update(liveDt);
 if(window.BeltTunnels) BeltTunnels.update(dt);
+if(window.Reporter) Reporter.update(dt, { door: DOCK.z, run, px, held: !!held, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);
