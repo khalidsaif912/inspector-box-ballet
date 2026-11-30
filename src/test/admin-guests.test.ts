@@ -50,4 +50,10 @@ describe("protected admin data", () => {
     expect(admin).not.toMatch(/const HASH = '[0-9a-f]{64}'/);
     expect(admin).toContain("await Online.adminRestore();");
   });
+  it("sends every other copy of the admin page to the Firebase one", () => {
+    const head = admin.slice(0, admin.indexOf('<meta name="viewport"'));
+    expect(head).toContain("location.replace('https://'+H+'/admin.html'");
+    expect(head).toContain("var H='transom-cargo-game.web.app'");
+    expect(head).toMatch(/github\\\.io/);
+  });
 });
