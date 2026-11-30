@@ -451,3 +451,51 @@ html.hud-dock #hud .cbadge b,
 html.hud-dock #fod-col .fc-t {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
 }
+
+/* ===== كل الوحدات بنفس مادة حاوية الوقت (طلب 30/11) =====
+   زجاج أزرق داكن شفاف، حد ذهبي خفيف، وظل داخلي — للقائمة والمهام والمرحلة و FOD والتسارع والنقاط والوقت.
+   تبقى ألوان الحالات فوقها: المهام المكتملة زمردية، التسارع المرتفع يتوهج، الوقت الحرج أحمر، FOD المنبّه أحمر. */
+html.hud-dock #tui-menu,
+html.hud-dock #mhud,
+html.hud-dock #stg,
+html.hud-dock #fod-col,
+html.hud-dock #hud .cbadge,
+html.hud-dock #scbox,
+html.hud-dock #tmbox {
+  background: rgba(20, 45, 80, 0.38) !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+  border-radius: 8px !important;
+}
+html.hud-dock #tui-menu:hover,
+html.hud-dock #mhud:hover { background: rgba(30, 60, 105, 0.5) !important; }
+html.hud-dock #scbox { padding: 0 10px 0 8px !important; }
+html.hud-dock #fod-col { padding: 0 8px 0 4px !important; gap: 6px !important; }
+/* زر FOD داخل حاويته: يحتفظ بلون حالته لكن بلا إطار مزدوج */
+html.hud-dock #fod-col .fc-t { height: 26px; border-radius: 6px !important; }
+/* الحالات الملوّنة تبقى أعلى أولوية من المادة الموحّدة */
+html.hud-dock #mhud.all-done { background: rgba(16, 185, 129, 0.22) !important; border-color: rgba(16, 185, 129, 0.7) !important; }
+html.hud-dock #hud .cbadge.hot {
+  background: rgba(251, 191, 36, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.8) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), 0 0 12px rgba(251, 191, 36, 0.35) !important;
+}
+html.hud-dock #tmbox.urgent { background: rgba(120, 20, 20, 0.35) !important; border-color: rgba(239, 68, 68, 0.75) !important; }
+html.hud-dock #fod-col:has(.hd-alert),
+html.hud-dock #fod-col.hd-alert { border-color: rgba(239, 68, 68, 0.75) !important; }
+@media (max-width: 700px) {
+  html.hud-dock #scbox { padding: 0 6px !important; }
+  html.hud-dock #fod-col { padding: 0 5px 0 3px !important; gap: 3px !important; }
+  html.hud-dock #fod-col .fc-t { height: 24px; }
+}
+/* الهواتف الأفقية: الوحدات صارت بحاويات، فنضغط الحشوات قليلاً لتبقى في سطر واحد */
+@media (max-width: 900px) {
+  html.hud-dock #hud { gap: 4px; }
+  html.hud-dock #scbox b { min-width: 0; }
+  html.hud-dock #scbox { padding: 0 8px 0 6px !important; gap: 5px; }
+  html.hud-dock #tmbox { padding: 0 8px 0 6px !important; gap: 5px; }
+  html.hud-dock #stg { min-width: 0 !important; padding: 0 8px !important; padding-inline-start: 34px !important; }
+  html.hud-dock #fod-col { padding: 0 6px 0 3px !important; gap: 4px !important; }
+  html.hud-dock #fod-col .fc-slots { gap: 2px; }
+  html.hud-dock #mhud { padding: 0 8px !important; }
+}
