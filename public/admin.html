@@ -204,7 +204,7 @@ tr.top1 td{background:#fff3cd!important}
 <section id="gate">
 <h1 data-k="title">لوحة الإدارة</h1>
 <p class="sub" data-k="gate">أدخل الرمز السري للإدارة</p>
-<form id="gf"><input id="code" type="password" inputmode="numeric" autocomplete="off" dir="ltr" aria-label="الرمز السري"><p class="err" id="gerr" role="alert"></p><button class="btn red" type="submit" data-k="enter">دخول</button></form>
+<form id="gf"><input id="code" type="password" autocomplete="current-password" dir="ltr" aria-label="كلمة مرور الإدارة"><p class="err" id="gerr" role="alert"></p><button class="btn red" type="submit" data-k="enter">دخول</button></form>
 <button class="btn inst" id="inst-g" type="button" data-k="inst" hidden>تثبيت على الهاتف</button>
 <p class="ins-hint" id="ins-hint-g" hidden></p>
 </section>
@@ -219,7 +219,7 @@ tr.top1 td{background:#fff3cd!important}
 <p data-k="wipeP">عملية نهائية لا يمكن التراجع عنها. تتطلب إدخال الرمز السري من جديد.</p>
 <div class="modes" id="wmodes"><button type="button" data-m="all" aria-pressed="true" data-k="wAll">كل الأرقام</button><button type="button" data-m="id" aria-pressed="false" data-k="wOne">موظف واحد</button><button type="button" data-m="date" aria-pressed="false" data-k="wDate">تاريخ محدد</button></div>
 <div class="row"><input id="wid" list="wnames" hidden data-kp="wIdPh" placeholder="الرقم الوظيفي أو الاسم" autocomplete="off"><datalist id="wnames"></datalist><input id="wdate" type="date" hidden></div>
-<div class="row"><input id="wcode" type="password" inputmode="numeric" autocomplete="off" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد"><button class="btn red" id="wgo" type="button" data-k="wCheck">معاينة</button><button class="btn" id="wcancel" type="button" data-k="wCancel">إلغاء</button></div>
+<div class="row"><input id="wcode" type="password" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد"><button class="btn red" id="wgo" type="button" data-k="wCheck">معاينة</button><button class="btn" id="wcancel" type="button" data-k="wCancel">إلغاء</button></div>
 <p class="msg" id="wmsg" role="status"></p>
 </section>
 <div id="warn" class="warn" hidden data-k="warn">الاتصال بـ Firebase غير مُفعَّل بعد، لذلك لا توجد بيانات.</div>
@@ -244,7 +244,7 @@ tr.top1 td{background:#fff3cd!important}
 <div class="qz-info" id="qz-seed" hidden data-k="qzSeedNote">تُعرض الآن الأسئلة الافتراضية. أول تعديل أو حذف يحفظ القائمة كاملة في قاعدة البيانات، ومن بعدها تظهر تعديلاتك للاعبين.</div>
 <form class="qz-auth" id="qz-auth" hidden>
 <span data-k="qzAuthT">أدخل الرمز السري لتفعيل التعديل</span>
-<input id="qz-code" type="password" inputmode="numeric" autocomplete="off" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد">
+<input id="qz-code" type="password" autocomplete="current-password" dir="ltr" data-kp="wCodePh" placeholder="الرمز السري للتأكيد">
 <button class="btn" type="submit" data-k="qzAuthGo">تفعيل التعديل</button>
 <span class="msg" id="qz-auth-msg" role="status"></span>
 </form>
@@ -323,10 +323,8 @@ tr.top1 td{background:#fff3cd!important}
 <script src="game/progress-rules.js"></script>
 <script src="game/quiz-rules.js"></script>
 <script>
-/* الرمز السري يُقارَن ببصمته فقط (SHA-256). هذه حماية واجهة بسيطة وليست حماية خادم. */
-const HASH = '6547f192c1fda3b27eeff6606ea172480774cd0f6de3b6e955f47e7037c4d8ad', SK = 'acg_admin';
+/* الدخول يتحقق منه Firebase مباشرة (حساب admin@game1.app): لا بصمة للرمز داخل الصفحة يمكن كسرها دون اتصال */
 const $ = id => document.getElementById(id);
-const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const fmt = d => d ? new Intl.DateTimeFormat(L[lang].loc, { dateStyle: 'short', timeStyle: 'short' }).format(d) : '—';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const L = {
@@ -355,11 +353,13 @@ function applyLang(){
 }
 let D = { players: [], logins: [], scores: [], dir: {} }, tab = 'top';
 
-async function unlock(code){ if(await sha('acg|' + code) !== HASH) return false; try { sessionStorage.setItem(SK, HASH); } catch(e){} $('gate').hidden = true; $('app').hidden = false;
-  /* سجل الدخول والنتائج محميان في Firestore: نسجّل دخول حساب الإدارة أولاً ثم نحمّل البيانات */
-  await Online.adminLogin(code).catch(() => {}); load(); return true; }
-$('gf').onsubmit = async e => { e.preventDefault(); $('gerr').textContent = (await unlock($('code').value.trim())) ? '' : 'الرمز غير صحيح'; };
-$('lock').onclick = () => { try { sessionStorage.removeItem(SK); } catch(e){} Online.adminLogout(); location.reload(); };
+async function unlock(code){
+  if(!code) return false;
+  try { await Online.adminLogin(code); } catch(e){ return false; }   // كلمة مرور حساب الإدارة في Firebase
+  $('gate').hidden = true; $('app').hidden = false; load(); return true;
+}
+$('gf').onsubmit = async e => { e.preventDefault(); $('gerr').textContent = (await unlock($('code').value)) ? '' : tr('bad'); };
+$('lock').onclick = () => { Online.adminLogout(); location.reload(); };
 $('refresh').onclick = () => load();
 
 async function load(){
@@ -674,7 +674,8 @@ $('qf').onsubmit = async e => {
   });
 })();
 applyLang();
-try { if(sessionStorage.getItem(SK) === HASH){ $('gate').hidden = true; $('app').hidden = false; load(); } } catch(e){}   // load() يستعيد جلسة المدير (adminRestore)
+/* جلسة مدير محفوظة في هذا التبويب (تتجدد تلقائياً): لا حاجة لإدخال كلمة المرور بعد تحديث الصفحة */
+Online.adminRestore().then(ok => { if(ok){ $('gate').hidden = true; $('app').hidden = false; load(); } }).catch(() => {});
 </script>
 </body>
 </html>
