@@ -43,7 +43,9 @@ describe("protected admin data", () => {
   it("sends the admin token with queries and keeps the session across reloads", () => {
     expect(online).toContain("if(tok) headers.Authorization = 'Bearer ' + tok;");
     expect(online).toContain("async adminRestore()");
-    expect(admin).toContain("try { await Online.adminLogin(code); } catch(e){ return authErr(e); }");
+    expect(admin).toContain(
+      "try { await Online.adminLogin(code); } catch(e){ return authErr(e); }",
+    );
     // لا بصمة للرمز داخل الصفحة: التحقق عند Firebase فقط
     expect(admin).not.toMatch(/const HASH = '[0-9a-f]{64}'/);
     expect(admin).toContain("await Online.adminRestore();");
