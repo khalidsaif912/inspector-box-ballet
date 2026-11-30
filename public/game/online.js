@@ -157,7 +157,7 @@ const Online = {
   /* ===== مسح الأرقام القياسية (للإدارة فقط: يتطلب حساب مدير في Firebase Auth) ===== */
   async adminLogin(code){
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${CFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ADMIN_EMAIL, password: String(code), returnSecureToken: true }) });
-    if(!r.ok) throw new Error('auth');
+    if(!r.ok){ let m = 'auth'; try { m = ((await r.json()).error || {}).message || m; } catch(e){} throw new Error(m); }   // سبب Firebase (INVALID_LOGIN_CREDENTIALS، TOO_MANY_ATTEMPTS_TRY_LATER...)
     const j = await r.json();
     keepTok(j.idToken, j.refreshToken, +j.expiresIn || 3600);
     return true;
