@@ -190,7 +190,9 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain(
       "if(!fire.keypad && !STUDY.on && !jam.active){ time -= dt; evt.t += dt; }",
     );
-    expect(game).toContain("const beltK = (fire.active || fire.keypad || STUDY.on || jam.active) ? 0");
+    expect(game).toContain(
+      "const beltK = (fire.active || fire.keypad || STUDY.on || jam.active) ? 0",
+    );
     // المراجعة تُعاد ضبطها مع كل جولة
     expect(game).toContain("STUDY.left = STUDY.total; STUDY.on = false; closeStudy();");
     expect(html).toContain('id="study"');
