@@ -48,9 +48,17 @@ describe("reporter character", () => {
       expect(src).toContain(k + ": [");
   });
 
+  it("uses the side doors and yields instead of walking into other characters", () => {
+    expect(readFileSync("public/game/dock-doors.js", "utf8")).toContain(
+      "window.Reporter && Reporter.state",
+    );
+    expect(src).toContain("function blocker(ctx, follow)");
+    expect(src).toContain("AmbientStaff.state");
+  });
+
   it("is loaded, updated, reset and cached", () => {
     expect(html).toContain('<script src="game/reporter.js"></script>');
-    expect(game).toContain("if(window.Reporter) Reporter.update(dt,");
+    expect(game).toContain("if(window.Reporter) Reporter.update(liveDt,"); // يكمل حركته أثناء أسئلة المفتش
     expect(game).toContain("if(window.Reporter) Reporter.reset();");
     expect(game).toContain(
       "'game/models/reporter-mobile.glb' : 'game/models/reporter.glb') + '?v=' + REPORTER_V",

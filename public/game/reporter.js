@@ -311,7 +311,10 @@
   const doorZ = (ctx) => Math.min(ctx.safe.maxZ, ctx.door || 6);
   function startVisit(ctx) {
     R.story = findStory(ctx);
-    const side = R.story.x < 0 ? -1 : 1; // يدخل من الباب الأقرب إلى الخبر
+    let side = R.story.x < 0 ? -1 : 1; // يدخل من الباب الأقرب إلى الخبر
+    // الموظف المتجول عند هذا الباب الآن؟ يدخل من الباب الآخر حتى لا يتداخلا
+    const c = window.AmbientStaff && AmbientStaff.state;
+    if (c && c.shown && c.x * side > DOOR_IN - 8) side = -side;
     const dz = doorZ(ctx);
     R.x = side * OUTSIDE_X;
     R.z = dz;
@@ -339,6 +342,36 @@
     R.to = Math.abs(R.x) < DOOR_IN ? { x: side * DOOR_IN, z: dz, via: true } : { x: side * OUTSIDE_X, z: dz, exit: true };
     R.route = [{ x: side * OUTSIDE_X, z: dz, exit: true }];
     bubble(false);
+  }
+
+  /* من يقف في طريقه؟ يفسح للاعب والمفتش والموظف المتجول والرافعة، ولا يدخل في أحد */
+  function blocker(ctx, follow) {
+    const d = (x, z) => Math.hypot(x - R.x, z - R.z);
+    const ahead = (x, z) => {
+      // أمامه فقط (لا يتوقف لمن يمر خلفه)
+      const fx = Math.sin(R.yaw),
+        fz = Math.cos(R.yaw);
+      return (x - R.x) * fx + (z - R.z) * fz > -0.2;
+    };
+    if (!follow && ctx.px && d(ctx.px.x, ctx.px.z) < YIELD_R && ahead(ctx.px.x, ctx.px.z)) return ctx.px;
+    const I = ctx.inspector;
+    if (I && I.active && I.g && I.g.visible && d(I.x, I.z) < 2.8 && ahead(I.x, I.z)) return { x: I.x, z: I.z };
+    const c = window.AmbientStaff && AmbientStaff.state;
+    if (c && c.shown && d(c.x, c.z) < 2.2 && ahead(c.x, c.z)) return { x: c.x, z: c.z };
+    if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 5 && ahead(ctx.fk.position.x, ctx.fk.position.z)) return ctx.fk.position;
+    return null;
+  }
+  // يقف لمن أمامه، وإن طال الانتظار يتنحّى جانباً داخل الممر ويكمل
+  function yieldTo(b, dt, ctx) {
+    R.blockedT = (R.blockedT || 0) + dt;
+    turnTo(Math.atan2(b.x - R.x, b.z - R.z), dt, 3);
+    if (R.blockedT > 1.2) {
+      const side = R.z > b.z ? 1 : -1;
+      const nz = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, R.z + side * 1.1 * dt));
+      if (nz === R.z) R.z = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, R.z - side * 1.1 * dt));
+      else R.z = nz;
+      play("Walking", FADE);
+    } else play("Idle_3", FADE);
   }
 
   function walkTo(dt, gait, mult) {
@@ -388,7 +421,11 @@
     // خبر ساخن (حريق أو مخالفة): يسرع ليلحق به قبل أن يختفي
     const hot = st && (st.k === "fire" || st.k === "hazard");
     const hurry = hot ? (R.actions.Running ? ["Running", 0.62] : ["Walking", 1.6]) : ["Walking", 1];
-    if (R.state === "enter") {
+    const blk = R.state === "film" || R.state === "text" || (R.state === "leave" && R.run) ? null : blocker(ctx, st && st.follow && R.state === "approach");
+    if (blk && (R.state === "enter" || R.state === "approach" || R.state === "leave")) {
+      yieldTo(blk, dt, ctx);
+    } else if (R.state === "enter") {
+      R.blockedT = 0;
       if (walkTo(dt, hurry[0], hurry[1])) {
         R.state = "approach";
         R.stateT = 0;
@@ -408,11 +445,8 @@
           st.z = ctx.px.z;
           R.to = filmSpot(st, ctx);
         }
-        const near = ctx.px && Math.hypot(ctx.px.x - R.x, ctx.px.z - R.z) < YIELD_R && !st.follow;
-        if (near) {
-          turnTo(Math.atan2(ctx.px.x - R.x, ctx.px.z - R.z), dt, 3);
-          play("Idle_3", FADE);
-        } else if (walkTo(dt, hurry[0], hurry[1]) || Math.hypot(st.x - R.x, st.z - R.z) <= FILM_R + 0.2 || R.stateT > GIVE_UP) {
+        R.blockedT = 0;
+        if (walkTo(dt, hurry[0], hurry[1]) || Math.hypot(st.x - R.x, st.z - R.z) <= FILM_R + 0.2 || R.stateT > GIVE_UP) {
           R.state = "film";
           R.stateT = 0;
           R.shots = 0;

@@ -190,41 +190,6 @@
       });
     });
     const labelMat = std({ map: labelTex, roughness: 0.6 });
-    // لافتة السلامة القياسية: مربع أحمر، رسم طفاية أبيض، ونص عربي/إنجليزي، وتوهج خفيف يجعلها واضحة من بعيد
-    const signTex = tex(256, 320, (g, w, h) => {
-      g.fillStyle = "#c62828";
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#fff";
-      g.lineWidth = 8;
-      g.strokeRect(10, 10, w - 20, h - 20);
-      g.fillStyle = "#fff";
-      // الأسطوانة
-      g.beginPath();
-      g.moveTo(98, 92);
-      g.lineTo(98, 222);
-      g.quadraticCurveTo(98, 236, 112, 236);
-      g.lineTo(150, 236);
-      g.quadraticCurveTo(164, 236, 164, 222);
-      g.lineTo(164, 92);
-      g.quadraticCurveTo(131, 66, 98, 92);
-      g.fill();
-      g.fillRect(118, 52, 26, 20); // الرأس
-      g.fillRect(140, 46, 46, 10); // المقبض
-      g.lineWidth = 9; // الخرطوم
-      g.beginPath();
-      g.moveTo(122, 62);
-      g.bezierCurveTo(70, 62, 62, 120, 72, 170);
-      g.stroke();
-      g.fillStyle = "#c62828";
-      g.fillRect(108, 130, 46, 34);
-      g.fillStyle = "#fff";
-      g.textAlign = "center";
-      g.font = "900 30px sans-serif";
-      g.fillText("طفاية حريق", w / 2, 276);
-      g.font = "800 17px sans-serif";
-      g.fillText("FIRE EXTINGUISHER", w / 2, 300);
-    });
-    const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.28 });
     // علامة أرضية «اترك المكان خالياً»: خطوط حمراء وبيضاء مائلة أمام العمود
     const keepTex = tex(256, 128, (g, w, h) => {
       g.fillStyle = "#f4f4f4";
@@ -251,7 +216,7 @@
       mesh(new THREE.BoxGeometry(0.4, 0.06, 0.28), bracketM, 0, 1.14, 0.14, g);
       const ext = new THREE.Group();
       ext.position.set(0, 1.17, 0.25);
-      ext.scale.setScalar(1.2); // أكبر قليلاً ليُرى بوضوح من كاميرا اللعب
+      ext.scale.setScalar(1.45); // أكبر ليُرى بوضوح من كاميرا اللعب (طلب المستخدم 30/11: أكبر قليلاً)
       g.add(ext);
       extNode = ext;
       mesh(bodyGeo, red, 0, 0, 0, ext);
@@ -276,8 +241,7 @@
       ]);
       mesh(new THREE.TubeGeometry(hose, 20, 0.018, 8, false), black, 0, 0, 0, ext);
       mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.09, 10), black, -0.21, 0.3, 0.05, ext);
-      // اللافتة فوق الطفاية
-      mesh(new THREE.BoxGeometry(0.7, 0.88, 0.025), signMat, 0, 2.9, 0.03, g);
+      // أُزيلت اللافتة التي كانت فوق الطفاية (طلب المستخدم 30/11: لا حاجة لها، والطفاية نفسها أكبر وأوضح)
       // علامة الأرض أمام العمود (المخالفة «طفاية محجوبة» تضع الصناديق فوقها)
       const keep = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75), keepMat);
       keep.rotation.x = -Math.PI / 2;

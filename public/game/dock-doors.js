@@ -181,6 +181,8 @@
     }
     const st = window.AmbientStaff && AmbientStaff.state;
     if (st && st.shown && near(st.x, st.z)) return true;
+    const rp = window.Reporter && Reporter.state; // «الفتّان» يدخل ويخرج من الباب نفسه
+    if (rp && rp.shown && near(rp.x, rp.z)) return true;
     return false;
   }
 

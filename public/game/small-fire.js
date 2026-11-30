@@ -199,7 +199,7 @@
     if (src) {
       V.hand = src.clone(true);
       V.hand.visible = false;
-      V.hand.scale.setScalar(1.1); // قامة اللاعب في اللعبة ≈ 3.1 وحدة
+      V.hand.scale.setScalar(1.25); // قامة اللاعب في اللعبة ≈ 3.1 وحدة (طلب المستخدم: أكبر قليلاً)
       V.hand.rotation.order = "YXZ";
       V.hand.position.set(0, 0, 0);
       V.hand.updateMatrixWorld(true);

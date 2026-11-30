@@ -421,10 +421,10 @@
     const e = src.clone(true);
     e.position.set(0, 0, 0);
     e.rotation.set(0, 0, 0);
-    e.scale.setScalar(1.1);
+    e.scale.setScalar(1.35);
     e.updateMatrixWorld(true);
     S.extTop = new THREE.Box3().setFromObject(e).max.y; // ارتفاع الطفاية بالأمتار
-    e.scale.setScalar(1.1 / S.scale);
+    e.scale.setScalar(1.35 / S.scale);
     e.rotation.set(0, Math.PI, 0);
     extPose(e, false);
     e.visible = false;
