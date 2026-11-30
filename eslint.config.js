@@ -7,7 +7,18 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // .claude/skills: مهارات طرف ثالث مثبّتة كما هي (skills-lock.json) — لا نعيد تنسيقها
-  { ignores: ["dist", ".output", ".vinxi", "public/vendor", "public/m1", "public/theme.js", ".claude", ".agents"] },
+  {
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      "public/vendor",
+      "public/m1",
+      "public/theme.js",
+      ".claude",
+      ".agents",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
