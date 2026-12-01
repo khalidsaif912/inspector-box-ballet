@@ -162,14 +162,15 @@ describe("Game assets and shared rules", () => {
   });
 
   it("shows only the IMP code and class number on each DGR container", () => {
-    // الكود ورقم الفئة فقط، بخط كبير يتقلص تلقائياً حتى يتسع للعرض
-    expect(game).toContain("const code = (it.data.imp + ' - ' + it.data.div).toUpperCase();");
-    expect(game).toContain("while(fs > 18 && ctx.measureText(code).width > W - 90){");
-    expect(game).toContain("ctx.fillText(code, W/2, mid + 3);");
-    // المواضع الفارغة تظل ظاهرة كشرطة باهتة
-    expect(game).toContain("ctx.fillText('—', W/2, mid + 2);");
-    // لا أسماء ولا عدّادات ولا تذييل فئات
-    expect(game).not.toContain("ctx.fillText(cnt + '/' + z.cap, W-96, 58)");
+    // كل خانة: كود IMP بخط كبير يتقلص تلقائياً حتى يتسع، وشارة رقم الفئة بجانبه
+    expect(game).toContain("const imp = String(it.data.imp).toUpperCase(), room = cW - 12 - dw - 34;");
+    expect(game).toContain("while(fs > 22 && ctx.measureText(imp).width > room){");
+    expect(game).toContain("const div = String(it.data.div).toUpperCase(), bs = cH - 18;");
+    // خانات 2×3 فاتحة بدل الخلفية السوداء، والفارغة تظل ظاهرة برقمها بإطار منقّط
+    expect(game).toContain("const cols = 2, rows = Math.ceil(z.cap / cols)");
+    expect(game).not.toContain("ctx.fillStyle = 'rgba(6,11,16,.96)';");
+    expect(game).toContain("ctx.setLineDash([10, 8]);");
+    // لا أسماء شحنات ولا تذييل فئات
     expect(game).not.toContain("const classInk = div =>");
     // كلاهما يعيد الرسم عند التغيير
     expect(game).toContain("z.items[i] = it; it.st = 'placed'; if(z.hz) drawZoneSign(z);");

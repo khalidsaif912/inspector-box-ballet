@@ -51,7 +51,7 @@ const rules = context["WarehouseRules"] as {
 type Verdict = { ok: boolean; conflict: boolean; reason: string };
 
 const coldZone: Zone = { k: "cold", x: -12, cap: 9, cols: 3 };
-const hzZone: Zone = { k: "hz1", hz: 1, x: 11.5, cap: 6, cols: 3 };
+const hzZone: Zone = { k: "hz1", hz: 1, x: 13.4, cap: 6, cols: 3 };
 
 const coldParcel: Item = { isHz: false, t: "cold", imp: "COL", div: "REF" };
 const perishableParcel: Item = { isHz: false, t: "perish", imp: "PER", div: "EAT" };
