@@ -1005,7 +1005,7 @@ FOD_PULSE.push(L);
 }
 Z.forEach(z => {
 if(z.k==='fod'){ buildFodBox(z); return; }
-const sign = makeZoneSign(z); sign.position.set(z.x, z.hz ? 5.02 : 5.0, -11.7); S.add(sign);   // اللوحات الخطرة أخفض: تجلس على العارضة العلوية
+const sign = makeZoneSign(z); sign.position.set(z.x, z.hz ? 4.22 : 5.0, -11.7); S.add(sign);   // اللوحات الخطرة أخفض: تجلس على العارضة العلوية
 if(z.hz) return;   // الحاويات الخطرة تُبنى معاً ككتلة واحدة في buildHzBlock
 const pad = B(z.w+0.1, 0.06, 6.2, z.c, z.x, 0.03, -8.6, S, 0.55, 0.05);
 pad.material.emissive = new THREE.Color(z.c).multiplyScalar(0.12); pad.castShadow = false;
@@ -1061,7 +1061,7 @@ hz.forEach((z, i) => {
   const d = mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshStandardMaterial({map:dia, transparent:true, depthWrite:false, roughness:0.55, polygonOffset:true, polygonOffsetFactor:-2}), z.x, 0.012, zF + BR + 0.72, false);
   d.rotation.x = -Math.PI / 2;
   // شريط ضوئي بلون الحاوية على البوابة العلوية
-  mesh(new THREE.BoxGeometry(z.w - 0.5, 0.08, 0.04), std({color:col, emissive:col, emissiveIntensity:1.6, roughness:0.3}), z.x, 3.45, zB + 0.04, false);
+  mesh(new THREE.BoxGeometry(z.w - 0.5, 0.08, 0.04), std({color:col, emissive:col, emissiveIntensity:1.6, roughness:0.3}), z.x, 2.65, zB + 0.04, false);
 });
 // --- الجدران الشبكية المشتركة: ٤ جدران فقط لثلاث حاويات
 const meshTex = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#c9d4de'; c.lineWidth = 4; for(let i = -w; i < w * 2; i += 20){ c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke(); } }, 7, 2);
@@ -1087,7 +1087,7 @@ const back = new THREE.Mesh(new THREE.PlaneGeometry(W, PANEL_H), meshMat); back.
 mesh(new THREE.BoxGeometry(W, 0.07, 0.07), steel, cx, TOP - 0.04, zB);
 mesh(new THREE.BoxGeometry(W, 0.2, 0.05), yel, cx, 0.15, zB);
 // --- البوابة العلوية الحاملة للوحات: ٤ قوائم على خطوط الجدران + عارضة مخططة
-const gH = 3.3, beamG = new THREE.BoxGeometry(W + 0.2, 0.3, 0.16);
+const gH = 2.5, beamG = new THREE.BoxGeometry(W + 0.2, 0.3, 0.16);
 HZ_WALLS.forEach(x => mesh(new THREE.BoxGeometry(0.13, gH - TOP, 0.13), steel, x, TOP + (gH - TOP) / 2, zB - 0.05));
 const beamTex = canvasTex(512, 32, (c, w, h) => { c.fillStyle = '#f2b400'; c.fillRect(0, 0, w, h); c.fillStyle = '#15181c'; for(let k = -h; k < w + h; k += 24){ c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 12, 0); c.lineTo(k + 12 - h, h); c.lineTo(k - h, h); c.closePath(); c.fill(); } }, 4, 1);
 mesh(beamG, std({map:beamTex, roughness:0.45, metalness:0.3}), cx, gH + 0.15, zB - 0.06);
