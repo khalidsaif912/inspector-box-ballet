@@ -31,7 +31,7 @@
     speed: 12,
     turnDuration: 1.5,
     turnRadius: 2,
-    fodZoneX: 1.7,
+    fodZoneX: 3.9,
     fodReward: 50,
     fearDuration: 4,
     fearSpeed: 0.6,

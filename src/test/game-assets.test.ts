@@ -155,9 +155,9 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("forkDriver.visible = false");
   });
 
-  it("draws the hazard board at double resolution with readable parcel rows", () => {
-    expect(game).toContain("cv.width = z.hz ? 1280 : 512");
-    expect(game).toContain("const k = z.hz ? 2 : 1");
+  it("draws every zone board at double resolution with readable text", () => {
+    expect(game).toContain("cv.width = z.hz ? 1280 : 1024");
+    expect(game).toContain("const k = 2, W = cv.width / k, H = cv.height / k;");
     expect(game).toContain("minFilter = THREE.LinearMipmapLinearFilter");
   });
 

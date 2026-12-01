@@ -284,13 +284,15 @@ syncAudioUI();
 })();
 const Z = [
 {n:'FOD',e:'🔩',c:0xd32f2f,k:'fod',x:gameRules.fodZoneX,w:2.6,cap:1,cols:1},
-{n:'تبريد',e:'❄️',c:0x5291b5,k:'cold',x:-20,w:5.8,cap:9,cols:3},
-{n:'قابلة للتلف',e:'🍓',c:0x62985c,k:'perish',x:-12,w:5.8,cap:9,cols:3},
-{n:'شحن عام',e:'📦',c:0x84929a,k:'gen',x:-4,w:5.8,cap:9,cols:3},
+/* صف المناطق على الجدار الخلفي بإيقاع واحد: ممر 2.9م بين كل عنصرين
+   (غرفة التجميد | تبريد | قابلة للتلف | شحن عام | FOD | لوحة المراجعة | كتلة المواد الخطرة) */
+{n:'تبريد',e:'❄️',c:0x5291b5,k:'cold',x:-19.7,w:5.4,cap:9,cols:3},
+{n:'قابلة للتلف',e:'🍓',c:0x62985c,k:'perish',x:-11.4,w:5.4,cap:9,cols:3},
+{n:'شحن عام',e:'📦',c:0x84929a,k:'gen',x:-3.1,w:5.4,cap:9,cols:3},
 // الحاويات الخطرة الثلاث كتلة واحدة متلاصقة بجدار فاصل مشترك بين كل حاويتين (عرض الكتلة 13.8م بدل 18م)
-{n:'حاوية خطرة ١',e:'☣️',c:0xb85550,k:'hz1',x:13.4,w:4.6,cap:6,cols:3,hz:1},
-{n:'حاوية خطرة ٢',e:'☣️',c:0x8e6098,k:'hz2',x:18,w:4.6,cap:6,cols:3,hz:1},
-{n:'حاوية خطرة ٣',e:'☣️',c:0x3f7f8c,k:'hz3',x:22.6,w:4.6,cap:6,cols:3,hz:1}
+{n:'حاوية خطرة ١',e:'☣️',c:0xb85550,k:'hz1',x:19.65,w:4.6,cap:6,cols:3,hz:1},
+{n:'حاوية خطرة ٢',e:'☣️',c:0x8e6098,k:'hz2',x:24.25,w:4.6,cap:6,cols:3,hz:1},
+{n:'حاوية خطرة ٣',e:'☣️',c:0x3f7f8c,k:'hz3',x:28.85,w:4.6,cap:6,cols:3,hz:1}
 ];
 Z.forEach(z => { z.items = []; z.n_ = 0; z.full = false; z.hw = z.w / 2; z.n = I18N.t(z.n); });
 const I = [
@@ -512,7 +514,7 @@ wear.rotation.x = -Math.PI/2; wear.position.set(0, 0.004, 2); S.add(wear);
 const poolTex = canvasTex(128, 128, (g, w, h) => { const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,226,170,.55)'); gr.addColorStop(.5,'rgba(255,226,170,.16)'); gr.addColorStop(1,'rgba(255,226,170,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
 poolTex.wrapS = poolTex.wrapT = THREE.ClampToEdgeWrapping;
 const poolMat = new THREE.MeshBasicMaterial({map:poolTex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.55, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
-[[-16,-8.6],[0,-8.6],[17.7,-8.6],[-12,11],[12,11]].forEach(([x,z]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), poolMat); p.rotation.x = -Math.PI/2; p.position.set(x, 0.006, z); S.add(p); });
+[[-15.55,-8.6],[0.4,-8.6],[24.25,-8.6],[-12,11],[12,11]].forEach(([x,z]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), poolMat); p.rotation.x = -Math.PI/2; p.position.set(x, 0.006, z); S.add(p); });
 // ===== جدران معدنية مموجة مع شريط سفلي
 const wallTex = canvasTex(512, 512, (g, w, h) => {
 g.fillStyle = '#56687a'; g.fillRect(0,0,w,h);
@@ -623,7 +625,7 @@ B(1.05, 1.0, 1.05, 0xf5c400, x, 0.5, z, S, 0.5, 0.1);
 });
 });
 const spotTargets = [];
-[[-16,-8.6],[0,-8.6],[17.7,-8.6],[-12,11],[12,11]].forEach(([x,z],i) => {
+[[-15.55,-8.6],[0.4,-8.6],[24.25,-8.6],[-12,11],[12,11]].forEach(([x,z],i) => {
 const sp = new THREE.SpotLight(i<3 ? 0xffe4b8 : 0xfff0d8, i<3 ? 1.25 : 0.9, 22, Math.PI*0.27, 0.55, 1.4);
 sp.position.set(x, 7.9, z); sp.target.position.set(x, 0, z); S.add(sp); S.add(sp.target);
 });
@@ -654,7 +656,7 @@ for(let bx=-3.4; bx<=3.4; bx+=2.25) pallet(x+bx, dy+0.1, -15.85, S, 2 + (Math.ra
 // منصات وطرود متفرقة + حواجز أمان + رافعة شوكية متوقفة
 [[-32,-3],[-32,-1.2],[32,-3],[32,-1.2],[-32,4.5]].forEach(([x,z]) => pallet(x, 0, z, S, 4));
 const BOLLARDS = [];
-[[-27.4,9.2],[27.4,9.2],[-27.4,14.6],[27.4,14.6],[-11,-4.6],[9.3,-4.6]].forEach(([x,z]) => {
+[[-27.4,9.2],[27.4,9.2],[-27.4,14.6],[27.4,14.6],[-7.25,-4.6],[7.2,-4.6]].forEach(([x,z]) => {
 CY(0.18, 0.18, 1.1, 0xf5c400, x, 0.55, z, S, 0.45, 0.2);
 CY(0.185, 0.185, 0.16, 0x151515, x, 0.75, z, S, 0.6, 0.1);
 BOLLARDS.push({x, z, r:0.2});
@@ -723,13 +725,13 @@ wallSign(I18N.t('✈️ مخرج الطيران'),'AIRSIDE GATE B','#1b6b3a', -3
 wallSign(I18N.t('🚚 رصيف التحميل'),'LOADING DOCK 4','#204f8c', 34.65, 7.5, -6, -Math.PI/2, 3.4);
 /* ===== لوحة جدول الفرز IATA: بين حاويات المواد الخطرة والحاويات الأخرى، خلف صندوق FOD =====
    الوقوف أمامها يفتح مراجعة مجانية مجموعها ١٠ ثوانٍ تُقسَّم على أي عدد من الزيارات. */
-const STUDY = { total: 10, left: 10, on: false, inZone: false, box: { x: 5.9, z: -10.2, hx: 2.5, hz: 1.2 } };
+const STUDY = { total: 10, left: 10, on: false, inZone: false, box: { x: 11.6, z: -10.2, hx: 2.5, hz: 1.2 } };   // منطقة المراجعة بين FOD والمواد الخطرة
 /* صفوف اللوحة مشتقة من gameRules.segregation: نفس مصدر منطق الفرز تماماً */
 const STUDY_ROWS = (gameRules.segregation && gameRules.segregation.rows) || [];
 (function buildStudyBoard(){
 /* لوحة IATA قائمة على الأرض في الفراغ بين مجموعتَي الحاويات، خلف FOD مباشرة.
    تُقرأ من مخطط المستودع، والقراءة التفصيلية تحصل في نافذة الجدول على الشاشة. */
-const BW = 5.2, BH = BW * 1240 / 1400, BX = 5.9, BY = 0.95 + BH / 2, BZ = -13.0;
+const BW = 5.2, BH = BW * 1240 / 1400, BX = 11.6, BY = 0.95 + BH / 2, BZ = -13.0;
 STUDY.bx = BX; STUDY.by = BY; STUDY.bz = BZ; STUDY.bw = BW; STUDY.bh = BH;
 const tex = canvasTex(1400, 1240, (g, w, h) => {
 /* ورقة بيضاء كجدول IATA الرسمي: أعلى تباين وأسهل قراءة من خلفية داكنة */
@@ -915,7 +917,7 @@ b.position.set(x, 2.95, 10.85); S.add(b); beacons.push(b);   // على الحا�
 function drawZoneSign(z){
 const cv = z.signCv, ctx = cv.getContext('2d');
 // لوحة المواد الخطرة تُرسم بدقة مضاعفة لأنها تُقرأ من بعيد: خط أوضح بلا ضبابية
-const k = z.hz ? 2 : 1, W = cv.width / k, H = cv.height / k;
+const k = 2, W = cv.width / k, H = cv.height / k;
 const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
 ctx.setTransform(1, 0, 0, 1, 0, 0);
 ctx.clearRect(0, 0, cv.width, cv.height);
@@ -969,15 +971,34 @@ for(let i = 0; i < z.cap; i++){
   ctx.fillStyle = '#17212b'; ctx.fillText(imp, cx + 12 + 8 + room/2, mid + 3);
 }
 } else {
-ctx.fillStyle = '#' + z.c.toString(16).padStart(6,'0');
-rr(8,8,W-16,H-16,32); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 12; ctx.stroke();
-ctx.fillStyle = '#111'; ctx.font = '96px sans-serif'; ctx.fillText(z.e, 256, 80);
-fit(ctx, z.n, 440, 75); ctx.fillText(z.n, 256, 185);
+/* لوحة المنطقة العامة: إطار متدرّج بلون المنطقة وحافة لامعة، أيقونة داخل دائرة بيضاء، الاسم بخط Cairo أبيض كبير، وسطر فرعي إنجليزي */
+const zc = '#' + z.c.toString(16).padStart(6,'0');
+const shade = (hx, f) => { const n = parseInt(hx.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')'; };
+const FONT = '"Cairo","Segoe UI",system-ui,sans-serif';
+let gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, shade(zc, 1.22)); gr.addColorStop(1, shade(zc, .72));
+ctx.fillStyle = gr; rr(4, 4, W-8, H-8, 34); ctx.fill();
+gr = ctx.createLinearGradient(0, 0, 0, H * .5); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+ctx.fillStyle = gr; rr(10, 10, W-20, H * .5, 28); ctx.fill();
+ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; rr(9, 9, W-18, H-18, 29); ctx.stroke();
+// شريط سفلي داكن قليلاً يحمل السطر الفرعي
+ctx.fillStyle = 'rgba(0,0,0,.16)'; rr(9, H - 66, W - 18, 57, 22); ctx.fill();
+// الأيقونة
+ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+ctx.beginPath(); ctx.arc(W/2, 62, 42, 0, Math.PI * 2); ctx.fill(); ctx.shadowColor = 'transparent';
+ctx.font = '50px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.fillText(z.e, W/2, 65);
+// الاسم
+let fs = 74; ctx.font = '900 ' + fs + 'px ' + FONT;
+while(fs > 30 && ctx.measureText(z.n).width > W - 70){ fs -= 2; ctx.font = '900 ' + fs + 'px ' + FONT; }
+ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+ctx.fillText(z.n, W/2, 140); ctx.shadowColor = 'transparent';
+const SUB = { cold: 'COLD CHAIN  ·  +2 / +8 °C', perish: 'PERISHABLE  ·  FRESH', gen: 'GENERAL CARGO' };
+ctx.direction = 'ltr'; ctx.font = '800 26px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.92)';
+ctx.fillText(SUB[z.k] || '', W/2, H - 37);
 }
 z.signTex.needsUpdate = true;
 }
 function makeZoneSign(z){
-const cv = document.createElement('canvas'); cv.width = z.hz ? 1280 : 512; cv.height = z.hz ? 800 : 256;
+const cv = document.createElement('canvas'); cv.width = z.hz ? 1280 : 1024; cv.height = z.hz ? 800 : 512;
 z.signCv = cv; z.signTex = rawTex(cv);
 drawZoneSign(z);
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:z.signTex, fog:false, toneMapped:false}));
@@ -985,6 +1006,77 @@ const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:z.signTex, fog:false,
 const sw = z.w * (z.hz ? 0.96 : 0.95);   // الحاويات الخطرة متلاصقة: اللوحات أضيق قليلاً كي لا تتلامس
 spr.scale.set(sw, sw*(cv.height/cv.width), 1);
 return spr;
+}
+/* ===== منصة منطقة شحن عامة (تبريد / قابلة للتلف / شحن عام) =====
+   منصة غرافيت مرتفعة قليلاً بحافة ضوئية بلون المنطقة، أرضية مضلّعة بلونها، ستنسل اسم المنطقة على العتبة،
+   لوح خلفي متدرّج بأيقونة مرسومة، وبوابة علوية نحيلة تجلس عليها اللافتة (نفس لغة كتلة المواد الخطرة). */
+const BAY_SHARED = {};
+function bayIcon(c, k, s){
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  if(k === 'cold'){   // ندفة ثلج
+    c.lineWidth = s * .09;
+    for(let a = 0; a < 6; a++){ c.save(); c.rotate(a * Math.PI / 3);
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -s * .48);
+      c.moveTo(0, -s * .3); c.lineTo(-s * .13, -s * .42); c.moveTo(0, -s * .3); c.lineTo(s * .13, -s * .42);
+      c.stroke(); c.restore(); }
+  } else if(k === 'perish'){   // ورقة نبات بعرق
+    c.beginPath(); c.moveTo(-s * .4, s * .4); c.bezierCurveTo(-s * .5, -s * .2, -s * .05, -s * .5, s * .45, -s * .45);
+    c.bezierCurveTo(s * .5, s * .05, s * .2, s * .48, -s * .4, s * .4); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.lineWidth = s * .06;
+    c.beginPath(); c.moveTo(-s * .32, s * .32); c.quadraticCurveTo(s * .05, s * .02, s * .36, -s * .36); c.stroke();
+  } else {   // صندوق شحن بمنظور
+    c.lineWidth = s * .08;
+    c.beginPath(); c.moveTo(0, -s * .45); c.lineTo(s * .42, -s * .24); c.lineTo(s * .42, s * .26); c.lineTo(0, s * .47); c.lineTo(-s * .42, s * .26); c.lineTo(-s * .42, -s * .24); c.closePath();
+    c.moveTo(-s * .42, -s * .24); c.lineTo(0, -s * .03); c.lineTo(s * .42, -s * .24); c.moveTo(0, -s * .03); c.lineTo(0, s * .47);
+    c.moveTo(-s * .21, -s * .345); c.lineTo(s * .21, -s * .135); c.stroke();
+  }
+  c.restore();
+}
+function buildCargoBay(z){
+  const g = new THREE.Group(); g.name = 'bay-' + z.k; S.add(g);
+  const col = new THREE.Color(z.c), hex = '#' + z.c.toString(16).padStart(6, '0');
+  const zB = -11.6, zF = -5.5, D = zF - zB, cz = (zB + zF) / 2, W = z.w, PH = 0.07;
+  const std = o => new THREE.MeshStandardMaterial(Object.assign({roughness:0.6, metalness:0.1}, o));
+  const mesh = (geo, mat, x, y, zz, cast=true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
+  if(!BAY_SHARED.rib){
+    BAY_SHARED.rib = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.08)'; for(let y = 0; y < h; y += 16) c.fillRect(0, y, w, 5); for(let i = 0; i < 500; i++){ c.fillStyle = 'rgba(0,0,0,' + (Math.random() * .04) + ')'; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 3, 5);
+    BAY_SHARED.base = std({color:0x262d35, roughness:0.4, metalness:0.35});
+    BAY_SHARED.steel = std({color:0x3d4a57, roughness:0.38, metalness:0.75});
+  }
+  // المنصة: قاعدة غرافيت مشطوفة (طبقتان) — أعرض قليلاً من المنطقة
+  mesh(new THREE.BoxGeometry(W + 0.34, PH * 0.6, D + 0.3), BAY_SHARED.base, z.x, PH * 0.3, cz + 0.05, false);
+  mesh(new THREE.BoxGeometry(W + 0.2, PH * 0.4, D + 0.16), BAY_SHARED.base, z.x, PH * 0.8, cz + 0.02, false);
+  // الأرضية المضلّعة بلون المنطقة (أغمق قليلاً كي لا يغسلها ضوء السقف)
+  mesh(new THREE.BoxGeometry(W - 0.12, 0.02, D - 0.14), std({color:col.clone().lerp(new THREE.Color(0x0c1015), 0.66), map:BAY_SHARED.rib, roughness:0.92, emissive:col, emissiveIntensity:0.03}), z.x, PH + 0.01, cz, false);
+  // حافة ضوئية بلون المنطقة على الجانبين والواجهة
+  const led = new THREE.MeshBasicMaterial({color:col.clone().multiplyScalar(1.25), toneMapped:false});   // لون المنطقة الحقيقي دون أن يغسله ضوء السقف
+  [-1, 1].forEach(q => mesh(new THREE.BoxGeometry(0.06, 0.03, D + 0.1), led, z.x + q * (W / 2 + 0.07), PH + 0.005, cz + 0.03, false));
+  mesh(new THREE.BoxGeometry(W + 0.2, 0.03, 0.06), led, z.x, PH + 0.005, zF + 0.1, false);
+  // ستنسل العتبة: أيقونة + الاسم الإنجليزي بالأبيض على الشريط الأمامي الخالي من الصناديق
+  const SUB = { cold: 'COLD', perish: 'PERISHABLE', gen: 'GENERAL' };
+  const sten = canvasTex(1024, 160, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.82)'; c.strokeStyle = 'rgba(255,255,255,.82)';
+    c.font = '900 92px "Cairo","Segoe UI",sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const t = SUB[z.k] || '', tw = c.measureText(t).width, ic = 120, gap = 34, x0 = (w - (ic + gap + tw)) / 2;
+    c.save(); c.translate(x0 + ic / 2, h / 2); bayIcon(c, z.k, ic); c.restore();
+    c.fillText(t, x0 + ic + gap, h / 2 + 6);
+  });
+  const st = mesh(new THREE.PlaneGeometry(W - 0.6, (W - 0.6) * 160 / 1024), new THREE.MeshStandardMaterial({map:sten, transparent:true, depthWrite:false, roughness:0.6, polygonOffset:true, polygonOffsetFactor:-2}), z.x, PH + 0.025, zF - 0.5, false);
+  st.rotation.x = -Math.PI / 2;
+  // اللوح الخلفي: تدرّج بلون المنطقة مع أيقونة بيضاء كبيرة وخطوط أفقية ناعمة
+  const back = canvasTex(1024, 256, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, hex); gr.addColorStop(1, '#1b2128'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.05)'; for(let y = 8; y < h; y += 22) c.fillRect(0, y, w, 2);
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.strokeStyle = 'rgba(255,255,255,.9)';
+    c.save(); c.translate(w / 2, h * .48); bayIcon(c, z.k, 170); c.restore();
+  });
+  mesh(new THREE.BoxGeometry(W + 0.1, 1.05, 0.14), [BAY_SHARED.steel, BAY_SHARED.steel, BAY_SHARED.steel, BAY_SHARED.steel, std({map:back, roughness:0.45, metalness:0.15}), BAY_SHARED.steel], z.x, 0.6, -11.8);
+  mesh(new THREE.BoxGeometry(W + 0.22, 0.08, 0.22), BAY_SHARED.steel, z.x, 1.16, -11.8);
+  // البوابة العلوية: قائمان على طرفي المنطقة + عارضة بشريط ضوئي، تجلس عليها اللافتة
+  const gH = 2.9;
+  [-1, 1].forEach(q => { mesh(new THREE.BoxGeometry(0.12, gH, 0.12), BAY_SHARED.steel, z.x + q * (W / 2 - 0.02), gH / 2, -11.82); mesh(new THREE.BoxGeometry(0.22, 0.05, 0.22), BAY_SHARED.steel, z.x + q * (W / 2 - 0.02), 0.025, -11.82, false); });
+  mesh(new THREE.BoxGeometry(W + 0.12, 0.24, 0.16), BAY_SHARED.steel, z.x, gH + 0.12, -11.82);
+  mesh(new THREE.BoxGeometry(W - 0.5, 0.07, 0.04), led, z.x, gH + 0.12, -11.72, false);
 }
 /* أضواء صناديق FOD تنبض داخل الحلقة الرئيسية بدل حلقة rAF مستقلة لكل صندوق */
 const FOD_PULSE = [];
@@ -1005,16 +1097,9 @@ FOD_PULSE.push(L);
 }
 Z.forEach(z => {
 if(z.k==='fod'){ buildFodBox(z); return; }
-const sign = makeZoneSign(z); sign.position.set(z.x, z.hz ? 4.22 : 5.0, -11.7); S.add(sign);   // اللوحات الخطرة أخفض: تجلس على العارضة العلوية
+const sign = makeZoneSign(z); sign.position.set(z.x, z.hz ? 4.22 : 4.48, -11.7); S.add(sign);   // اللوحات الخطرة أخفض: تجلس على العارضة العلوية
 if(z.hz) return;   // الحاويات الخطرة تُبنى معاً ككتلة واحدة في buildHzBlock
-const pad = B(z.w+0.1, 0.06, 6.2, z.c, z.x, 0.03, -8.6, S, 0.55, 0.05);
-pad.material.emissive = new THREE.Color(z.c).multiplyScalar(0.12); pad.castShadow = false;
-// حدود المنطقة المرسومة على الأرض
-[-1,1].forEach(q => { const e = B(0.14, 0.03, 6.2, 0xffffff, z.x + q*(z.w/2), 0.07, -8.6, S, 0.5, 0.05); e.castShadow = false; });
-const fr = B(z.w, 0.03, 0.14, 0xffffff, z.x, 0.07, -5.5, S, 0.5, 0.05); fr.castShadow = false;
-B(z.w+0.1, 0.6, 0.25, z.c, z.x, 0.3, -11.8, S, 0.5, 0.1);
-// قائم اللافتة
-[-1,1].forEach(q => B(0.1, 4.4, 0.1, 0x2b333c, z.x + q*z.w*0.43, 2.2, -11.75, S, 0.4, 0.7));
+buildCargoBay(z);
 });
 /* ===== كتلة المواد الخطرة: ثلاث حاويات متلاصقة على منصة واحدة =====
    جدار شبكي واحد مشترك بين كل حاويتين (بدل جدارين وممر ضائع بينهما)، جدار خلفي متصل،
@@ -1619,7 +1704,7 @@ STATIC_OBSTACLES.push({minX:gameRules.fodZoneX-1.0,maxX:gameRules.fodZoneX+1.0,m
 /* جسم غرفة التجميد صلب (التسليم من الواجهة فقط) */
 STATIC_OBSTACLES.push({minX:FRZ.x-FRZ.w/2,maxX:FRZ.x+FRZ.w/2,minZ:FRZ.zBack-0.2,maxZ:FRZ.zFront+0.05});
 /* قاعدة منضدة القراءة المائلة: صلبة كي لا يمرّ اللاعب من خلالها */
-STATIC_OBSTACLES.push({minX:3.3,maxX:9.5,minZ:-14.6,maxZ:-11.35});
+STATIC_OBSTACLES.push({minX:STUDY.bx-2.6,maxX:STUDY.bx+3.6,minZ:-14.6,maxZ:-11.35});
 let bumpCD = 0, lastBump = 0;
 // دفع دائرة اللاعب خارج مستطيل مع انزلاق ناعم على الحواف بدل القفز للمحور الأقرب
 // دفع اللاعب خارج مستطيل مع الانزلاق على السطح: نُصحّح المحور الأقل اختراقاً فقط
