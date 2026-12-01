@@ -163,7 +163,9 @@ describe("Game assets and shared rules", () => {
 
   it("shows only the IMP code and class number on each DGR container", () => {
     // كل خانة: كود IMP بخط كبير يتقلص تلقائياً حتى يتسع، وشارة رقم الفئة بجانبه
-    expect(game).toContain("const imp = String(it.data.imp).toUpperCase(), room = cW - 12 - dw - 34;");
+    expect(game).toContain(
+      "const imp = String(it.data.imp).toUpperCase(), room = cW - 12 - dw - 34;",
+    );
     expect(game).toContain("while(fs > 22 && ctx.measureText(imp).width > room){");
     expect(game).toContain("const div = String(it.data.div).toUpperCase(), bs = cH - 18;");
     // خانات 2×3 فاتحة بدل الخلفية السوداء، والفارغة تظل ظاهرة برقمها بإطار منقّط
