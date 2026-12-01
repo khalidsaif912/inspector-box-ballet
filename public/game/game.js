@@ -1576,6 +1576,11 @@ if(inspector.active && inspector.g.visible){
 const ix = inspector.g.position.x, iz = inspector.g.position.z, dx = p.x - ix, dz = p.z - iz, d = Math.hypot(dx, dz), m = rad + (FD.on ? INSP_FK_GAP : INSP_BODY_GAP);
 if(d < m){ const nx = d > 1e-6 ? dx/d : -mvx, nz = d > 1e-6 ? dz/d : -mvz; p.x = ix + nx*m; p.z = iz + nz*m; hit = true; }
 }
+// عامل النظافة (janitor.js) جسم صلب للاعب وللرافعة: جسده ومكنسته أثناء الكنس
+if(window.Janitor) for(const c of Janitor.solids()){
+const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = rad + c.r;
+if(d < m){ const nx = d > 1e-6 ? dx/d : -mvx, nz = d > 1e-6 ? dz/d : -mvz; p.x = c.x + nx*m; p.z = c.z + nz*m; hit = true; }
+}
 // الرافعة المتوقفة جسم صلب ما دام اللاعب لا يقودها
 if(!FD.on){ const fh = fkHalf(); if(pushOutAABB(p, fk.position.x-fh.hx, fk.position.x+fh.hx, fk.position.z-fh.hz, fk.position.z+fh.hz, rad)) hit = true; }
 p.x = Math.max(WALK.minX, Math.min(WALK.maxX, p.x));
@@ -4045,6 +4050,16 @@ function blockedAt(x, z, r = PLAYER_RADIUS){
   if(!FD.on){ const fh = fkHalf(); if(Math.abs(x - fk.position.x) < fh.hx + r && Math.abs(z - fk.position.z) < fh.hz + r) return true; }
   return false;
 }
+/* للشخصيات الثانوية (janitor.js): كل ما هو صلب على الأرض، ومعه الطرود المتروكة والمفروزة */
+function npcBlockedAt(x, z, r){
+  if(blockedAt(x, z, r)) return true;
+  for(const it of items){
+    if(it.st === 'held' || it.st === 'lifting' || it.st === 'belt') continue;
+    const h = it.data.isHeavy ? 0.78 * HVS : 0.68;
+    if(Math.abs(x - it.m.position.x) < h + r && Math.abs(z - it.m.position.z) < h + r) return true;
+  }
+  return false;
+}
 function findFreeSpot(x, z, r = PLAYER_RADIUS){
   if(!blockedAt(x, z, r)) return {x, z};
   for(let ring = 1; ring <= 18; ring++){
@@ -4149,7 +4164,7 @@ if(window.Prog) Prog.roundStart();
 $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
-px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Reporter) Reporter.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
+px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Reporter) Reporter.reset(); if(window.Janitor) Janitor.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
 FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
@@ -4811,6 +4826,13 @@ setTimeout(() => {
   const url = (matchMedia('(pointer: coarse)').matches ? 'game/models/reporter-mobile.glb' : 'game/models/reporter.glb') + '?v=' + REPORTER_V;
   Reporter.load(url).then(root => S.add(root)).catch(err => console.warn('[reporter] unavailable:', err));
 }, 9000);
+/* عامل النظافة (janitor.js): يكنس بقعاً فارغة ويلوّح للاعب، ويتجنب الرافعة والشخصيات والطرود. دور ثانوي بلا نقاط */
+const JANITOR_V = 1;
+setTimeout(() => {
+  if(!window.Janitor) return;
+  const url = (matchMedia('(pointer: coarse)').matches ? 'game/models/janitor-mobile.glb' : 'game/models/janitor.glb') + '?v=' + JANITOR_V;
+  Janitor.load(url).then(root => S.add(root)).catch(err => console.warn('[janitor] unavailable:', err));
+}, 12000);
 function resetInspector(){
   inspector.active = false;
   inspector.g.visible = false;
@@ -5544,6 +5566,7 @@ if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
 if(window.DockDoors) DockDoors.update(liveDt);
 if(window.BeltTunnels) BeltTunnels.update(dt);
 if(window.Reporter) Reporter.update(liveDt, { door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.Janitor) Janitor.update(liveDt, { door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(run) updateShips(dt);
 updateFreezer(dt);

@@ -358,6 +358,7 @@
     if (I && I.active && I.g && I.g.visible && d(I.x, I.z) < 2.8 && ahead(I.x, I.z)) return { x: I.x, z: I.z };
     const c = window.AmbientStaff && AmbientStaff.state;
     if (c && c.shown && d(c.x, c.z) < 2.2 && ahead(c.x, c.z)) return { x: c.x, z: c.z };
+    if (window.Janitor) for (const j of Janitor.solids()) if (d(j.x, j.z) < j.r + 1.1 && ahead(j.x, j.z)) return j;
     if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 5 && ahead(ctx.fk.position.x, ctx.fk.position.z)) return ctx.fk.position;
     return null;
   }

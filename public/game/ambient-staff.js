@@ -266,6 +266,12 @@
     if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < YIELD.forklift) return ctx.fk.position;
     const I = ctx.inspector;
     if (I && I.active && d(I.x, I.z) < YIELD.inspector) return { x: I.x, z: I.z };
+    // عامل النظافة (ومكنسته أثناء الكنس): يقف إن كان أمامه مباشرة
+    if (window.Janitor) {
+      const fx = Math.sin(S.yaw),
+        fz = Math.cos(S.yaw);
+      for (const c of Janitor.solids()) if (d(c.x, c.z) < c.r + 1.1 && (c.x - S.x) * fx + (c.z - S.z) * fz > -0.2) return c;
+    }
     return null;
   }
 
