@@ -151,8 +151,8 @@
   };
 
   /* ---------- طفايات الحريق: جزء ثابت من المشهد، والمخالفة أن تُحجب ---------- */
-  // طفاية حريق على واجهة العمود الذي بين «شحن عام» و«قابلة للتلف» (العمود عند z = -12.6، عرضه 0.9)
-  const EXT_SPOTS = [{ x: -8, z: -12.6 }];
+  // طفاية حريق على واجهة العمود بين غرفة التجميد و«تبريد» (العمود عند z = -12.6، عرضه 0.9) — في ممر خالٍ وأقرب إلى منصة الحريق الصغير
+  const EXT_SPOTS = [{ x: -24, z: -12.6 }];
   let extNode = null; // الطفاية المعلقة (يأخذها اللاعب عند الحريق الصغير)
   let extBuilt = false;
   function buildExtinguishers() {
@@ -363,6 +363,7 @@
   function spotFor(kind) {
     const K = KINDS[kind];
     if (K.lane === "ext") {
+      if (window.ExtClear && ExtClear.blocking()) return null; // الصناديق موجودة أصلاً أمام الطفاية (ext-clear.js)
       const s = EXT_SPOTS.filter((p) => Math.abs(p.x - px.x) < 12);
       if (!s.length) return null;
       const p = s[Math.floor(Math.random() * s.length)];
@@ -374,7 +375,7 @@
       if (Math.hypot(x - px.x, z - px.z) < 4) continue;
       if (z - px.z > 3.4 || px.z - z > 7) continue; // داخل الكادر: الكاميرا خلف اللاعب وتنظر إلى الأمام
       if (typeof fk !== "undefined" && Math.hypot(x - fk.position.x, z - fk.position.z) < 4.5) continue;
-      if (Math.abs(x - 1.7) < 2.2 && z < -2) continue; // صندوق FOD
+      if (Math.abs(x - (typeof gameRules !== "undefined" ? gameRules.fodZoneX : -1.2)) < 2.2 && z < -2) continue; // صندوق FOD
       if (x < -24 && z < 6) continue; // حاوية ULD والطرود عند الجدار الأيسر
       if (window.SmallFireRules && Math.hypot(x - SmallFireRules.RULES.POS.x, z - SmallFireRules.RULES.POS.z) < 2.4) continue; // منصة الكرتون عند غرفة التجميد
       if (x > 26) continue; // رصيف الرافعة

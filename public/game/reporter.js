@@ -390,8 +390,22 @@
     return false;
   }
 
+  // مفتاح صفحة الإدارة «إظهار الفتّان»: إن أُخفي لا يدخل المستودع إطلاقاً
+  let enabled = true;
+  function setEnabled(v) {
+    enabled = !!v;
+    if (!enabled) {
+      R.state = "off";
+      if (R.ready && R.shown) show(false);
+    }
+  }
   function update(dt, ctx) {
     if (!R.ready || !ctx) return;
+    if (!enabled) {
+      if (R.shown) show(false);
+      R.state = "off";
+      return;
+    }
     if (!ctx.run || ctx.lowPerf) {
       if (R.shown) show(false);
       if (!ctx.run) R.state = "off";
@@ -515,6 +529,10 @@
     load,
     update,
     reset,
+    setEnabled,
+    get enabled() {
+      return enabled;
+    },
     state: R,
     grip: GRIP,
     lines: LINES,

@@ -58,6 +58,7 @@ const on = () => !!(CFG.projectId && CFG.apiKey);
 const enc = v => typeof v === 'number' ? { integerValue: String(Math.round(v)) } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: String(v) };
 const encDoc = o => { const f = {}; for(const k in o) f[k] = enc(o[k]); return { fields: f }; };
 const dec = d => { const o = {}; for(const k in (d.fields || {})){ const v = d.fields[k]; o[k] = v.integerValue !== undefined ? +v.integerValue : v.timestampValue !== undefined ? new Date(v.timestampValue) : v.stringValue; } o._id = (d.name || '').split('/').pop(); return o; };
+const cfgOf = d => ({ reporter: d.on !== 0 });
 const url = (p, q) => `${base()}/${p}${q || ''}${(q || '').indexOf('?') < 0 ? '?' : '&'}key=${CFG.apiKey}`;
 /* تحديث جزئي: يكتب الحقول المرسلة فقط ويُبقي غيرها (الخبرة والرتبة لا تُمسح عند تسجيل الدخول أو رفع النتيجة) */
 const mask = o => '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
@@ -200,6 +201,19 @@ const Online = {
   /* ===== أسئلة المفتش (مجموعة questions): القراءة للجميع، والكتابة للمدير فقط =====
      المستند _meta يدل على أن المدير اعتمد قائمة الأسئلة؛ قبل وجوده تستخدم اللعبة الأسئلة الافتراضية. */
   adminReady(){ return !!tok; },
+  /* ===== إعدادات اللعبة من صفحة الإدارة: المستند questions/_cfg =====
+     يمر بفحص قواعد Firestore الحالية كأي سؤال (القراءة للجميع والكتابة للمدير فقط) فلا يحتاج نشر قواعد جديدة.
+     on = 1 ← «الفتّان» ظاهر في اللعبة، on = 0 ← مخفي. تستبعده قوائم الأسئلة في اللعبة وصفحة الإدارة. */
+  async cfgGet(){
+    if(!on()) return null;
+    try { return cfgOf(dec(await send('GET', url('questions/_cfg')))); }
+    catch(e){ if(/HTTP 404/.test(e.message)) return { reporter: true }; throw e; }
+  },
+  async cfgSet(c){
+    const root = `projects/${CFG.projectId}/databases/(default)/documents`;
+    const show = c.reporter !== false;
+    await this._commit([{ update: { name: `${root}/questions/_cfg`, ...encDoc({ id: '_cfg', q: 'game settings', qEn: '', a1: 'reporter', a2: show ? 'shown' : 'hidden', a3: '', a1En: '', a2En: '', a3En: '', img: '', on: show ? 1 : 0, ord: -1, at: new Date() }) } }]);
+  },
   async quizList(){
     if(!on()) return null;
     const out = [];
@@ -210,8 +224,8 @@ const Online = {
       if(!r.nextPageToken) break;
       page = r.nextPageToken;
     }
-    const meta = out.find(d => d._id === '_meta') || null;
-    return { seeded: !!meta, list: out.filter(d => d._id !== '_meta') };
+    const meta = out.find(d => d._id === '_meta') || null, cfg = out.find(d => d._id === '_cfg') || null;
+    return { seeded: !!meta, list: out.filter(d => d._id !== '_meta' && d._id !== '_cfg'), cfg: cfg ? cfgOf(cfg) : null };
   },
   _qDoc(q){
     const a = q.a || [], e = q.aEn || [];

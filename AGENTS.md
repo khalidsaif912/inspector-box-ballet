@@ -2,3 +2,4 @@
 - Generate original retro sound cues with Web Audio and disconnect finished nodes to avoid audio resource accumulation.
 - Keep forklift and IATA segregation rules in `public/game/game-rules.js` with isolated Vitest coverage; render the vehicle and FOD through the existing game scene and pickup flow.
 - Load Three.js from `public/vendor/`; never reintroduce a CDN dependency for the game.
+- Image → 3D character (GLB): whenever the user asks to turn a photo into a GLB, use Meshy at https://www.meshy.ai/workspace (Model → Image to 3D), then rig/animate there (Animate) and download GLB. Existing characters (reporter, janitor, clerk, inspector-omani) follow this pipeline: Meshy model + Mixamo-style skeleton with clips such as Walking · Running · Idle_3; ship a desktop `.glb` and a lighter `-mobile.glb` under `public/game/models/`.

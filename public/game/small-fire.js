@@ -393,7 +393,7 @@
   }
 
   /* ---------- مساعدات ---------- */
-  const wallSpot = () => (window.Hazards && Hazards.extSpot ? Hazards.extSpot() : { x: -8, z: -11.4 });
+  const wallSpot = () => (window.Hazards && Hazards.extSpot ? Hazards.extSpot() : { x: -24, z: -11.4 });
   const distFire = () => Math.hypot(px.x - RULES.POS.x, px.z - RULES.POS.z);
   const distWall = () => {
     const w = wallSpot();
