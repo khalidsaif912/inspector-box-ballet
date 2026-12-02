@@ -62,6 +62,9 @@
     v: 0, // سرعته الحالية (تتسارع وتتباطأ تدريجياً)
     side: 0,
     head: null,
+    handL: null,
+    handR: null,
+    rush: false, // درس الطفاية: يعمل بسرعة
     look: 0,
     carryItem: null,
     waitSlots: 0,
@@ -160,16 +163,19 @@
     tiller.position.set(0, 0.6, -0.05);
     tiller.rotation.x = -0.42;
     g.add(tiller);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.35, 0.07), steel);
+    // قضيب بطول 1 يُمدّ في كل إطار حتى تصل العارضة إلى يدي العامل تماماً (fitTiller)
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1, 0.07), steel);
+    bar.scale.y = 1.35;
     bar.position.y = 0.67;
     bar.castShadow = true;
     tiller.add(bar);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.08), rubber); // عريض بعرض كتفيه حيث تقع يداه
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.08), rubber);
     grip.position.y = 1.35;
     tiller.add(grip);
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 16, Math.PI), steel);
     loop.position.y = 1.33;
     tiller.add(loop);
+    g.userData.tiller = { tiller, bar, grip, loop };
     return g;
   }
   function floorSign(w, h, title, sub, col, alpha) {
@@ -321,6 +327,8 @@
           });
           model.traverse((o) => {
             if (o.isBone && /Head$/.test(o.name) && !E.head) E.head = o;
+            if (o.isBone && /LeftHand$/.test(o.name) && !E.handL) E.handL = o;
+            if (o.isBone && /RightHand$/.test(o.name) && !E.handR) E.handR = o;
           });
           HQ = new THREE.Quaternion();
           UP = new THREE.Vector3(0, 1, 0);
@@ -393,7 +401,8 @@
   }
   // اليدان على مقبض العربة أو تحملان صندوقاً: مشية الحمل الثقيل (الذراعان أمام الصدر)
   const pushAnim = () => (E.actions.carry ? "carry" : "walk");
-  const busyHands = () => E.jackOn || !!E.carryItem;
+  // اليدان مشغولتان بطرد محمول (مشية الحمل). مع العربة يمشي مشية عادية ويداه على المقبض (armIK)
+  const busyHands = () => !!E.carryItem;
 
   /* ---------- منفّذ الخطوات ---------- */
   const fwd = () => ({ x: Math.sin(E.yaw), z: Math.cos(E.yaw) });
@@ -511,11 +520,136 @@
       E.head.quaternion.premultiply(HQ);
     }
   }
+  /* مسكة المقبض: العارضة في مكان ثابت أمام العامل بارتفاع خصره تقريباً (محسوب من طول ذراعيه)، والمقبض
+     يميل إليها من أعلى المضخة. فوق حركة المشي العادية نثني الذراعين (IK بعظمتين) حتى تقبض الكفّان على
+     طرفي العارضة، والمرفقان إلى الأسفل والخارج كما يدفع الناس عربة المنصات. */
+  const ARM = { ok: false, gripY: 1.9, gripF: 0.62, half: 0.21, L: null, R: null };
+  const V = {};
+  function armSetup() {
+    if (ARM.ok || !E.model || !E.root) return;
+    const find = (re) => {
+      let b = null;
+      E.model.traverse((o) => {
+        if (!b && o.isBone && re.test(o.name)) b = o;
+      });
+      return b;
+    };
+    ARM.L = { up: find(/LeftArm$/), fo: find(/LeftForeArm$/), ha: find(/LeftHand$/), s: 1 };
+    ARM.R = { up: find(/RightArm$/), fo: find(/RightForeArm$/), ha: find(/RightHand$/), s: -1 };
+    ["a", "b", "c", "t", "p", "u", "v", "w"].forEach((k) => (V[k] = new THREE.Vector3()));
+    V.q = new THREE.Quaternion();
+    V.q2 = new THREE.Quaternion();
+    if (!ARM.L.up || !ARM.L.fo || !ARM.L.ha || !ARM.R.up || !ARM.R.fo || !ARM.R.ha) return;
+    // أبعاد الذراع والكتف في وضع الوقوف (بوحدات المشهد)
+    const prev = { x: E.root.position.x, y: E.root.position.y, z: E.root.position.z, r: E.root.rotation.y };
+    E.root.position.set(0, 0, 0);
+    E.root.rotation.y = 0;
+    E.root.updateMatrixWorld(true);
+    ARM.L.up.getWorldPosition(V.a);
+    ARM.L.fo.getWorldPosition(V.b);
+    ARM.L.ha.getWorldPosition(V.c);
+    const len = V.a.distanceTo(V.b) + V.b.distanceTo(V.c);
+    ARM.gripY = V.a.y - 0.58 * len; // اليدان تحت الكتفين قليلاً عند الخصر
+    ARM.gripF = Math.max(0.5, Math.sqrt(Math.max(0, (0.9 * len) ** 2 - (0.58 * len) ** 2))); // أمامه بما يُبقي المرفقين مثنيين قليلاً
+    ARM.half = Math.max(0.14, Math.min(0.26, Math.abs(V.a.x) * 0.55));
+    E.root.position.set(prev.x, prev.y, prev.z);
+    E.root.rotation.y = prev.r;
+    E.root.updateMatrixWorld(true);
+    ARM.ok = true;
+  }
+  // المقبض نفسه: من أعلى المضخة حتى العارضة (موضعها ثابت بالنسبة للعامل، والعربة أمامه على مسافة JACK_OFF)
+  function fitTiller() {
+    const T = E.jack && E.jack.userData.tiller;
+    if (!T) return;
+    const dz = ARM.gripF - (JACK_OFF - 0.05),
+      dy = Math.max(0.4, ARM.gripY - 0.6);
+    const len = Math.hypot(dz, dy);
+    T.tiller.position.x = 0;
+    T.tiller.rotation.x = Math.atan2(dz, dy);
+    T.bar.scale.y = len;
+    T.bar.position.y = len / 2;
+    T.grip.position.y = len;
+    T.loop.position.y = len - 0.02;
+    T.grip.scale.x = ARM.half * 2 + 0.2;
+  }
+  // يدير عظمة بدوران في فضاء العالم
+  function rotWorld(bone, q) {
+    bone.getWorldQuaternion(V.q2);
+    V.q2.premultiply(q);
+    const pq = new THREE.Quaternion();
+    bone.parent.getWorldQuaternion(pq);
+    bone.quaternion.copy(pq.invert().multiply(V.q2));
+    bone.updateMatrixWorld(true);
+  }
+  function solveArm(A, tx, ty, tz, px_, py_, pz_) {
+    const { up, fo, ha } = A;
+    up.getWorldPosition(V.a);
+    fo.getWorldPosition(V.b);
+    ha.getWorldPosition(V.c);
+    V.t.set(tx, ty, tz);
+    const l1 = V.a.distanceTo(V.b),
+      l2 = V.b.distanceTo(V.c);
+    const d = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, V.a.distanceTo(V.t)));
+    // ١) ثني المرفق إلى الزاوية التي تجعل الكف على بعد d من الكتف
+    V.u.subVectors(V.a, V.b).normalize();
+    V.v.subVectors(V.c, V.b).normalize();
+    const cur = Math.acos(Math.max(-1, Math.min(1, V.u.dot(V.v))));
+    const want = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+    V.w.crossVectors(V.u, V.v);
+    if (V.w.lengthSq() < 1e-8) V.w.set(1, 0, 0);
+    V.w.normalize();
+    V.q.setFromAxisAngle(V.w, want - cur);
+    rotWorld(fo, V.q);
+    // ٢) توجيه الذراع كلها نحو الهدف
+    ha.getWorldPosition(V.c);
+    V.u.subVectors(V.c, V.a).normalize();
+    V.v.subVectors(V.t, V.a).normalize();
+    V.q.setFromUnitVectors(V.u, V.v);
+    rotWorld(up, V.q);
+    // ٣) لفّ الذراع حول محورها حتى يتجه المرفق نحو الأسفل والخارج
+    fo.getWorldPosition(V.b);
+    V.p.set(px_, py_, pz_);
+    const ax = V.v; // محور الكتف ← الهدف
+    const proj = (out, pt) => {
+      out.subVectors(pt, V.a);
+      out.sub(V.w.copy(ax).multiplyScalar(out.dot(ax)));
+      return out.normalize();
+    };
+    proj(V.u, V.b);
+    const pole = new THREE.Vector3();
+    proj(pole, V.p);
+    let ang = Math.acos(Math.max(-1, Math.min(1, V.u.dot(pole))));
+    if (V.w.crossVectors(V.u, pole).dot(ax) < 0) ang = -ang;
+    if (isFinite(ang)) {
+      V.q.setFromAxisAngle(ax, ang);
+      rotWorld(up, V.q);
+    }
+  }
+  function armIK() {
+    if (!E.jackOn) return;
+    armSetup();
+    if (!ARM.ok) return;
+    const f = fwd(),
+      lx = f.z,
+      lz = -f.x; // يسار العامل (yaw = 0 ⇒ ينظر إلى +z ويساره +x)
+    E.root.updateMatrixWorld(true);
+    for (const A of [ARM.L, ARM.R]) {
+      // الكف اليسرى على الطرف الأيسر من العارضة واليمنى على الأيمن
+      const sx = A.s * ARM.half;
+      const gx = E.x + f.x * ARM.gripF + lx * sx,
+        gz = E.z + f.z * ARM.gripF + lz * sx;
+      // قطب المرفق: خلف الكتف وإلى الخارج والأسفل
+      A.up.getWorldPosition(V.a);
+      const ox = A.s * 0.8;
+      solveArm(A, gx, ARM.gripY, gz, V.a.x + lx * ox - f.x * 0.5, V.a.y - 1.2, V.a.z + lz * ox - f.z * 0.5);
+    }
+  }
   let HQ = null,
     UP = null;
 
   const ACC = 2.4,
     DEC = 3.6;
+  const acc = () => (E.rush ? ACC * 1.8 : ACC);
   function stepWalk(s, dt) {
     const p = s.path[0];
     if (!p) return true;
@@ -525,7 +659,7 @@
     const back = !!s.back;
     const last = s.path.length === 1;
     const fin = s.path[s.path.length - 1];
-    const full = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1);
+    const full = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1) * (E.rush ? 1.65 : 1);
     // ما حول الهدف الأخير لا يعيقه (يقترب منه عمداً)
     const goal = { x: fin.x, z: fin.z, r: E.jackOn ? 2.6 : 1.1 };
     let want = back ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
@@ -546,13 +680,13 @@
       }
     }
     // يستدير نحو الاتجاه المطلوب (العربة أبطأ في الاستدارة)
-    if (d > 0.05) turnToward(want, dt, E.jackOn ? 3 : 6.5);
+    if (d > 0.05) turnToward(want, dt, (E.jackOn ? 3 : 6.5) * (E.rush ? 1.6 : 1));
     const off = angDiff(want, E.yaw);
     // لا يتقدم وظهره أو جنبه للهدف: يخفّ تقدمه كلما زاد فرق الزاوية، ويستدير في مكانه إن كان كبيراً
     target *= Math.max(0, Math.cos(Math.min(Math.PI / 2, off * (E.jackOn ? 1.6 : 1.25))));
     // يهدّئ قبل نقطة التوقف الأخيرة
     if (last) target = Math.min(target, Math.sqrt(2 * DEC * d) + 0.15);
-    E.v = E.v + Math.max(-DEC * dt, Math.min(ACC * dt, target - E.v));
+    E.v = E.v + Math.max(-DEC * dt, Math.min(acc() * dt, target - E.v));
     if (E.v < 0) E.v = 0;
     const step = E.v * dt;
     if (d <= Math.max(step, 0.06)) {
@@ -580,7 +714,7 @@
       } else E.v = 0;
     }
     // المشية تتبع السرعة الفعلية: لا انزلاق للقدمين ولا خطوات في الهواء
-    const k = full > 0 ? E.v / full : 0;
+    const k = full > 0 ? (E.v / full) * (E.rush ? 1.65 : 1) : 0; // مع الاستعجال تتسارع الخطوات أيضاً
     if (busyHands()) play(pushAnim(), Math.max(back ? 0 : 0.12, k) * (back ? -0.8 : 1));
     else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22) && off > 0.35) play("walk", 0.45); // يستدير بخطوات قصيرة
     else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22)) play("idle", 1);
@@ -593,13 +727,13 @@
     if (s.t === "turn") {
       // يستدير بخطوات قصيرة، لا انزلاقاً وهو واقف
       const left = angDiff(s.yaw, E.yaw);
-      play(E.jackOn ? pushAnim() : left > 0.15 ? "walk" : "idle", E.jackOn ? 0.4 : left > 0.15 ? 0.45 : 1);
-      turnToward(s.yaw, dt, 4);
+      play(left > 0.15 ? "walk" : "idle", left > 0.15 ? 0.45 : 1);
+      turnToward(s.yaw, dt, E.rush ? 7 : 4);
       syncJack();
       return angDiff(s.yaw, E.yaw) < 0.06;
     }
     if (s.t === "wait") {
-      s.left = (s.left === undefined ? s.s : s.left) - dt;
+      s.left = (s.left === undefined ? s.s * (E.rush ? 0.5 : 1) : s.left) - dt;
       if (s.anim) play(s.anim, 1);
       else play(busyHands() ? pushAnim() : "idle", busyHands() ? 0 : 1);
       syncJack();
@@ -631,6 +765,8 @@
     E.shown = true;
     E.jackOn = !!withJack;
     if (E.jack) E.jack.visible = !!withJack;
+    armSetup();
+    fitTiller();
     syncJack();
   }
   function vanish() {
@@ -639,6 +775,7 @@
     E.jackOn = false;
     if (E.jack) E.jack.visible = false;
     E.job = null;
+    E.rush = false;
   }
   // يرفع منصة على الشوكتين فتتبع العربة، ويُنزلها في مكانها
   function liftOnto(load) {
@@ -657,7 +794,13 @@
     const p = spot();
     const under = p.z + JACK_OFF + FORK_C; // موقف العامل حين تكون الشوكتان تحت المنصة تماماً
     startJob("lesson", [
-      { t: "fn", f: () => appear(DOOR_L, Math.PI / 2, true) },
+      {
+        t: "fn",
+        f: () => {
+          appear(DOOR_L, Math.PI / 2, true);
+          E.rush = true; // الحريق قائم: يُخلي الممر بسرعة
+        },
+      },
       { t: "walk", path: [{ x: -31.5, z: 6 }, { x: -26.3, z: 6 }, { x: p.x, z: 1.2 }, { x: p.x, z: under + 1.4 }] },
       { t: "turn", yaw: Math.PI },
       { t: "walk", path: [{ x: p.x, z: under }] }, // تنزلق الشوكتان تحت المنصة
@@ -680,6 +823,7 @@
           lowerAt(E.boxes);
           E.padLoad = E.boxes;
           E.lessonDone = true;
+          E.rush = false;
           try {
             if (typeof toast === "function") toast("✅ " + T("أُخلي ممر الطفاية — المنصة في منطقة التخزين المؤقت", "Extinguisher path cleared — the pallet is in temporary storage"), "#69f0ae", 2200);
           } catch (e) {}
@@ -895,6 +1039,7 @@
         E.carryItem.m.rotation.y = E.yaw;
       }
       if (E.mixer) E.mixer.update(dt);
+      armIK();
       headLook(dt);
     }
   }

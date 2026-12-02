@@ -404,7 +404,34 @@
     const e = window.Hazards && Hazards.extinguisher && Hazards.extinguisher();
     if (e) e.visible = visible;
   }
-  const say = (txt, col, ms) => typeof toast === "function" && toast(txt, col, ms);
+  /* رسائل الحريق في بطاقة خاصة على يمين الشاشة (لا في عمود الرسائل على اليسار): خلفية شفافة والنص واضح.
+     رسالتان متتاليتان تتكدسان (الأحدث فوق)، وكل بطاقة تختفي وحدها بعد مدة تكفي لقراءتها. */
+  let sfBox = null;
+  function say(txt, col, ms) {
+    const host = document.getElementById("stage") || document.body;
+    if (!host || typeof document === "undefined") return typeof toast === "function" && toast(txt, col, ms);
+    if (!sfBox || !sfBox.isConnected) {
+      sfBox = document.createElement("div");
+      sfBox.id = "sf-msg";
+      sfBox.setAttribute("role", "status");
+      sfBox.setAttribute("aria-live", "polite");
+      host.appendChild(sfBox);
+    }
+    const t = window.I18N && I18N.t ? I18N.t(txt) : txt;
+    for (const old of sfBox.children) if (old.textContent === t) old.remove();
+    const el = document.createElement("div");
+    el.className = "sf-card";
+    if (col) el.style.setProperty("--sf", col);
+    el.textContent = t;
+    sfBox.prepend(el);
+    while (sfBox.children.length > 2) sfBox.lastChild.remove();
+    requestAnimationFrame(() => el.classList.add("on"));
+    const life = Math.max(ms || 0, Math.min(7500, 2600 + t.length * 45));
+    setTimeout(() => {
+      el.classList.remove("on");
+      setTimeout(() => el.remove(), 350);
+    }, life);
+  }
   function addScore(d, tag, col) {
     if (d < 0) d = -Math.min(score, -d);
     score += d;
