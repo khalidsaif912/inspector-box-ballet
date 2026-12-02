@@ -416,7 +416,7 @@
         hold.add(cargo);
         cargo.position.set(0, -0.42, 0);
         cargo.scale.setScalar(0.82);
-        hold.position.set(0, 1.25 / E.k, 0.55 / E.k);
+        hold.position.set(0, 1.62 / E.k, 0.5 / E.k); // عند صدره بين ذراعيه (الطول 3.15)
         hold.scale.setScalar(1 / E.k);
         E.root.add(hold);
         E.hold = hold;
