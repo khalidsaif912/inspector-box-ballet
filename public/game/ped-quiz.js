@@ -10,6 +10,7 @@
   const T = (a, e) => (window.I18N ? I18N.T(a, e) : a);
   const REWARD = 10;
   const IMG = "game/images/quiz/ped-is.png";
+  const MODEL = "game/models/ped-device.glb"; // نموذج ثلاثي الأبعاد للجهاز (Meshy من صورته)؛ وإن تعذّر تبقى الصورة
 
   // نص السؤال والإجابات (الأولى هي الصحيحة؛ تُخلط عند العرض)
   const Q = {
@@ -35,35 +36,109 @@
 #ped{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;
   background:radial-gradient(120% 90% at 50% 40%,rgba(10,16,24,.55),rgba(4,8,12,.82));backdrop-filter:blur(3px);opacity:0;transition:opacity .25s}
 #ped.on{opacity:1}
-#ped .ped-pc{width:min(560px,100%);max-height:100%;overflow:auto;border-radius:22px;color:#0f1a24;font-family:"Cairo","Segoe UI",system-ui,sans-serif;
+#ped .ped-pc{width:min(390px,100%);max-height:100%;overflow:auto;border-radius:16px;color:#0f1a24;font-family:"Cairo","Segoe UI",system-ui,sans-serif;
   background:linear-gradient(180deg,#fffdf6,#f1ece0);box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 3px #f2c400 inset;transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
 #ped.on .ped-pc{transform:none}
-#ped .ped-ph{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:22px 22px 0 0;color:#1a1300;font-weight:900;font-size:17px;
+#ped .ped-ph{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:16px 16px 0 0;color:#1a1300;font-weight:900;font-size:13.5px;
   background:repeating-linear-gradient(-45deg,#f2c400 0 16px,#ffd84a 16px 32px)}
-#ped .ped-ph b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1a1300;color:#f2c400;font-size:20px}
-#ped .ped-ph small{margin-inline-start:auto;font-weight:800;font-size:13px;background:rgba(26,19,0,.12);padding:3px 10px;border-radius:99px}
-#ped .ped-pb{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:16px 18px 6px;align-items:center}
-#ped .ped-pi{background:#fff;border-radius:16px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);display:block}
-#ped .ped-pi img{display:block;width:100%;height:auto;max-height:200px;object-fit:contain;margin:0 auto}
-#ped .ped-pq{font-size:19px;font-weight:900;line-height:1.5;margin:0}
-#ped .ped-pa{display:grid;gap:9px;padding:8px 18px 4px}
-#ped .ped-pa button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#fff;
-  font:800 16px "Cairo","Segoe UI",system-ui,sans-serif;color:#0f1a24;box-shadow:0 2px 0 #d9d2c2,0 4px 12px rgba(0,0,0,.06);transition:transform .12s,background .2s}
+#ped .ped-ph b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1a1300;color:#f2c400;font-size:14px}
+#ped .ped-ph small{margin-inline-start:auto;font-weight:800;font-size:11px;background:rgba(26,19,0,.12);padding:2px 8px;border-radius:99px}
+#ped .ped-pb{display:grid;grid-template-columns:84px 1fr;gap:10px;padding:10px 12px 4px;align-items:center}
+#ped .ped-pi{background:#fff;border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.12);display:block}
+#ped .ped-pi canvas{display:block;width:100%;height:112px;margin:0 auto}
+#ped .ped-pi img{display:block;width:100%;height:auto;max-height:112px;object-fit:contain;margin:0 auto}
+#ped .ped-pq{font-size:15px;font-weight:900;line-height:1.45;margin:0}
+#ped .ped-pa{display:grid;gap:6px;padding:6px 12px 2px}
+#ped .ped-pa button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:#fff;
+  font:800 13.5px "Cairo","Segoe UI",system-ui,sans-serif;color:#0f1a24;box-shadow:0 2px 0 #d9d2c2,0 4px 12px rgba(0,0,0,.06);transition:transform .12s,background .2s}
 #ped .ped-pa button:hover:not(:disabled){transform:translateY(-1px);background:#fffbe6}
 #ped .ped-pa button:focus-visible{outline:3px solid #2a6df4;outline-offset:2px}
-#ped .ped-pa kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:#0f1a24;color:#fff;font:900 14px ui-monospace,Consolas,monospace}
+#ped .ped-pa kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:#0f1a24;color:#fff;font:900 12px ui-monospace,Consolas,monospace}
 #ped .ped-pa button.right{background:#dff7e6;box-shadow:0 0 0 3px #22a35a inset}
 #ped .ped-pa button.wrong{background:#fde3e1;box-shadow:0 0 0 3px #d6453d inset}
 #ped .ped-pa button:disabled{cursor:default}
-#ped .ped-pw{margin:10px 18px 0;padding:12px 14px;border-radius:14px;background:#0f1a24;color:#e8f1f8;font-size:14.5px;line-height:1.7;font-weight:700}
+#ped .ped-pw{margin:8px 12px 0;padding:8px 10px;border-radius:10px;background:#0f1a24;color:#e8f1f8;font-size:12.5px;line-height:1.6;font-weight:700}
 #ped .ped-pw[hidden]{display:none}
-#ped .ped-pf{display:flex;justify-content:flex-end;padding:12px 18px 16px}
-#ped .ped-pf button{all:unset;cursor:pointer;padding:10px 22px;border-radius:12px;background:#f2c400;color:#1a1300;font:900 16px "Cairo","Segoe UI",system-ui,sans-serif;box-shadow:0 3px 0 #b38f00}
+#ped .ped-pf{display:flex;justify-content:flex-end;padding:8px 12px 10px}
+#ped .ped-pf button{all:unset;cursor:pointer;padding:6px 16px;border-radius:10px;background:#f2c400;color:#1a1300;font:900 13.5px "Cairo","Segoe UI",system-ui,sans-serif;box-shadow:0 3px 0 #b38f00}
 #ped .ped-pf button[hidden]{display:none}
 #ped .ped-pf button:focus-visible{outline:3px solid #2a6df4;outline-offset:2px}
-@media (max-width:520px){#ped .ped-pb{grid-template-columns:96px 1fr}#ped .ped-pq{font-size:16.5px}#ped .ped-pa button{font-size:14.5px}}
+@media (max-width:520px){#ped .ped-pb{grid-template-columns:72px 1fr}#ped .ped-pq{font-size:14px}#ped .ped-pa button{font-size:13px}}
 `;
     document.head.appendChild(s);
+  }
+
+  /* ---------- الجهاز ثلاثي الأبعاد يدور ببطء داخل البطاقة ---------- */
+  const V = { gltf: null, failed: false, loading: null, r: null, raf: 0 };
+  function loadModel() {
+    if (V.gltf || V.failed || !window.THREE || !THREE.GLTFLoader) return Promise.resolve(V.gltf);
+    if (!V.loading)
+      V.loading = new Promise((ok) =>
+        new THREE.GLTFLoader().load(
+          MODEL,
+          (g) => ok((V.gltf = g.scene)),
+          undefined,
+          () => {
+            V.failed = true;
+            ok(null);
+          },
+        ),
+      );
+    return V.loading;
+  }
+  function show3D(box) {
+    loadModel().then((scene) => {
+      if (!scene || !P.open || !box.isConnected) return;
+      const W = box.clientWidth || 74,
+        Hh = 112,
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+      let r;
+      try {
+        r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      } catch (e) {
+        return;
+      }
+      r.setPixelRatio(dpr);
+      r.setSize(W, Hh, false);
+      r.outputEncoding = THREE.sRGBEncoding;
+      const sc = new THREE.Scene();
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
+      const d = new THREE.DirectionalLight(0xffffff, 1.1);
+      d.position.set(1.5, 2, 3);
+      sc.add(d);
+      const m = scene.clone();
+      const b = new THREE.Box3().setFromObject(m),
+        c = b.getCenter(new THREE.Vector3()),
+        sz = b.getSize(new THREE.Vector3());
+      const piv = new THREE.Group();
+      m.position.sub(c);
+      piv.add(m);
+      sc.add(piv);
+      const cam = new THREE.PerspectiveCamera(28, W / Hh, 0.01, 100);
+      const fit = Math.max(sz.y, (sz.x * Hh) / W) * 2.25;
+      cam.position.set(0, sz.y * 0.05, fit);
+      cam.lookAt(0, 0, 0);
+      const img = box.querySelector("img");
+      box.insertBefore(r.domElement, img);
+      if (img) img.style.display = "none";
+      V.r = r;
+      const t0 = performance.now();
+      const tick = (t) => {
+        if (!P.open || V.r !== r) return;
+        piv.rotation.y = Math.sin((t - t0) / 1400) * 0.9; // يتمايل ليُظهر الشاشة والجانبين
+        r.render(sc, cam);
+        V.raf = requestAnimationFrame(tick);
+      };
+      V.raf = requestAnimationFrame(tick);
+    });
+  }
+  function drop3D() {
+    cancelAnimationFrame(V.raf);
+    if (V.r) {
+      V.r.dispose();
+      if (V.r.forceContextLoss) V.r.forceContextLoss();
+      V.r = null;
+    }
   }
 
   function blocked() {
@@ -112,6 +187,7 @@
     });
     el.querySelector(".ped-pf button").onclick = close;
     document.body.appendChild(el);
+    show3D(el.querySelector(".ped-pi"));
     requestAnimationFrame(() => el.classList.add("on"));
     setTimeout(() => {
       const f = box.querySelector("button");
@@ -150,6 +226,7 @@
   function close() {
     if (!P.open) return;
     P.open = false;
+    drop3D();
     const el = document.getElementById("ped");
     if (el) {
       el.classList.remove("on");
@@ -197,6 +274,8 @@
       P.asked = false;
       if (P.open) close();
     },
+    // للاختبار اليدوي: PedQuiz._open()
+    _open: () => open(),
     get open() {
       return P.open;
     },
