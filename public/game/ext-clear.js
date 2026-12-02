@@ -59,6 +59,10 @@
     nextHelp: 0,
     crowdT: 0,
     blockedT: 0,
+    v: 0, // سرعته الحالية (تتسارع وتتباطأ تدريجياً)
+    side: 0,
+    head: null,
+    look: 0,
     carryItem: null,
     waitSlots: 0,
     helpToast: false,
@@ -315,6 +319,11 @@
               });
             }
           });
+          model.traverse((o) => {
+            if (o.isBone && /Head$/.test(o.name) && !E.head) E.head = o;
+          });
+          HQ = new THREE.Quaternion();
+          UP = new THREE.Vector3(0, 1, 0);
           model.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
           const k = H / Math.max(0.1, box.max.y - box.min.y);
@@ -408,27 +417,105 @@
     while (d < -Math.PI) d += Math.PI * 2;
     return Math.abs(d);
   };
-  // من أمامه (أو أمام العربة)؟ يفسح، وإن طال الانتظار أكثر من 3 ث يكمل
-  function blocked(dt) {
-    const f = fwd();
-    const reach = E.jackOn ? JACK_OFF + 2.1 : 0.9;
-    const ax = E.x + f.x * reach,
-      az = E.z + f.z * reach;
-    const near = (x, z, r) => Math.hypot(x - ax, z - az) < r || (Math.hypot(x - E.x, z - E.z) < r + 0.4 && (x - E.x) * f.x + (z - E.z) * f.z > 0);
-    let b = false;
-    if (typeof px !== "undefined" && !(typeof FD !== "undefined" && FD.on) && near(px.x, px.z, 1.5)) b = true;
-    if (!b && typeof fk !== "undefined" && typeof FD !== "undefined" && FD.on && near(fk.position.x, fk.position.z, 3.2)) b = true; // الرافعة المتوقفة لا توقفه
-    const others = [window.Reporter && Reporter.state, window.AmbientStaff && AmbientStaff.state];
-    if (!b) for (const o of others) if (o && o.shown && near(o.x, o.z, 1.3)) b = true;
-    if (!b && window.Janitor && Janitor.solids) for (const j of Janitor.solids()) if (near(j.x, j.z, j.r + 0.8)) b = true;
-    if (!b) {
-      E.blockedT = 0;
-      return false;
-    }
-    E.blockedT += dt;
-    if (E.blockedT > 3.5) E.blockedT = -1.5; // يكمل 1.5 ث رغم العائق ثم يعيد الفحص
-    return E.blockedT > 0;
+  /* ---------- الإحساس بما حوله ----------
+     كل ما هو صلب على الأرض: العوائق الثابتة، الأعمدة، الرافعة المتوقفة، الطرود على الأرض (ومنها الطرد الثقيل)،
+     والأشخاص (اللاعب، الفتّان، الموظف المتجول، عامل النظافة، المفتش). ما حول هدف الخطوة الأخير لا يُحسب
+     (المنصة التي سيرفعها، أو منصة الانتظار التي يضع عليها الطرود). */
+  const IN = { minX: -33.6, maxX: 33.6, minZ: -11.5, maxZ: 10.6 }; // أرضية المستودع حتى حافة الحزام (عائق الحزام يبدأ من z = 10.6)
+  function people() {
+    const out = [];
+    if (typeof px !== "undefined" && !(typeof FD !== "undefined" && FD.on)) out.push({ x: px.x, z: px.z, r: 0.5, who: "player" });
+    if (typeof fk !== "undefined" && typeof FD !== "undefined" && FD.on) out.push({ x: fk.position.x, z: fk.position.z, r: 1.9, who: "forklift" });
+    for (const o of [window.Reporter && Reporter.state, window.AmbientStaff && AmbientStaff.state]) if (o && o.shown) out.push({ x: o.x, z: o.z, r: 0.45, who: "staff" });
+    if (window.Janitor && Janitor.solids) for (const j of Janitor.solids()) out.push({ x: j.x, z: j.z, r: j.r, who: "staff" });
+    if (typeof inspector !== "undefined" && inspector.active && inspector.g && inspector.g.visible) out.push({ x: inspector.g.position.x, z: inspector.g.position.z, r: 0.6, who: "staff" });
+    return out;
   }
+  function solidAt(x, z, r, goal, ppl) {
+    const ign = (ox, oz) => goal && Math.hypot(ox - goal.x, oz - goal.z) < goal.r;
+    if ((x < IN.minX + r || x > IN.maxX - r || z < IN.minZ + r || z > IN.maxZ - r) && Math.abs(z - 6) > 2.2) return "wall";
+    // ممر باب الرصيف (z≈6 عند الجدارين): فيه حاجز خفي يمنع اللاعب من الخروج، والعامل يدخل ويخرج منه
+    const doorLane = Math.abs(x) > 29.9 && Math.abs(z - 6) < 1.3;
+    if (typeof STATIC_OBSTACLES !== "undefined" && !doorLane)
+      for (const o of STATIC_OBSTACLES)
+        if (x + r > o.minX && x - r < o.maxX && z + r > o.minZ && z - r < o.maxZ && !ign((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2)) return "static";
+    if (typeof BOLLARDS !== "undefined") for (const b of BOLLARDS) if (Math.hypot(x - b.x, z - b.z) < r + b.r) return "static";
+    if (typeof fk !== "undefined" && !(typeof FD !== "undefined" && FD.on) && Math.abs(x - fk.position.x) < 1.25 + r && Math.abs(z - fk.position.z) < 1.25 + r) return "static";
+    if (typeof items !== "undefined")
+      for (const it of items) {
+        if (it.st === "held" || it.st === "lifting" || it.st === "belt" || it.st === "helper" || it === E.carryItem) continue;
+        if (!it.m || it.m.position.y > 1.6) continue; // على رف أو في الهواء
+        const h = it.data && it.data.isHeavy ? 0.95 : 0.55;
+        if (Math.abs(x - it.m.position.x) < h + r && Math.abs(z - it.m.position.z) < h + r && !ign(it.m.position.x, it.m.position.z)) return "box";
+      }
+    for (const a of ppl || []) if (Math.hypot(x - a.x, z - a.z) < r + a.r) return a.who;
+    return null;
+  }
+  // هل الاتجاه yaw خالٍ لمسافة len؟ (جسده، ومعه العربة والمنصة أمامه إن كان يدفعها)
+  function headingFree(yaw, len, goal, ppl) {
+    const fx = Math.sin(yaw),
+      fz = Math.cos(yaw);
+    const r = E.jackOn ? 0.62 : 0.4;
+    const lead = E.jackOn ? JACK_OFF + FORK_C : 0.25; // أول نقطة فحص: مقدمة العربة أو صدره
+    for (let d = lead; d <= lead + len + 1e-3; d += 0.45) {
+      const hit = solidAt(E.x + fx * d, E.z + fz * d, r, goal, ppl);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const OFFS = [0, 0.28, -0.28, 0.56, -0.56, 0.85, -0.85, 1.15, -1.15, 1.45, -1.45];
+  // يختار أقرب اتجاه خالٍ لاتجاه الهدف، ويثبت على الجهة التي اختارها (لا يتردد يميناً ويساراً)
+  function steer(want, dist, goal) {
+    const ppl = people();
+    const look = Math.min(E.jackOn ? 2.4 : 1.8, Math.max(0.3, dist - (goal ? 0.2 : 0)));
+    const first = headingFree(want, look, goal, ppl);
+    if (!first) {
+      E.side = 0;
+      return { yaw: want, hit: null };
+    }
+    const side = E.side || 0;
+    for (let k = 1; k < OFFS.length; k += 2) {
+      for (const sgn of side >= 0 ? [1, -1] : [-1, 1]) {
+        const off = OFFS[k] * sgn;
+        if (!headingFree(want + off, look, goal, ppl)) {
+          E.side = sgn;
+          return { yaw: want + off, hit: first };
+        }
+      }
+    }
+    return { yaw: want, hit: first, stuck: true };
+  }
+  // ينظر برأسه إلى من يمرّ بقربه (اللاعب أو زميل)، كما يفعل الناس
+  function headLook(dt) {
+    if (!E.head) return;
+    let best = null,
+      bd = 4.2;
+    for (const a of people()) {
+      if (a.who === "forklift") continue;
+      const d = Math.hypot(a.x - E.x, a.z - E.z);
+      if (d < bd && d > 0.4) {
+        bd = d;
+        best = a;
+      }
+    }
+    let want = 0;
+    if (best) {
+      let rel = Math.atan2(best.x - E.x, best.z - E.z) - E.yaw;
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      if (Math.abs(rel) < 1.9) want = Math.max(-0.9, Math.min(0.9, rel));
+    }
+    E.look += (want - E.look) * Math.min(1, dt * 4);
+    if (Math.abs(E.look) > 0.01) {
+      HQ.setFromAxisAngle(UP, E.look);
+      E.head.quaternion.premultiply(HQ);
+    }
+  }
+  let HQ = null,
+    UP = null;
+
+  const ACC = 2.4,
+    DEC = 3.6;
   function stepWalk(s, dt) {
     const p = s.path[0];
     if (!p) return true;
@@ -436,39 +523,77 @@
       dz = p.z - E.z,
       d = Math.hypot(dx, dz);
     const back = !!s.back;
-    if (d > 0.05) {
-      const want = back ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
-      turnToward(want, dt, E.jackOn ? 3.2 : 7);
-      // بالعربة: يستدير في مكانه أولاً إن كان الفرق كبيراً
-      if (E.jackOn && angDiff(want, E.yaw) > 0.5) {
-        play(pushAnim(), 0.6);
-        syncJack();
-        return false;
+    const last = s.path.length === 1;
+    const fin = s.path[s.path.length - 1];
+    const full = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1);
+    // ما حول الهدف الأخير لا يعيقه (يقترب منه عمداً)
+    const goal = { x: fin.x, z: fin.z, r: E.jackOn ? 2.6 : 1.1 };
+    let want = back ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+    let target = full;
+    let st = null;
+    if (!back && d > 0.25) {
+      st = steer(want, d, goal);
+      if (st.stuck) {
+        // لا منفذ: يتوقف ويفسح، وبعد 3.5 ث يكمل ببطء (لا يعلق إلى الأبد)
+        E.blockedT += dt;
+        if (E.blockedT < 3.5) target = 0;
+        else target = full * 0.35;
+        if (E.blockedT > 5) E.blockedT = 0;
+      } else {
+        E.blockedT = 0;
+        want = st.yaw;
+        if (st.hit) target *= 0.7; // يبطئ وهو يلتف حول العائق
       }
     }
-    if (!back && blocked(dt)) {
-      play(busyHands() ? pushAnim() : "idle", busyHands() ? 0 : 1);
-      syncJack();
-      return false;
-    }
-    const sp = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1);
-    const step = sp * dt;
-    if (d <= step) {
+    // يستدير نحو الاتجاه المطلوب (العربة أبطأ في الاستدارة)
+    if (d > 0.05) turnToward(want, dt, E.jackOn ? 3 : 6.5);
+    const off = angDiff(want, E.yaw);
+    // لا يتقدم وظهره أو جنبه للهدف: يخفّ تقدمه كلما زاد فرق الزاوية، ويستدير في مكانه إن كان كبيراً
+    target *= Math.max(0, Math.cos(Math.min(Math.PI / 2, off * (E.jackOn ? 1.6 : 1.25))));
+    // يهدّئ قبل نقطة التوقف الأخيرة
+    if (last) target = Math.min(target, Math.sqrt(2 * DEC * d) + 0.15);
+    E.v = E.v + Math.max(-DEC * dt, Math.min(ACC * dt, target - E.v));
+    if (E.v < 0) E.v = 0;
+    const step = E.v * dt;
+    if (d <= Math.max(step, 0.06)) {
       E.x = p.x;
       E.z = p.z;
       s.path.shift();
-    } else {
-      E.x += (dx / d) * step;
-      E.z += (dz / d) * step;
+      if (!s.path.length) E.v *= 0.4;
+    } else if (step > 0) {
+      // يمشي حيث يتجه وجهه (منحنى طبيعي)، وقرب النقطة يتجه إليها مباشرة
+      let ux, uz;
+      if (back || d < 0.6) {
+        ux = dx / d;
+        uz = dz / d;
+      } else {
+        const f = fwd();
+        ux = f.x;
+        uz = f.z;
+      }
+      const nx = E.x + ux * step,
+        nz = E.z + uz * step;
+      // لا يدخل جسماً صلباً أبداً (الطرد الثقيل مثلاً)؛ الأشخاص يفسح لهم steer
+      if (back || !solidAt(nx, nz, 0.34, goal, null)) {
+        E.x = nx;
+        E.z = nz;
+      } else E.v = 0;
     }
-    play(busyHands() ? pushAnim() : "walk", back ? -0.8 : 1);
+    // المشية تتبع السرعة الفعلية: لا انزلاق للقدمين ولا خطوات في الهواء
+    const k = full > 0 ? E.v / full : 0;
+    if (busyHands()) play(pushAnim(), Math.max(back ? 0 : 0.12, k) * (back ? -0.8 : 1));
+    else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22) && off > 0.35) play("walk", 0.45); // يستدير بخطوات قصيرة
+    else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22)) play("idle", 1);
+    else play("walk", Math.max(0.35, k) * (back ? -0.8 : 1));
     syncJack();
     return !s.path.length;
   }
   function runStep(s, dt) {
     if (s.t === "walk") return stepWalk(s, dt);
     if (s.t === "turn") {
-      play(E.jackOn ? pushAnim() : "idle", E.jackOn ? 0.5 : 1);
+      // يستدير بخطوات قصيرة، لا انزلاقاً وهو واقف
+      const left = angDiff(s.yaw, E.yaw);
+      play(E.jackOn ? pushAnim() : left > 0.15 ? "walk" : "idle", E.jackOn ? 0.4 : left > 0.15 ? 0.45 : 1);
       turnToward(s.yaw, dt, 4);
       syncJack();
       return angDiff(s.yaw, E.yaw) < 0.06;
@@ -500,6 +625,8 @@
     E.x = at.x;
     E.z = at.z;
     E.yaw = yaw;
+    E.v = 0;
+    E.side = 0;
     E.root.visible = true;
     E.shown = true;
     E.jackOn = !!withJack;
@@ -768,6 +895,7 @@
         E.carryItem.m.rotation.y = E.yaw;
       }
       if (E.mixer) E.mixer.update(dt);
+      headLook(dt);
     }
   }
 

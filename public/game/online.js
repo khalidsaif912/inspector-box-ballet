@@ -58,7 +58,9 @@ const on = () => !!(CFG.projectId && CFG.apiKey);
 const enc = v => typeof v === 'number' ? { integerValue: String(Math.round(v)) } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: String(v) };
 const encDoc = o => { const f = {}; for(const k in o) f[k] = enc(o[k]); return { fields: f }; };
 const dec = d => { const o = {}; for(const k in (d.fields || {})){ const v = d.fields[k]; o[k] = v.integerValue !== undefined ? +v.integerValue : v.timestampValue !== undefined ? new Date(v.timestampValue) : v.stringValue; } o._id = (d.name || '').split('/').pop(); return o; };
-const cfgOf = d => ({ reporter: d.on !== 0 });
+/* a3 = لون بدلة «الفتّان»، a1En = لون بشرته (#rrggbb، فارغ = ألوان النموذج الأصلية) */
+const hexOk = h => (/^#[0-9a-f]{6}$/i.test(h || '') ? h.toLowerCase() : '');
+const cfgOf = d => ({ reporter: d.on !== 0, shirt: hexOk(d.a3), skin: hexOk(d.a1En) });
 const url = (p, q) => `${base()}/${p}${q || ''}${(q || '').indexOf('?') < 0 ? '?' : '&'}key=${CFG.apiKey}`;
 /* تحديث جزئي: يكتب الحقول المرسلة فقط ويُبقي غيرها (الخبرة والرتبة لا تُمسح عند تسجيل الدخول أو رفع النتيجة) */
 const mask = o => '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
@@ -207,12 +209,12 @@ const Online = {
   async cfgGet(){
     if(!on()) return null;
     try { return cfgOf(dec(await send('GET', url('questions/_cfg')))); }
-    catch(e){ if(/HTTP 404/.test(e.message)) return { reporter: true }; throw e; }
+    catch(e){ if(/HTTP 404/.test(e.message)) return { reporter: true, shirt: '', skin: '' }; throw e; }
   },
   async cfgSet(c){
     const root = `projects/${CFG.projectId}/databases/(default)/documents`;
     const show = c.reporter !== false;
-    await this._commit([{ update: { name: `${root}/questions/_cfg`, ...encDoc({ id: '_cfg', q: 'game settings', qEn: '', a1: 'reporter', a2: show ? 'shown' : 'hidden', a3: '', a1En: '', a2En: '', a3En: '', img: '', on: show ? 1 : 0, ord: -1, at: new Date() }) } }]);
+    await this._commit([{ update: { name: `${root}/questions/_cfg`, ...encDoc({ id: '_cfg', q: 'game settings', qEn: '', a1: 'reporter', a2: show ? 'shown' : 'hidden', a3: hexOk(c.shirt), a1En: hexOk(c.skin), a2En: '', a3En: '', img: '', on: show ? 1 : 0, ord: -1, at: new Date() }) } }]);
   },
   async quizList(){
     if(!on()) return null;

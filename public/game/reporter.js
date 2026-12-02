@@ -94,11 +94,15 @@
               o.frustumCulled = false;
               [].concat(o.material).forEach((m) => {
                 if ("metalness" in m) m.metalness = 0;
-                if (m.map) m.map.anisotropy = 4;
+                if (m.map) {
+                  m.map.anisotropy = 4;
+                  if (LOOK.mats.indexOf(m) < 0) LOOK.mats.push(m);
+                }
               });
             }
             if (o.isBone && /RightHand$/.test(o.name)) hand = o;
           });
+          applyLook();
           model.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
           R.scale = H / Math.max(0.1, box.max.y - box.min.y);
@@ -402,6 +406,121 @@
     return false;
   }
 
+  /* ---------- لون البدلة ولون البشرة (من صفحة الإدارة) ----------
+     نسيج Meshy صورة واحدة مقطّعة، فلا توجد مادة منفصلة للبدلة أو للجلد. نصنّف كل بكسل بقربه من ألوان
+     الشخصية الأصلية (مركز كل لون من تجميع k-means للنسيج) بوزن ناعم، ثم نستبدل لون البدلة/الجلد ونُبقي
+     الإضاءة والظلال المرسومة (نسبة السطوع للمركز). جدول 32³ مسبق يجعل التلوين سريعاً حتى لنسيج 2048. */
+  const PAL = [
+    [182, 155, 129], // 0 البدلة البيج
+    [129, 116, 105], // 1 البنطال الرمادي
+    [217, 141, 111], // 2 الجلد
+    [24, 17, 14], // 3 الشعر
+    [250, 247, 243], // 4 القميص الأبيض
+    [84, 66, 56], // 5 الحذاء
+    [171, 27, 44], // 6 الياقة الحمراء
+    [232, 172, 184], // 7 ربطة العنق الوردية
+  ];
+  const LOOK = { shirt: "", skin: "", mats: [], lut: null, done: "" };
+  const hex = (h) => (/^#[0-9a-f]{6}$/i.test(h || "") ? [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)) : null);
+  const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  function buildLut() {
+    const lut = new Float32Array(32768 * 2),
+      s2 = 2 * 26 * 26;
+    for (let i = 0; i < 32768; i++) {
+      const r = ((i >> 10) << 3) + 4,
+        g = (((i >> 5) & 31) << 3) + 4,
+        b = ((i & 31) << 3) + 4;
+      let sum = 0,
+        w0 = 0,
+        w2 = 0;
+      for (let k = 0; k < PAL.length; k++) {
+        const c = PAL[k],
+          d = (r - c[0]) * (r - c[0]) + (g - c[1]) * (g - c[1]) + (b - c[2]) * (b - c[2]);
+        const w = Math.exp(-d / s2);
+        sum += w;
+        if (k === 0) w0 = w;
+        else if (k === 2) w2 = w;
+      }
+      // الوزن يضعف بعيداً عن كل الألوان (مثل الخلفية السوداء بين القطع)
+      const far = Math.min(1, sum * 4);
+      // انتقال حاد قليلاً: البكسل الأقرب بوضوح للبدلة يأخذ اللون كاملاً، والحواف تمتزج
+      const sharp = (w) => Math.max(0, Math.min(1, (w - 0.2) / 0.4));
+      lut[i * 2] = sum > 0 ? sharp(w0 / sum) * far : 0;
+      lut[i * 2 + 1] = sum > 0 ? sharp(w2 / sum) * far : 0;
+    }
+    return lut;
+  }
+  function recolorImage(img, shirt, skin) {
+    const w = img.width,
+      h = img.height;
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const cx = cv.getContext("2d");
+    cx.drawImage(img, 0, 0);
+    if (!shirt && !skin) return cv;
+    const lut = LOOK.lut || (LOOK.lut = buildLut());
+    const id = cx.getImageData(0, 0, w, h),
+      d = id.data;
+    const L0 = lumOf(PAL[0]),
+      L2 = lumOf(PAL[2]);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i],
+        g = d[i + 1],
+        b = d[i + 2];
+      const q = (((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)) * 2;
+      const ws = shirt ? lut[q] : 0,
+        wk = skin ? lut[q + 1] : 0;
+      if (ws < 0.02 && wk < 0.02) continue;
+      const L = lumOf([r, g, b]);
+      let nr = r,
+        ng = g,
+        nb = b;
+      if (ws >= 0.02) {
+        const k = L / L0;
+        nr += (shirt[0] * k - r) * ws;
+        ng += (shirt[1] * k - g) * ws;
+        nb += (shirt[2] * k - b) * ws;
+      }
+      if (wk >= 0.02) {
+        const k = L / L2;
+        nr += (skin[0] * k - r) * wk;
+        ng += (skin[1] * k - g) * wk;
+        nb += (skin[2] * k - b) * wk;
+      }
+      d[i] = nr < 0 ? 0 : nr > 255 ? 255 : nr;
+      d[i + 1] = ng < 0 ? 0 : ng > 255 ? 255 : ng;
+      d[i + 2] = nb < 0 ? 0 : nb > 255 ? 255 : nb;
+    }
+    cx.putImageData(id, 0, 0);
+    return cv;
+  }
+  function applyLook() {
+    const key = LOOK.shirt + "|" + LOOK.skin;
+    if (!LOOK.mats.length || key === LOOK.done) return;
+    const shirt = hex(LOOK.shirt),
+      skin = hex(LOOK.skin);
+    try {
+      LOOK.mats.forEach((m) => {
+        const t = m.map;
+        if (!t) return;
+        if (!t.__lookSrc) t.__lookSrc = t.image; // الصورة الأصلية من Meshy (Texture في r128 بلا userData)
+        const src = t.__lookSrc;
+        if (!src || !src.width) return;
+        t.image = shirt || skin ? recolorImage(src, shirt, skin) : src;
+        t.needsUpdate = true;
+      });
+      LOOK.done = key;
+    } catch (e) {
+      console.warn("[reporter] look:", e);
+    }
+  }
+  function setLook(c) {
+    LOOK.shirt = (c && hex(c.shirt) && c.shirt) || "";
+    LOOK.skin = (c && hex(c.skin) && c.skin) || "";
+    applyLook();
+  }
+
   // مفتاح صفحة الإدارة «إظهار الفتّان»: إن أُخفي لا يدخل المستودع إطلاقاً
   let enabled = true;
   function setEnabled(v) {
@@ -542,6 +661,8 @@
     update,
     reset,
     setEnabled,
+    setLook,
+    _recolor: recolorImage,
     get enabled() {
       return enabled;
     },

@@ -1966,7 +1966,10 @@ const progEmit = (e, p) => { if(window.Prog) Prog.emit(e, p); };
 let dashT = 0, dashCD = 0, feverT = 0, shakeTrauma = 0, hitStop = 0;
 const FEVER_TIME = 6, FEVER_BOOST = 1.15;
 /* مستويات الاندفاع: كل جسم FOD يوضع في مكانه الصحيح يرفع المستوى (مدة أطول وسرعة أعلى وتبريد أقصر) */
-const DASH_LV = [{ t: .8, cd: 3, k: 1.6 }, { t: 1.1, cd: 2.6, k: 1.8 }, { t: 1.4, cd: 2.2, k: 2.05 }, { t: 1.8, cd: 1.8, k: 2.3 }];
+/* سرعة الموظف الأساسية (رُفعت ~10%: 8.2 ← 9 بلا حمل، 6.2 ← 6.8 مع الطرد). ترقيات FOD مضاعِفات لهذه السرعة،
+   فتعلو كلها معها، وزيدت فروقها قليلاً ليُحَسّ كل مستوى */
+const PLAYER_SPD = { walk: 9, held: 6.8 };
+const DASH_LV = [{ t: .8, cd: 3, k: 1.6 }, { t: 1.1, cd: 2.6, k: 1.85 }, { t: 1.4, cd: 2.2, k: 2.12 }, { t: 1.8, cd: 1.8, k: 2.4 }];
 const FODQ = { n: 0 };
 const dashCfg = () => DASH_LV[Math.min(FODQ.n, 3)];
 const TRAUMA_DECAY = 1.2, HITSTOP_LARGE = .05;
@@ -5043,9 +5046,11 @@ function applyGameCfg(c){
   gameCfg = Object.assign({ reporter: true }, c);
   try { localStorage.setItem(GAME_CFG_KEY, JSON.stringify(gameCfg)); } catch(e){}
   if(window.Reporter && Reporter.setEnabled) Reporter.setEnabled(gameCfg.reporter);
+  if(window.Reporter && Reporter.setLook) Reporter.setLook(gameCfg);
   if(gameCfg.reporter && reporterLoad === 'wait') loadReporter();
 }
 if(window.Reporter && Reporter.setEnabled) Reporter.setEnabled(gameCfg.reporter);
+if(window.Reporter && Reporter.setLook) Reporter.setLook(gameCfg);   /* لون البدلة والبشرة من صفحة الإدارة */
 setTimeout(() => { if(reporterLoad === 'no') reporterLoad = 'wait'; loadReporter(); }, 9000);
 /* عامل النظافة (janitor.js): يكنس بقعاً فارغة ويلوّح للاعب، ويتجنب الرافعة والشخصيات والطرود. دور ثانوي بلا نقاط */
 const JANITOR_V = 1;
@@ -5797,7 +5802,7 @@ if(run && !fire.keypad){
 if(!fire.active && !STUDY.on && !jam.active && (stage>=3 || demo.truck)) updateTruck(dt);
 const sprintOn = !held && !!(key.ShiftLeft || key.ShiftRight);
 const sprintK = (dashT > 0 ? dashCfg().k : 1) * (feverT > 0 ? FEVER_BOOST : 1) * (sprintOn ? 1.35 : 1);
-const spd = liftAnim.active ? 0 : (held ? 6.2 : 8.2) * gameRules.movementMultiplier(fearT) * sprintK * (window.Prog ? Prog.walkK() : 1);
+const spd = liftAnim.active ? 0 : (held ? PLAYER_SPD.held : PLAYER_SPD.walk) * gameRules.movementMultiplier(fearT) * sprintK * (window.Prog ? Prog.walkK() : 1);
 // Small collision steps preserve full travel time even when rendering slows down.
 const steps = Math.max(1, Math.ceil(dt / (1/60))), stepDt = dt / steps;
 if(FD.on){

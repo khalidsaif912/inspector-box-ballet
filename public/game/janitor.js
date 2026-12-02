@@ -398,17 +398,30 @@
     }
     return true;
   }
+  /* المستودع ثلاثة أقسام (يسار · وسط · يمين). كل زيارة تمرّ بها كلها: يبدأ بقسم الباب الذي دخل منه
+     ثم الوسط ثم الجهة الأخرى، فلا يبقى في جهة واحدة طوال الوردية */
+  const SECTORS = [
+    [-27, -9],
+    [-9, 9],
+    [9, 27],
+  ];
   function pickSpot(ctx, awayFrom) {
+    const sec = S.sectors && S.sectors.length ? SECTORS[S.sectors[0]] : null;
+    return pickIn(ctx, awayFrom, sec) || (sec ? pickIn(ctx, awayFrom, null) : null);
+  }
+  function pickIn(ctx, awayFrom, sec) {
     const list = agents(ctx);
+    const x0 = sec ? sec[0] : -27,
+      xw = sec ? sec[1] - sec[0] : 54;
     let best = null;
     for (let n = 0; n < 60; n++) {
       const B = BANDS[Math.random() < 0.6 ? 0 : 1];
-      const x = -27 + Math.random() * 54,
+      const x = x0 + Math.random() * xw,
         z = B.minZ + Math.random() * (B.maxZ - B.minZ);
       const yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; // يكنس موازياً للحزام
       if (!spotOk(ctx, list, x, z, yaw)) continue;
       // يفضّل بقعة قريبة منه (لا يعبر المستودع كله) وبعيدة عن سبب انتقاله
-      let score = -Math.hypot(x - S.x, z - S.z) * 0.6 + Math.random() * 4;
+      let score = -Math.hypot(x - S.x, z - S.z) * (sec ? 0.25 : 0.6) + Math.random() * 4;
       if (awayFrom) score += Math.min(14, Math.hypot(x - awayFrom.x, z - awayFrom.z)) * 1.5;
       if (!best || score > best.score) best = { x, z, yaw, score };
     }
@@ -430,6 +443,7 @@
     S.path = [{ x: side * DOOR_IN, z: dz }];
     S.state = "enter";
     S.spotsLeft = SPOTS_PER_VISIT;
+    S.sectors = side < 0 ? [0, 1, 2] : [2, 1, 0];
     S.park = null;
     S.parkW = 0;
     show(true);
@@ -540,6 +554,7 @@
         /* بدأ التلويح */
       } else if (S.timer <= 0) {
         S.spotsLeft--;
+        if (S.sectors) S.sectors.shift(); // القسم التالي
         if (S.actions.Male_Bend_Over_Pick_Up && Math.random() < 0.45 && !threat(list, false)) {
           S.state = "pick";
           S.timer = S.actions.Male_Bend_Over_Pick_Up.getClip().duration / 1.25 - 0.2;
