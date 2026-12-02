@@ -160,6 +160,8 @@
     A.rattleLfo.frequency.setTargetAtTime(2.5 + 5 * A.p, t, 0.5);
     A.rumbleG.gain.setTargetAtTime(0.012 + 0.05 * A.p, t, 0.4);
     A.rumbleF.frequency.setTargetAtTime(110 + 90 * A.p, t, 0.5);
+    // التسجيل الحقيقي للمستودع يعلو قليلاً مع الضغط فيتحرك مع الطبقات المركّبة لا ضدها
+    if (ambNode.rec) ambNode.rec.gain.setTargetAtTime(ambNode.recBase * (1 + 0.3 * A.p), t, 0.8);
     if (run && A.p > 0.45 && ambEnabled) {
       A.beepT -= dt * (0.6 + A.p);
       if (A.beepT <= 0) {

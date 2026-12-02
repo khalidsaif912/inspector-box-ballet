@@ -140,9 +140,38 @@ const air = actx.createBufferSource(); air.buffer = buf; air.loop = true;
 const airF = actx.createBiquadFilter(); airF.type = 'bandpass'; airF.frequency.value = 480; airF.Q.value = .7;
 const airG = actx.createGain(); airG.gain.value = .26;
 air.connect(airF); airF.connect(airG); airG.connect(master); air.start(); nodes.push(air);
-ambNode = { master, nodes };
+ambNode = { master, nodes, rec: null, recBase: 0 };
 master.gain.setTargetAtTime(AMB_VOL * audioLv.amb, actx.currentTime, .4);
+loadAmbienceRecording(humG, airG);
 scheduleClank();
+}
+/* ===== تسجيل حقيقي لمستودع شحن: الطبقة الأساسية لصوت المستودع =====
+   حلقة 67ث بلا فاصل (تلاشٍ متقاطع بين نهايتها وبدايتها)، رُشّحت منها نغمة صفارة الرجوع المتكررة
+   كي لا تُلاحظ مع كل دورة، ووُحّدت شدتها. تُحمَّل بعد أول تفاعل فلا تؤخر بدء اللعبة،
+   وتمر عبر ambNode.master فيضبطها زر «صوت المستودع»، وتعلو قليلاً مع الضغط (ambience.js).
+   عند وصولها تخفت الطبقات المركّبة (التهوية والهدير) لتصير لوناً فوق التسجيل لا بديلاً عنه. */
+const AMB_REC_URL = 'game/audio/warehouse-ambience.m4a', AMB_REC_GAIN = .72;
+function loadAmbienceRecording(humG, airG){
+  fetch(AMB_REC_URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no)))
+    .then(buf => {
+      if(!ambNode || ambNode.rec) return;
+      const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+      // تجاوز صمت الترميز في أول الملف وآخره حتى لا تُسمع نقرة عند الالتفاف
+      const d = buf.getChannelData(0), th = 2e-4; let a = 0, z = d.length - 1;
+      while(a < d.length && Math.abs(d[a]) < th) a++;
+      while(z > a && Math.abs(d[z]) < th) z--;
+      src.loopStart = a / buf.sampleRate; src.loopEnd = (z + 1) / buf.sampleRate;
+      const g = actx.createGain(); g.gain.value = 0;
+      src.connect(g); g.connect(ambNode.master);
+      // نقطة بداية عشوائية: كل جلسة تبدأ من لحظة مختلفة في التسجيل
+      src.start(0, src.loopStart + Math.random() * Math.max(0, src.loopEnd - src.loopStart - 2));
+      const t = actx.currentTime;
+      g.gain.setTargetAtTime(AMB_REC_GAIN, t, 1.5);
+      airG.gain.setTargetAtTime(.12, t, 1.5); humG.gain.setTargetAtTime(.02, t, 1.5);
+      ambNode.nodes.push(src); ambNode.rec = g; ambNode.recBase = AMB_REC_GAIN;
+    })
+    .catch(() => {});   // بلا اتصال أو متصفح لا يفك الترميز: تبقى الطبقات المركّبة وحدها كما كانت
 }
 function scheduleClank(){
 setTimeout(() => {
