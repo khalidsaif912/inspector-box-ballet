@@ -259,13 +259,23 @@
     show(false);
   }
 
-  // هل يجب أن يفسح الطريق الآن؟ (لاعب أو رافعة أو مفتش قريب أمامه)
+  // هل يجب أن يفسح الطريق الآن؟ (لاعب أو رافعة أو مفتش قريب «أمامه» في اتجاه سيره؛ من بجانبه أو خلفه لا يوقفه)
   function blocker(ctx) {
     const d = (x, z) => Math.hypot(x - S.x, z - S.z);
-    if (ctx.px && d(ctx.px.x, ctx.px.z) < YIELD.player) return ctx.px;
+    const tx = S.to ? S.to.x - S.x : Math.sin(S.yaw),
+      tz = S.to ? S.to.z - S.z : Math.cos(S.yaw),
+      tl = Math.hypot(tx, tz) || 1;
+    const front = (x, z) => {
+      const dd = d(x, z) || 1;
+      return ((x - S.x) * tx + (z - S.z) * tz) / (tl * dd) > 0.45; // ضمن ~63° أمامه
+    };
+    if (ctx.px && d(ctx.px.x, ctx.px.z) < YIELD.player && front(ctx.px.x, ctx.px.z)) return ctx.px;
     if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < YIELD.forklift) return ctx.fk.position;
     const I = ctx.inspector;
-    if (I && I.active && d(I.x, I.z) < YIELD.inspector) return { x: I.x, z: I.z };
+    if (I && I.active && d(I.x, I.z) < YIELD.inspector && front(I.x, I.z)) return { x: I.x, z: I.z };
+    // عامل نقل البضائع (ext-clear.js) وعربته
+    const W = window.ExtClear && ExtClear.state;
+    if (W && W.shown && d(W.x, W.z) < 2.4 && front(W.x, W.z)) return { x: W.x, z: W.z };
     // عامل النظافة (ومكنسته أثناء الكنس): يقف إن كان أمامه مباشرة
     if (window.Janitor) {
       const fx = Math.sin(S.yaw),
@@ -337,10 +347,25 @@
       }
       const b = S.state === "leave" ? null : blocker(ctx);
       if (b) {
-        // يقف ويلتفت قليلاً نحو من أمامه؛ إن طال الانتظار يغيّر وجهته
+        // يقف ويلتفت نحو من أمامه؛ بعد لحظة يتنحّى جانباً ليدور حوله، وإن طال الانتظار جداً يترك هذه المحطة
         S.blockedT += dt;
-        turnTo(Math.atan2(b.x - S.x, b.z - S.z), dt, 3);
-        play("Idle_3", FADE);
+        if (S.blockedT > 1.2) {
+          const px_ = -dz / (dist || 1),
+            pz_ = dx / (dist || 1);
+          const sgn = (b.x - S.x) * px_ + (b.z - S.z) * pz_ > 0 ? -1 : 1; // بعيداً عن جهة العائق
+          const sp = NATURAL.Walking * S.scale * 0.8 * dt;
+          S.x += px_ * sgn * sp;
+          S.z = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, S.z + pz_ * sgn * sp));
+          turnTo(Math.atan2(px_ * sgn, pz_ * sgn), dt, 5);
+          play("Walking", FADE);
+        } else {
+          turnTo(Math.atan2(b.x - S.x, b.z - S.z), dt, 3);
+          play("Idle_3", FADE);
+        }
+        if (S.blockedT > 7 && S.to && !S.to.via && !S.to.exit && S.route.length) {
+          S.to = S.route.shift();
+          S.blockedT = 0;
+        }
       } else if (dist < 0.15) {
         if (S.to.via) {
           S.to = S.route.shift();

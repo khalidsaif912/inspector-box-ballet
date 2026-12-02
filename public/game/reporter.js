@@ -356,8 +356,12 @@
     if (!follow && ctx.px && d(ctx.px.x, ctx.px.z) < YIELD_R && ahead(ctx.px.x, ctx.px.z)) return ctx.px;
     const I = ctx.inspector;
     if (I && I.active && I.g && I.g.visible && d(I.x, I.z) < 2.8 && ahead(I.x, I.z)) return { x: I.x, z: I.z };
+    // موظف أمام موظف: بعد 4 ث من الانتظار المتبادل يكمل كلٌّ طريقه (لا يتجمدان وجهاً لوجه)
+    if ((R.blockedT || 0) > 4) return ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 5 && ahead(ctx.fk.position.x, ctx.fk.position.z) ? ctx.fk.position : null;
     const c = window.AmbientStaff && AmbientStaff.state;
     if (c && c.shown && d(c.x, c.z) < 2.2 && ahead(c.x, c.z)) return { x: c.x, z: c.z };
+    const w = window.ExtClear && ExtClear.state;
+    if (w && w.shown && d(w.x, w.z) < 2.4 && ahead(w.x, w.z)) return { x: w.x, z: w.z };
     if (window.Janitor) for (const j of Janitor.solids()) if (d(j.x, j.z) < j.r + 1.1 && ahead(j.x, j.z)) return j;
     if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 5 && ahead(ctx.fk.position.x, ctx.fk.position.z)) return ctx.fk.position;
     return null;
@@ -367,10 +371,18 @@
     R.blockedT = (R.blockedT || 0) + dt;
     turnTo(Math.atan2(b.x - R.x, b.z - R.z), dt, 3);
     if (R.blockedT > 1.2) {
-      const side = R.z > b.z ? 1 : -1;
-      const nz = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, R.z + side * 1.1 * dt));
-      if (nz === R.z) R.z = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, R.z - side * 1.1 * dt));
-      else R.z = nz;
+      // يتنحّى عمودياً على اتجاه سيره، بعيداً عن جهة العائق، فيدور حوله بدل الوقوف أمامه
+      const tx = (R.to ? R.to.x : b.x) - R.x,
+        tz = (R.to ? R.to.z : b.z) - R.z,
+        tl = Math.hypot(tx, tz) || 1;
+      const qx = -tz / tl,
+        qz = tx / tl;
+      const sgn = (b.x - R.x) * qx + (b.z - R.z) * qz > 0 ? -1 : 1;
+      const sp = 1.1 * dt;
+      R.x += qx * sgn * sp;
+      const nz = Math.max(ctx.safe.minZ, Math.min(ctx.safe.maxZ, R.z + qz * sgn * sp));
+      R.z = nz;
+      turnTo(Math.atan2(qx * sgn, qz * sgn), dt, 5);
       play("Walking", FADE);
     } else play("Idle_3", FADE);
   }

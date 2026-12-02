@@ -200,6 +200,8 @@
     if (c && c.shown) out.push({ x: c.x, z: c.z, r: 0.6, kind: "staff", moving: true });
     const r = window.Reporter && Reporter.state;
     if (r && r.shown) out.push({ x: r.x, z: r.z, r: 0.55, kind: "staff", moving: true });
+    const w = window.ExtClear && ExtClear.state; // عامل نقل البضائع وعربته
+    if (w && w.shown) out.push({ x: w.x, z: w.z, r: 1.1, kind: "staff", moving: true });
     const hz = window.Hazards && Hazards.active;
     if (hz && hz.g) out.push({ x: hz.g.position.x, z: hz.g.position.z, r: 1.4, kind: "hazard", moving: false });
     const f = window.SmallFire && SmallFire.active && SmallFire.state && SmallFire.state.g;
@@ -626,6 +628,8 @@
     }
     const inside = S.state === "enter" || Math.abs(nx) > AREA.maxX; // ممر الباب خارج الشبكة
     if (!blocker && !inside && !staticFree(ctx, nx, nz, R_BODY * 0.8)) blocker = { x: nx, z: nz, kind: "static" };
+    // موظف آخر واقف أمامه منذ 5 ث (الفتّان، الموظف المتجول، العامل): يكمل طريقه بجانبه بدل التجمد وجهاً لوجه
+    if (blocker && blocker.kind === "staff" && S.blockedT > 5) blocker = null;
     if (blocker) {
       S.blockedT += dt;
       play("Idle_3", FADE);
@@ -637,6 +641,15 @@
         const target = S.path[S.path.length - 1];
         if (!planTo(ctx, target.x, target.z, list)) {
           if (S.blockedT > 6) S.after === "sweep" ? goSweep(ctx, blocker) : null;
+        }
+      }
+      // ضمان أخير: لا يبقى واقفاً أكثر من 8 ث — يختار بقعة كنس أخرى، أو إن كان خارجاً/عائداً يتقدم خطوة
+      if (S.blockedT > 8) {
+        S.blockedT = 0;
+        if (S.after === "sweep" || !S.after) goSweep(ctx, blocker);
+        else if (blocker.kind !== "player" && blocker.kind !== "forklift") {
+          S.x = nx;
+          S.z = nz;
         }
       }
       return;

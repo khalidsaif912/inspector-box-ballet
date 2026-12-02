@@ -313,15 +313,16 @@ syncAudioUI();
 })();
 const Z = [
 {n:'FOD',e:'🔩',c:0xd32f2f,k:'fod',x:gameRules.fodZoneX,w:2.6,cap:1,cols:1},
-/* صف المناطق على الجدار الخلفي مضغوط بإيقاع واحد: ممر 1.6م بين المناطق، و1.2–1.6م بين FOD واللوحة والمواد الخطرة
+/* صف المناطق على الجدار الخلفي مضغوط: التبريد والقابلة للتلف والشحن العام متقاربة (0.5م بين كل منطقتين)،
+   و1.2–1.6م بين FOD واللوحة والمواد الخطرة
    (غرفة التجميد | ممر الطفاية عند العمود -24 | تبريد | قابلة للتلف | شحن عام | FOD | لوحة الفرز | كتلة المواد الخطرة) */
-{n:'تبريد',e:'❄️',c:0x5291b5,k:'cold',x:-20.5,w:5.4,cap:9,cols:3},
-{n:'قابلة للتلف',e:'🍓',c:0x62985c,k:'perish',x:-13.5,w:5.4,cap:9,cols:3},
-{n:'شحن عام',e:'📦',c:0x84929a,k:'gen',x:-6.5,w:5.4,cap:9,cols:3},
+{n:'تبريد',e:'❄️',c:0x5291b5,k:'cold',x:-20.2,w:5.4,cap:9,cols:3},
+{n:'قابلة للتلف',e:'🍓',c:0x62985c,k:'perish',x:-14.3,w:5.4,cap:9,cols:3},
+{n:'شحن عام',e:'📦',c:0x84929a,k:'gen',x:-8.4,w:5.4,cap:9,cols:3},
 // الحاويات الخطرة الثلاث كتلة واحدة متلاصقة بجدار فاصل مشترك بين كل حاويتين (عرض الكتلة 13.8م بدل 18م)
-{n:'حاوية خطرة ١',e:'☣️',c:0xb85550,k:'hz1',x:11.2,w:4.6,cap:6,cols:3,hz:1},
-{n:'حاوية خطرة ٢',e:'☣️',c:0x8e6098,k:'hz2',x:15.8,w:4.6,cap:6,cols:3,hz:1},
-{n:'حاوية خطرة ٣',e:'☣️',c:0x3f7f8c,k:'hz3',x:20.4,w:4.6,cap:6,cols:3,hz:1}
+{n:'حاوية خطرة ١',e:'☣️',c:0xb85550,k:'hz1',x:9.5,w:4.6,cap:6,cols:3,hz:1},
+{n:'حاوية خطرة ٢',e:'☣️',c:0x8e6098,k:'hz2',x:14.1,w:4.6,cap:6,cols:3,hz:1},
+{n:'حاوية خطرة ٣',e:'☣️',c:0x3f7f8c,k:'hz3',x:18.7,w:4.6,cap:6,cols:3,hz:1}
 ];
 Z.forEach(z => { z.items = []; z.n_ = 0; z.full = false; z.hw = z.w / 2; z.n = I18N.t(z.n); });
 const I = [
@@ -543,7 +544,7 @@ wear.rotation.x = -Math.PI/2; wear.position.set(0, 0.004, 2); S.add(wear);
 const poolTex = canvasTex(128, 128, (g, w, h) => { const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,226,170,.55)'); gr.addColorStop(.5,'rgba(255,226,170,.16)'); gr.addColorStop(1,'rgba(255,226,170,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
 poolTex.wrapS = poolTex.wrapT = THREE.ClampToEdgeWrapping;
 const poolMat = new THREE.MeshBasicMaterial({map:poolTex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.55, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
-[[-17,-8.6],[-1.5,-8.6],[15.8,-8.6],[-12,11],[12,11]].forEach(([x,z]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), poolMat); p.rotation.x = -Math.PI/2; p.position.set(x, 0.006, z); S.add(p); });
+[[-14.3,-8.6],[-0.7,-8.6],[14.1,-8.6],[-12,11],[12,11]].forEach(([x,z]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), poolMat); p.rotation.x = -Math.PI/2; p.position.set(x, 0.006, z); S.add(p); });
 // ===== جدران معدنية مموجة مع شريط سفلي
 const wallTex = canvasTex(512, 512, (g, w, h) => {
 g.fillStyle = '#56687a'; g.fillRect(0,0,w,h);
@@ -654,7 +655,7 @@ B(1.05, 1.0, 1.05, 0xf5c400, x, 0.5, z, S, 0.5, 0.1);
 });
 });
 const spotTargets = [];
-[[-17,-8.6],[-1.5,-8.6],[15.8,-8.6],[-12,11],[12,11]].forEach(([x,z],i) => {
+[[-14.3,-8.6],[-0.7,-8.6],[14.1,-8.6],[-12,11],[12,11]].forEach(([x,z],i) => {
 const sp = new THREE.SpotLight(i<3 ? 0xffe4b8 : 0xfff0d8, i<3 ? 1.25 : 0.9, 22, Math.PI*0.27, 0.55, 1.4);
 sp.position.set(x, 7.9, z); sp.target.position.set(x, 0, z); S.add(sp); S.add(sp.target);
 });
@@ -685,7 +686,7 @@ for(let bx=-3.4; bx<=3.4; bx+=2.25) pallet(x+bx, dy+0.1, -15.85, S, 2 + (Math.ra
 // منصات وطرود متفرقة + حواجز أمان + رافعة شوكية متوقفة
 [[-32,-3],[-32,-1.2],[32,-3],[32,-1.2],[-32,4.5]].forEach(([x,z]) => pallet(x, 0, z, S, 4));
 const BOLLARDS = [];
-[[-27.4,9.2],[27.4,9.2],[-27.4,14.6],[27.4,14.6],[-10,-4.6],[8.15,-4.6]].forEach(([x,z]) => {
+[[-27.4,9.2],[27.4,9.2],[-27.4,14.6],[27.4,14.6],[-0.9,-4.6],[6.4,-4.6]].forEach(([x,z]) => {
 CY(0.18, 0.18, 1.1, 0xf5c400, x, 0.55, z, S, 0.45, 0.2);
 CY(0.185, 0.185, 0.16, 0x151515, x, 0.75, z, S, 0.6, 0.1);
 BOLLARDS.push({x, z, r:0.2});
@@ -754,13 +755,13 @@ wallSign(I18N.t('✈️ مخرج الطيران'),'AIRSIDE GATE B','#1b6b3a', -3
 wallSign(I18N.t('🚚 رصيف التحميل'),'LOADING DOCK 4','#204f8c', 34.65, 7.5, -6, -Math.PI/2, 3.4);
 /* ===== لوحة جدول الفرز IATA: بين حاويات المواد الخطرة والحاويات الأخرى، خلف صندوق FOD =====
    الوقوف أمامها يفتح مراجعة مجانية مجموعها ١٠ ثوانٍ تُقسَّم على أي عدد من الزيارات. */
-const STUDY = { total: 10, left: 10, on: false, inZone: false, box: { x: 4.5, z: -10.2, hx: 2.5, hz: 1.2 } };   // منطقة المراجعة بين FOD والمواد الخطرة
+const STUDY = { total: 10, left: 10, on: false, inZone: false, box: { x: 2.75, z: -10.2, hx: 2.5, hz: 1.2 } };   // منطقة المراجعة بين FOD والمواد الخطرة
 /* صفوف اللوحة مشتقة من gameRules.segregation: نفس مصدر منطق الفرز تماماً */
 const STUDY_ROWS = (gameRules.segregation && gameRules.segregation.rows) || [];
 (function buildStudyBoard(){
 /* لوحة IATA قائمة على الأرض في الفراغ بين مجموعتَي الحاويات، خلف FOD مباشرة.
    تُقرأ من مخطط المستودع، والقراءة التفصيلية تحصل في نافذة الجدول على الشاشة. */
-const BW = 5.2, BH = BW * 1240 / 1400, BX = 4.5, BY = 0.95 + BH / 2, BZ = -13.0;
+const BW = 5.2, BH = BW * 1240 / 1400, BX = 2.75, BY = 0.95 + BH / 2, BZ = -13.0;
 STUDY.bx = BX; STUDY.by = BY; STUDY.bz = BZ; STUDY.bw = BW; STUDY.bh = BH;
 const tex = canvasTex(1400, 1240, (g, w, h) => {
 /* ورقة بيضاء كجدول IATA الرسمي: أعلى تباين وأسهل قراءة من خلفية داكنة */
@@ -5837,7 +5838,7 @@ if(!FD.on) anim(dt, liftAnim.active ? 0 : animSpd, vx, vz);
 FD.near = !FD.on && FD.left > 0 && Math.hypot(px.x - fk.position.x, px.z - fk.position.z) < 4.2;
 uldStationTick(dt);
 /* المراجعة أمام اللوحة تجمّد ساعة الوردية والأحداث كلها */
-if(!fire.keypad && !STUDY.on && !jam.active){ time -= dt; evt.t += dt; }   // الإنذار لا يجمّد الوقت؛ يتوقف فقط أثناء إدخال الرقم
+if(!fire.keypad && !STUDY.on && !jam.active && !(window.SmallFire && SmallFire.clockFrozen && SmallFire.clockFrozen())){ time -= dt; evt.t += dt; }   // الإنذار لا يجمّد الوقت؛ يتوقف فقط أثناء إدخال الرقم
 if(time <= 20){
 warnTicker += dt;
 if(warnTicker > 1){ snd('warn'); warnTicker = 0; }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-/* الحريق الصغير: +20 لحمل الطفاية، +50 للإخماد، −50 إن أطفأه الموظف المتجول بعد 15 ث بلا استجابة */
+/* الحريق الصغير: +20 لحمل الطفاية، +50 للإخماد، −50 إن أطفأه الموظف المتجول بعد 25 ث بلا استجابة */
 const src = readFileSync("public/game/small-fire.js", "utf8");
 const staff = readFileSync("public/game/ambient-staff.js", "utf8");
 const hazards = readFileSync("public/game/hazards.js", "utf8");
@@ -42,20 +42,20 @@ describe("small fire rules", () => {
     expect(R.RULES.TAKE_PTS).toBe(20);
     expect(R.RULES.PUT_OUT_PTS).toBe(50);
     expect(R.RULES.CLERK_FINE).toBe(50);
-    expect(R.RULES.IDLE_LIMIT).toBe(15);
+    expect(R.RULES.IDLE_LIMIT).toBe(25);
     expect(R.RULES.POS).toEqual({ x: -32, z: -3 }); // المنصة الموجودة يسار غرفة التجميد
     expect(game).toContain("[[-32,-3],");
   });
 
-  it("calls the clerk after 15 s without taking the extinguisher", () => {
-    expect(R.decide({ on: true, t: 14.9 })).toBe("player");
-    expect(R.decide({ on: true, t: 15 })).toBe("call-clerk");
-    expect(R.decide({ on: true, t: 20, clerkCalled: true })).toBe("wait-clerk");
+  it("calls the clerk after 25 s without taking the extinguisher", () => {
+    expect(R.decide({ on: true, t: 24.9 })).toBe("player");
+    expect(R.decide({ on: true, t: 25 })).toBe("call-clerk");
+    expect(R.decide({ on: true, t: 30, clerkCalled: true })).toBe("wait-clerk");
   });
 
   it("gives a player holding the extinguisher more time before the clerk comes", () => {
-    expect(R.decide({ on: true, t: 19.9, taken: true })).toBe("player");
-    expect(R.RULES.TOTAL_LIMIT).toBe(20);
+    expect(R.decide({ on: true, t: 39.9, taken: true })).toBe("player");
+    expect(R.RULES.TOTAL_LIMIT).toBe(40);
     expect(R.decide({ on: true, t: R.RULES.TOTAL_LIMIT, taken: true })).toBe("call-clerk");
     expect(R.decide({ on: true, out: true, t: 50 })).toBe("none");
   });

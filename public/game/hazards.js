@@ -191,21 +191,29 @@
     });
     const labelMat = std({ map: labelTex, roughness: 0.6 });
     // علامة أرضية «اترك المكان خالياً»: خطوط حمراء وبيضاء مائلة أمام العمود
-    const keepTex = tex(256, 128, (g, w, h) => {
+    // منطقة مخططة واضحة (1.6 × 1.5 م) أمام العمود بإطار أحمر عريض وعبارة «أبقِ خالياً»
+    const keepTex = tex(384, 320, (g, w, h) => {
       g.fillStyle = "#f4f4f4";
       g.fillRect(0, 0, w, h);
       g.fillStyle = "#c62828";
-      for (let x = -h; x < w + h; x += 40) {
+      for (let x = -h; x < w + h; x += 48) {
         g.beginPath();
         g.moveTo(x, h);
-        g.lineTo(x + 20, h);
-        g.lineTo(x + 20 + h, 0);
+        g.lineTo(x + 24, h);
+        g.lineTo(x + 24 + h, 0);
         g.lineTo(x + h, 0);
         g.fill();
       }
-      g.strokeStyle = "#c62828";
-      g.lineWidth = 10;
-      g.strokeRect(5, 5, w - 10, h - 10);
+      g.strokeStyle = "#b71c1c";
+      g.lineWidth = 22;
+      g.strokeRect(11, 11, w - 22, h - 22);
+      g.fillStyle = "#b71c1c";
+      g.fillRect(40, h - 92, w - 80, 58);
+      g.fillStyle = "#fff";
+      g.font = '900 38px "Cairo","Segoe UI",sans-serif';
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("أبقِ خالياً · KEEP CLEAR", w / 2, h - 62);
     });
     const keepMat = new THREE.MeshStandardMaterial({ map: keepTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 });
     EXT_SPOTS.forEach((p) => {
@@ -243,9 +251,9 @@
       mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.09, 10), black, -0.21, 0.3, 0.05, ext);
       // أُزيلت اللافتة التي كانت فوق الطفاية (طلب المستخدم 30/11: لا حاجة لها، والطفاية نفسها أكبر وأوضح)
       // علامة الأرض أمام العمود (المخالفة «طفاية محجوبة» تضع الصناديق فوقها)
-      const keep = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75), keepMat);
+      const keep = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.5), keepMat);
       keep.rotation.x = -Math.PI / 2;
-      keep.position.set(0, 0.012, 0.75);
+      keep.position.set(0, 0.012, 1.2); // من واجهة العمود (z + 0.45) إلى 1.5 م أمامه
       keep.receiveShadow = true;
       g.add(keep);
       S.add(g);
@@ -363,7 +371,7 @@
   function spotFor(kind) {
     const K = KINDS[kind];
     if (K.lane === "ext") {
-      if (window.ExtClear && ExtClear.blocking()) return null; // الصناديق موجودة أصلاً أمام الطفاية (ext-clear.js)
+      if (window.ExtClear) return null; // درس «ممر الطفاية المسدود» في ext-clear.js يحل محل هذه المخالفة: لا صناديق أخرى فوق المنطقة المخططة
       const s = EXT_SPOTS.filter((p) => Math.abs(p.x - px.x) < 12);
       if (!s.length) return null;
       const p = s[Math.floor(Math.random() * s.length)];
@@ -375,7 +383,7 @@
       if (Math.hypot(x - px.x, z - px.z) < 4) continue;
       if (z - px.z > 3.4 || px.z - z > 7) continue; // داخل الكادر: الكاميرا خلف اللاعب وتنظر إلى الأمام
       if (typeof fk !== "undefined" && Math.hypot(x - fk.position.x, z - fk.position.z) < 4.5) continue;
-      if (Math.abs(x - (typeof gameRules !== "undefined" ? gameRules.fodZoneX : -1.2)) < 2.2 && z < -2) continue; // صندوق FOD
+      if (Math.abs(x - (typeof gameRules !== "undefined" ? gameRules.fodZoneX : -3.1)) < 2.2 && z < -2) continue; // صندوق FOD
       if (x < -24 && z < 6) continue; // حاوية ULD والطرود عند الجدار الأيسر
       if (window.SmallFireRules && Math.hypot(x - SmallFireRules.RULES.POS.x, z - SmallFireRules.RULES.POS.z) < 2.4) continue; // منصة الكرتون عند غرفة التجميد
       if (x > 26) continue; // رصيف الرافعة

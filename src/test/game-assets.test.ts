@@ -192,7 +192,7 @@ describe("Game assets and shared rules", () => {
     );
     // الإنذار لا يجمّد اللعبة: يتوقف الوقت والحزام فقط أثناء إدخال الرقم أو المراجعة
     expect(game).toContain(
-      "if(!fire.keypad && !STUDY.on && !jam.active){ time -= dt; evt.t += dt; }",
+      "if(!fire.keypad && !STUDY.on && !jam.active && !(window.SmallFire && SmallFire.clockFrozen && SmallFire.clockFrozen())){ time -= dt; evt.t += dt; }",
     );
     expect(game).toContain(
       "const beltK = (fire.active || fire.keypad || STUDY.on || jam.active || (window.SmallFire && SmallFire.active)) ? 0",
