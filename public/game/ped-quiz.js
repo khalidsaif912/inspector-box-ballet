@@ -45,7 +45,7 @@
 #ped .ped-ph small{margin-inline-start:auto;font-weight:800;font-size:11px;background:rgba(26,19,0,.12);padding:2px 8px;border-radius:99px}
 #ped .ped-pb{display:grid;grid-template-columns:84px 1fr;gap:10px;padding:10px 12px 4px;align-items:center}
 #ped .ped-pi{background:#fff;border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.12);display:block}
-#ped .ped-pi canvas{display:block;width:100%;height:112px;margin:0 auto}
+#ped .ped-pi canvas{display:block!important;position:static!important;inset:auto!important;width:100%!important;height:112px!important;margin:0 auto;z-index:auto!important;pointer-events:none}
 #ped .ped-pi img{display:block;width:100%;height:auto;max-height:112px;object-fit:contain;margin:0 auto}
 #ped .ped-pq{font-size:15px;font-weight:900;line-height:1.45;margin:0}
 #ped .ped-pa{display:grid;gap:6px;padding:6px 12px 2px}

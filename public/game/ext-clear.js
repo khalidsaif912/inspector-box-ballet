@@ -248,19 +248,19 @@
     const s = document.createElement("style");
     s.id = "extw-css";
     s.textContent = `
-#extw{position:fixed;left:50%;top:clamp(70px,13vh,140px);transform:translate(-50%,-12px) scale(.96);z-index:8800;width:min(600px,calc(100vw - 24px));
+#extw{position:fixed;left:50%;top:clamp(64px,11vh,110px);transform:translate(-50%,-12px) scale(.96);z-index:8800;width:min(370px,calc(100vw - 24px));
   opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.25);pointer-events:none;font-family:"Cairo","Segoe UI",system-ui,sans-serif}
 #extw.on{opacity:1;transform:translate(-50%,0) scale(1)}
-#extw .c{border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 3px #ff3b30;background:#fff8f2;color:#1b0f0c;animation:extwPulse 1s ease-in-out infinite}
+#extw .c{border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 3px #ff3b30;background:#fff8f2;color:#1b0f0c;animation:extwPulse 1s ease-in-out infinite}
 @keyframes extwPulse{50%{box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 6px #ff3b30,0 0 40px rgba(255,59,48,.55)}}
-#extw .h{display:flex;align-items:center;gap:12px;padding:12px 18px;color:#fff;font-weight:900;font-size:clamp(17px,2.6vw,22px);
+#extw .h{display:flex;align-items:center;gap:8px;padding:7px 12px;color:#fff;font-weight:900;font-size:14.5px;
   background:repeating-linear-gradient(-45deg,#d92c22 0 18px,#ef3b30 18px 36px)}
-#extw .h b{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;font-size:24px;flex:none}
-#extw .b{padding:12px 18px 6px;font-size:clamp(14.5px,2vw,16.5px);line-height:1.75;font-weight:700}
+#extw .h b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;font-size:15px;flex:none}
+#extw .b{padding:7px 12px 4px;font-size:12.5px;line-height:1.6;font-weight:700}
 #extw .b strong{color:#c4251c}
-#extw ul{margin:6px 0 4px;padding-inline-start:20px}
-#extw .f{display:flex;align-items:center;gap:10px;margin:4px 12px 12px;padding:9px 12px;border-radius:12px;background:#1b2530;color:#e9f2f8;font-weight:800;font-size:14.5px}
-#extw .f i{font-style:normal;font-size:20px}
+#extw ul{margin:3px 0 2px;padding-inline-start:16px}
+#extw .f{display:flex;align-items:center;gap:6px;margin:2px 8px 8px;padding:5px 9px;border-radius:9px;background:#1b2530;color:#e9f2f8;font-weight:800;font-size:11.5px}
+#extw .f i{font-style:normal;font-size:14px}
 @media (prefers-reduced-motion:reduce){#extw .c{animation:none}}
 `;
     document.head.appendChild(s);
@@ -278,12 +278,12 @@
     const en = window.I18N && I18N.lang === "en";
     el.dir = en ? "ltr" : "rtl";
     el.innerHTML = `<div class="c">
-<div class="h"><b>🧯</b><span>${T("ممر طفاية الحريق مسدود!", "The path to the fire extinguisher is blocked!")}</span></div>
+<div class="h"><b>🧯</b><span>${T("ممر الطفاية مسدود!", "Extinguisher path blocked!")}</span></div>
 <div class="b">${T(
-      "عرقلة الوصول إلى طفاية الحريق <strong>تؤخّر الإطفاء في الثواني الأولى الحاسمة</strong>، فتنتشر النار وتتعرض الأرواح والشحنات للخطر.<ul><li>يجب أن يبقى أمام معدات الإطفاء <strong>ممر خالٍ دائماً</strong> — لا صناديق ولا منصات.</li><li>المنطقة المخططة بالأحمر أمام العمود تعني: ممنوع الوضع هنا.</li></ul>",
-      "Blocking access to an extinguisher <strong>delays the first, critical seconds of firefighting</strong>, letting the fire spread and putting people and cargo at risk.<ul><li>Firefighting equipment must <strong>always keep a clear path</strong> — no boxes, no pallets.</li><li>The red-striped area in front of the post means: never place anything here.</li></ul>",
+      "حجب الطفاية <strong>يؤخّر الإطفاء</strong> فتنتشر النار وتتعرض الأرواح للخطر.<ul><li>أمام معدات الإطفاء <strong>ممر خالٍ دائماً</strong>: لا صناديق فوق المنطقة المخططة.</li></ul>",
+      "A blocked extinguisher <strong>delays firefighting</strong>, so the fire spreads and lives are put at risk.<ul><li>Always keep <strong>a clear path</strong> to firefighting equipment: nothing on the striped area.</li></ul>",
     )}</div>
-<div class="f"><i>👷</i><span>${T("عامل في الطريق بعربة رفع المنصات لنقلها إلى منطقة التخزين المؤقت…", "A worker is on the way with a pallet truck to move it to temporary storage…")}</span></div>
+<div class="f"><i>👷</i><span>${T("عامل في الطريق لنقلها بعربة المنصات…", "A worker is coming to move it with a pallet truck…")}</span></div>
 </div>`;
     requestAnimationFrame(() => el.classList.add("on"));
     clearTimeout(warnT);
