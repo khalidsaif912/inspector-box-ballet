@@ -1214,7 +1214,7 @@ mesh(new THREE.BoxGeometry(W + 0.1, 0.35, 0.25), steel, cx, 0.175, -11.8);
 if(document.fonts && document.fonts.load) document.fonts.load('900 40px Cairo').then(() => Z.forEach(z => { if(z.hz && z.signCv) drawZoneSign(z); })).catch(() => {});
 // ===== غرفة التجميد: غرفة معزولة على يسار المستودع بباب منزلق مقفل (يُفتح بحل اللغز) =====
 const frzP = { active: false, cells: [], moves: 0, solved: false, timer: 0, t: 0, raf: 0, last: 0 };
-const uldP = { active: false, done: false, pieces: [], loc: {}, sel: null, t: 0, raf: 0, last: 0, closing: 0, tries: 0 };
+const uldP = { active: false, done: false, lvDone: 0, level: 1, pieces: [], loc: {}, sel: null, t: 0, raf: 0, last: 0, closing: 0, tries: 0 };
 const cardP = { active: false, deck: [], open: [], matched: new Set(), t: 0, lock: false, mistakes: 0, wild: false, raf: 0, last: 0, closing: 0 };
 const jam = { active: false, siren: 0 };
 const hv = { done: false, failed: false, item: null };
@@ -3213,6 +3213,7 @@ const ULD_NAMES = {
   PEF: ['💐', 'زهور', 'Flowers'],
   PIL: ['💊', 'أدوية', 'Pharmaceuticals'],
   VAL: ['💎', 'بضائع ثمينة', 'Valuable cargo'],
+  RRY: [null, 'مواد مشعة (فئة 7)', 'Radioactive material (class 7)'],
   ICE: [null, 'ثلج جاف UN1845', 'Dry ice UN1845'],
   RCL: [null, 'سوائل مبرّدة (Cryogenic)', 'Cryogenic liquid']
 };
@@ -3221,9 +3222,11 @@ function uldFlight(){ return gameRules.cao.flightFor(Math.floor(evt.t * 7)); }
 function uldText(){
   const U = gameRules.uld, f = uldP.flight || uldFlight();
   $('uld-title').textContent = I18N.T('تحميل ULD — ' + f.id + ' ' + f.from + '→' + f.to + ' (ركاب)', 'ULD load — ' + f.id + ' ' + f.from + '→' + f.to + ' (pax)');
-  $('uld-sub').textContent = I18N.T(U.seconds + ' ث · +' + U.reward + ' · فشل −' + U.failPenalty + ' · ترك −' + U.quitPenalty, U.seconds + 's · +' + U.reward + ' · fail −' + U.failPenalty + ' · quit −' + U.quitPenalty);
+  const lv = uldP.level || 1;
+  $('uld-sub').textContent = I18N.T('المرحلة ' + lv + '/3 · ' + U.secondsFor(lv) + ' ث · +' + U.rewardFor(lv) + ' · فشل −' + U.failFor(lv) + ' · ترك −' + U.quitFor(lv), 'Level ' + lv + '/3 · ' + U.secondsFor(lv) + 's · +' + U.rewardFor(lv) + ' · fail −' + U.failFor(lv) + ' · quit −' + U.quitFor(lv));
   $('uld-rules').innerHTML = [
     I18N.T('لا تجاور فئتين متعارضتين في الجدول <bdi dir="ltr">9.3.A (IATA DGR 67)</bdi> — القطري مسموح', 'No incompatible neighbours per Table 9.3.A (IATA DGR 67) — diagonal OK'),
+    I18N.T('وفق ملصق الفرز: الرفات HUM بعيد عن الأغذية EAT والحيوانات AVI والأعضاء LHO · المشع RRY بعيد عن الأفلام والبيض والحيوانات والأعضاء · ICE وRCL بعيدان عن AVI وHEG', 'Per the segregation poster: HUM away from EAT, AVI and LHO · RRY away from FIL, HEG, AVI and LHO · ICE and RCL away from AVI and HEG'),
     I18N.T('طرود الفئة الواحدة لا تتعارض فيما بينها', 'Packages of the same class never clash with each other'),
     I18N.T('رحلة ركاب: نزّل كل CAO — ولا متفجرات إلا 1.4S (DGR 9.3.2.2.1)', 'Pax flight: off-load all CAO — no explosives except 1.4S (DGR 9.3.2.2.1)')
   ].map(t => '<li>' + t + '</li>').join('');
@@ -3400,10 +3403,12 @@ document.addEventListener('keydown', e => {
 });
 if(uldEl.undo) uldEl.undo.addEventListener('click', uldUndo);
 if(uldEl.reset) uldEl.reset.addEventListener('click', uldClear);
+function uldNextLevel(){ return Math.min(3, (uldP.lvDone || 0) + 1); }
 function uldOpen(){
   if(uldP.active || gameRules.uld.locked) return;
-  const U = gameRules.uld, b = U.build(Math.random);
-  uldP.active = true; uldP.closing = 0; uldP.t = U.seconds; uldP.sel = null; uldP.tries = 0;
+  const U = gameRules.uld, lv = uldNextLevel(), b = U.build(Math.random, lv);
+  uldP.level = lv; uldP.max = U.secondsFor(lv);
+  uldP.active = true; uldP.closing = 0; uldP.t = uldP.max; uldP.sel = null; uldP.tries = 0;
   uldP.pieces = b.pieces; uldP.loc = {}; uldP.flight = uldFlight(); uldP.hints = 0; uldP.hintId = null;
   uldEl.grid.classList.remove('solved');
   for(const p of b.pieces) uldP.loc[p.id] = 'tray';
@@ -3419,7 +3424,7 @@ function uldTick(now){
   if(!uldP.active) return;
   const dt = Math.min(.1, (now - uldP.last) / 1000); uldP.last = now;
   if(!document.hidden && !uldP.closing) uldP.t -= dt;
-  const f = Math.max(0, uldP.t / gameRules.uld.seconds);
+  const f = Math.max(0, uldP.t / (uldP.max || gameRules.uld.seconds));
   uldEl.fill.style.transform = 'scaleX(' + f + ')';
   uldEl.bar.classList.toggle('low', uldP.t <= 15);
   uldEl.time.textContent = Math.max(0, Math.ceil(uldP.t)) + I18N.T(' ث', 's');
@@ -3448,13 +3453,13 @@ if(uldEl.ok) uldEl.ok.addEventListener('click', uldSubmit);
 /* --- تلميحات (3 × −50) وزر الحل (−100). الخصم كامل حتى لو صار الرصيد سالباً --- */
 const ULD_WHY = {
   toxic: ['السموم 6.1 والمعدية 6.2 لا تجاور الأغذية ولا الحيوانات (DGR 9.3.11)', 'Toxic 6.1 / infectious 6.2 never next to food or animals (DGR 9.3.11)'],
-  hum: ['الرفات البشري HUM لا يجاور الأغذية ولا الحيوانات الحية (ملاحظة 5)', 'Human remains (HUM) never next to food or live animals (note 5)'],
+  hum: ['الرفات البشري HUM لا يجاور الأغذية ولا الحيوانات الحية ولا الأعضاء البشرية LHO (ملاحظة 5)', 'Human remains (HUM) never next to food, live animals or human organs/blood LHO (note 5)'],
   'avi-food': ['الحيوانات الحية لا تُحمَّل قرب الأغذية غير المحكمة الإغلاق (ملاحظة 5)', 'Live animals not close to food unless hermetically sealed (note 5)'],
   'avi-lab': ['حيوانات المختبر تُفصل عن باقي الحيوانات (ملاحظة 6)', 'Laboratory animals are kept apart from other animals (note 6)'],
   'avi-pets': ['الحيوانات المتعادية طبيعياً تُفصل: القطط والكلاب (ملاحظة 6)', 'Natural enemies are segregated: cats and dogs (note 6)'],
   ice: ['الثلج الجاف ICE يطلق CO₂: لا يجاور الحيوانات ولا البيض المخصب (60 سم على الأقل)', 'Dry ice (ICE) gives off CO₂: not next to animals or hatching eggs (60 cm minimum)'],
-  rcl: ['السوائل المبرّدة RCL لا تجاور الحيوانات الحية (60 سم على الأقل)', 'Cryogenic liquid (RCL) not next to live animals (60 cm minimum)'],
-  rry: ['المواد المشعة بعيداً عن الحيوانات والبيض المخصب (ملاحظة 4) والأفلام (ملاحظة 3)', 'Radioactive material away from animals and hatching eggs (note 4) and film (note 3)'],
+  rcl: ['السوائل المبرّدة RCL لا تجاور الحيوانات الحية ولا البيض المخصب (ملاحظة 7)', 'Cryogenic liquid (RCL) not next to live animals or hatching eggs (note 7)'],
+  rry: ['المواد المشعة بعيداً عن الحيوانات والبيض المخصب والأعضاء الحية (ملاحظة 4) والأفلام (ملاحظة 3)', 'Radioactive material away from animals, hatching eggs and living organs (note 4) and film (note 3)'],
   iata: ['فئتان متعارضتان في الجدول 9.3.A: لا تُرصّان متجاورتين (DGR 9.3.2.1.1)', 'Incompatible classes in Table 9.3.A: never stowed next to each other (DGR 9.3.2.1.1)']
 };
 function uldCharge(cost, tag){
@@ -3541,24 +3546,42 @@ function uldHide(){
   uldEl.root.style.display = 'none'; uldP.active = false; uldP.closing = 0; uldP.sel = null; cancelAnimationFrame(uldP.raf); uldDragCancel();
 }
 function uldWin(){
-  const U = gameRules.uld;
+  const U = gameRules.uld, lv = uldP.level || 1, rw = U.rewardFor(lv);
   uldP.closing = 1;
-  fwShow(7); snd('cardwin');
+  /* احتفال كبير يكبر مع المرحلة: ألعاب نارية، اهتزاز، وميض، وسيل من الأيقونات، ونغمات متتالية */
+  fwShow(6 + lv * 4); snd('cardwin');
+  for(let i = 1; i <= lv + 1; i++) setTimeout(() => snd('cardwin', 1 + i * .12), i * 230);
+  addShake(.35 + lv * .12);
   uldEl.grid.classList.add('ok'); uldP.sel = null; uldRender();
-  score += U.reward; const uT = tGain(U.timeBonus);
-  uldP.done = true; uldScreenPaint();
-  spawnFloatTag('+' + U.reward + ' 📋', '#ffd54a', 'big');
+  score += rw; const uT = tGain(U.timeBonus);
+  uldP.lvDone = Math.max(uldP.lvDone || 0, lv); uldP.done = uldP.lvDone >= 3; uldScreenPaint(); uldSignPaint();
+  spawnFloatTag('+' + rw + ' 📋', '#ffd54a', 'big');
+  for(let i = 1; i <= lv; i++) setTimeout(() => spawnFloatTag(['🎉', '🏆', '⭐'][i - 1] + ' ' + I18N.T('ممتاز!', 'Great!'), '#69f0ae', 'big'), i * 380);
+  uldBurst(lv);
   uldEl.info.textContent = I18N.T('✅ خطة سليمة! وقّع المشرف على NOTOC', '✅ Safe plan! The supervisor signed the NOTOC');
-  toast(I18N.T('📋 خطة تحميل ULD معتمدة +' + U.reward + ' و +' + uT + ' ث', '📋 ULD load plan approved +' + U.reward + ' and +' + uT + 's'), '#69f0ae', 2600);
+  const nx = lv < 3 ? I18N.T(' — اللغز التالي في المرحلة ' + (lv + 1), ' — next puzzle at stage ' + (lv + 1)) : I18N.T(' — أنهيت كل مراحل اللغز! 🏆', ' — all puzzle levels done! 🏆');
+  toast(I18N.T('📋 خطة تحميل ULD معتمدة +' + rw + ' و +' + uT + ' ث' + nx, '📋 ULD load plan approved +' + rw + ' and +' + uT + 's' + nx), '#69f0ae', 3600);
   hud();
-  uldEnd('ok', I18N.T('✔ خطة معتمدة', '✔ Plan approved'), I18N.T('+' + U.reward + ' نقطة و +' + uT + ' ث', '+' + U.reward + ' points and +' + uT + 's'));
+  uldEnd('ok', I18N.T(['🎉 أحسنت! خطة معتمدة', '🏆 رائع! خطة معتمدة', '👑 بطل الفرز! خطة معتمدة'][lv - 1], ['🎉 Well done! Plan approved', '🏆 Brilliant! Plan approved', '👑 Segregation master! Plan approved'][lv - 1]), I18N.T('+' + rw + ' نقطة و +' + uT + ' ث', '+' + rw + ' points and +' + uT + 's'));
+}
+/* وابل أيقونات احتفالية فوق الشاشة (DOM خفيف يُزال تلقائياً) */
+function uldBurst(lv){
+  const host = uldEl.root; if(!host) return;
+  const em = ['🎉', '⭐', '✨', '📦', '✈️', '🏆'], n = 14 + lv * 10;
+  for(let i = 0; i < n; i++) setTimeout(() => {
+    if(!uldP.active) return;
+    const e = document.createElement('span'); e.className = 'uld-conf'; e.textContent = em[(Math.random() * em.length) | 0];
+    e.style.left = (8 + Math.random() * 84) + '%'; e.style.setProperty('--dx', ((Math.random() - .5) * 120) + 'px'); e.style.animationDuration = (1.4 + Math.random() * 1.2) + 's';
+    e.style.fontSize = (18 + Math.random() * 22) + 'px'; host.appendChild(e); setTimeout(() => e.remove(), 2800);
+  }, i * 45);
+  host.classList.remove('flash'); void host.offsetWidth; host.classList.add('flash'); setTimeout(() => host.classList.remove('flash'), 900);
 }
 function uldFail(){
-  const U = gameRules.uld, lost = Math.min(score, U.failPenalty);
+  const U = gameRules.uld, fp = U.failFor(uldP.level || 1), lost = Math.min(score, fp);
   uldP.closing = 1;
   score -= lost; snd('error'); addShake(.4); penaltyFx(lost, true);
-  spawnFloatTag('−' + U.failPenalty, '#ff5252', 'big');
-  toast(I18N.T('❌ فشلت خطة تحميل ULD −' + U.failPenalty, '❌ ULD load plan failed −' + U.failPenalty), '#ff5252', 2400);
+  spawnFloatTag('−' + fp, '#ff5252', 'big');
+  toast(I18N.T('❌ فشلت خطة تحميل ULD −' + fp, '❌ ULD load plan failed −' + fp), '#ff5252', 2400);
   hud();
   // نعرض خطة صحيحة ليتعلم اللاعب منها (الغرامة نفسها، بلا مكافأة)
   const sol = U.solve(uldP.pieces);
@@ -3569,19 +3592,19 @@ function uldFail(){
   uldP.sel = null; uldP.pop = null; uldP.hintId = null;
   uldEl.grid.classList.add('failed');
   uldEl.info.textContent = I18N.T('⏱ انتهى الوقت — أقلعت الرحلة بدون الشحنة. هذه خطة صحيحة للتعلّم', '⏱ Time is up — the flight left without the cargo. Here is a correct plan to learn from');
-  uldEnd('failed', I18N.T('⏱ انتهى الوقت', '⏱ Time is up'), I18N.T('هذه هي الخطة الصحيحة · خُصمت ' + U.failPenalty + ' نقطة', 'This is the correct plan · ' + U.failPenalty + ' points deducted'));
+  uldEnd('failed', I18N.T('⏱ انتهى الوقت', '⏱ Time is up'), I18N.T('هذه هي الخطة الصحيحة · خُصمت ' + fp + ' نقطة', 'This is the correct plan · ' + fp + ' points deducted'));
 }
 function uldClose(){
   if(uldP.active && uldP.closing){ uldContinue(); return; }   // بعد النهاية: ✕ = متابعة بلا غرامة
   if(!uldP.active || uldP.closing) return;
-  const q = gameRules.uld.quitPenalty, lost = Math.min(score, q);
+  const q = gameRules.uld.quitFor(uldP.level || 1), lost = Math.min(score, q);
   score -= lost; snd('error'); penaltyFx(lost, false);
   spawnFloatTag('−' + q, '#ff5252', 'big');
   toast(I18N.T('📋 تركت خطة تحميل ULD −' + q, '📋 ULD load plan abandoned −' + q), '#ff8a5c', 2200);
   hud(); uldHide();
 }
 function uldReset(){
-  uldP.done = false; uldP.active = false; uldP.sel = null; cancelAnimationFrame(uldP.raf); clearTimeout(uldP.closing); uldP.closing = 0;
+  uldP.done = false; uldP.lvDone = 0; uldP.level = 1; uldP.active = false; uldP.sel = null; cancelAnimationFrame(uldP.raf); clearTimeout(uldP.closing); uldP.closing = 0;
   if(uldEl.result){ uldEl.result.hidden = true; uldEl.root.classList.remove('ended'); uldEl.grid.classList.remove('ok', 'solved', 'failed'); }
   if(uldEl.root) uldEl.root.style.display = 'none';
   if(typeof uldScreenPaint === 'function') uldScreenPaint();
@@ -3594,15 +3617,27 @@ if(uldEl.root) uldEl.root.addEventListener('pointerdown', e => e.stopPropagation
 const ULD_ST = { x: -29.0, z: 2.7, reach: 3.0, near: false, g: null, scr: null, sign: null, t: 0 };
 function uldScreenPaint(){
   const s = ULD_ST.scr; if(!s) return;
-  const g = s.g, ok = uldP.done, lock = gameRules.uld.locked;
-  g.fillStyle = lock ? '#3b0d0d' : ok ? '#0d3b22' : '#0b1d2b'; g.fillRect(0, 0, 256, 160);
-  g.strokeStyle = lock ? '#ff5c4a' : ok ? '#2fe06d' : '#38c6ff'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 150);
+  const g = s.g, ok = uldP.done, lv = uldNextLevel(), wait = !ok && stage < lv;
+  g.fillStyle = ok ? '#0d3b22' : wait ? '#2b2410' : '#0b1d2b'; g.fillRect(0, 0, 256, 160);
+  g.strokeStyle = ok ? '#2fe06d' : wait ? '#f5c400' : '#38c6ff'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 150);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = lock ? '#ffb0a6' : ok ? '#7dffae' : '#9fe6ff'; g.font = '900 34px ui-monospace,monospace'; g.fillText('ULD PLAN', 128, 44);
-  g.fillStyle = '#fff'; g.font = '900 40px system-ui,sans-serif';
-  g.font = lock ? '900 34px system-ui,sans-serif' : g.font;
-  g.fillText(lock ? '🔒 CLOSED' : ok ? '✓ OK' : '✋ +' + gameRules.uld.reward, 128, 104);
+  g.fillStyle = ok ? '#7dffae' : wait ? '#ffe082' : '#9fe6ff'; g.font = '900 30px ui-monospace,monospace'; g.fillText('ULD PLAN ' + (ok ? 3 : lv - (wait ? 0 : 0)) + '/3', 128, 40);
+  g.fillStyle = '#fff'; g.font = '900 38px system-ui,sans-serif';
+  g.fillText(ok ? '✓ ALL OK' : wait ? '🔒 STAGE ' + lv : '✋ +' + gameRules.uld.rewardFor(lv), 128, 100);
+  g.font = '700 20px system-ui,sans-serif'; g.fillStyle = '#cfe9ff'; g.fillText('✓'.repeat(uldP.lvDone || 0) + '·'.repeat(3 - (uldP.lvDone || 0)), 128, 138);
   s.tex.needsUpdate = true;
+}
+function uldSignPaint(){
+  const sg = ULD_ST.signCv; if(!sg) return;
+  const c = sg.getContext('2d'), lv = uldNextLevel(), ok = uldP.done;
+  c.clearRect(0, 0, 320, 120);
+  c.fillStyle = '#1b2127'; c.fillRect(0, 0, 320, 120);
+  c.strokeStyle = ok ? '#2fe06d' : '#f5c400'; c.lineWidth = 8; c.strokeRect(4, 4, 312, 112);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = ok ? '#7dffae' : '#f5c400'; c.font = '900 46px system-ui,sans-serif'; c.fillText('📋 ULD', 160, 46);
+  c.fillStyle = '#fff'; c.font = '800 28px system-ui,sans-serif';
+  c.fillText(ok ? I18N.T('اكتملت كل المراحل ✓', 'All levels done ✓') : I18N.T('خطة التحميل +' + gameRules.uld.rewardFor(lv), 'Load plan +' + gameRules.uld.rewardFor(lv)), 160, 92);
+  if(ULD_ST.signTex) ULD_ST.signTex.needsUpdate = true;
 }
 function uldStationBuild(){
   const g = new THREE.Group(); g.position.set(ULD_ST.x, 0, ULD_ST.z); g.rotation.y = Math.PI / 2;   // الواجهة نحو داخل المستودع (+x)
@@ -3645,13 +3680,14 @@ function uldStationBuild(){
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillStyle = '#f5c400'; c.font = '900 46px system-ui,sans-serif'; c.fillText('📋 ULD', 160, 46);
   c.fillStyle = '#fff'; c.font = '800 28px system-ui,sans-serif'; c.fillText(I18N.T('خطة التحميل +' + gameRules.uld.reward, 'Load plan +' + gameRules.uld.reward), 160, 92);
-  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: rawTex(sc), transparent: true, depthTest: false }));
+  ULD_ST.signCv = sc; ULD_ST.signTex = rawTex(sc);
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: ULD_ST.signTex, transparent: true, depthTest: false }));
   sign.scale.set(2.4, .9, 1); sign.position.set(0, 3.1, -.3); sign.renderOrder = 5; g.add(sign);
   ULD_ST.sign = sign;
   S.add(g); ULD_ST.g = g;
   /* جسم المحطة صلب: المنصة (عمق محلي −1.45…+0.9 ⇒ x عالمي) والعرض ±1.3 ⇒ z عالمي */
   STATIC_OBSTACLES.push({ minX: ULD_ST.x - 1.45, maxX: ULD_ST.x + .95, minZ: ULD_ST.z - 1.3, maxZ: ULD_ST.z + 1.3 });
-  uldScreenPaint();
+  uldScreenPaint(); uldSignPaint();
 }
 uldStationBuild();
 function uldStationNear(){ return Math.hypot(px.x - ULD_ST.x, px.z - ULD_ST.z) < ULD_ST.reach; }
@@ -3660,19 +3696,24 @@ function uldCanOpen(){
 }
 function uldStationUse(){
   if(gameRules.uld.locked){ snd('error'); toast(I18N.T('🔒 محطة خطة تحميل ULD مغلقة مؤقتاً — قيد المراجعة', '🔒 The ULD load-plan station is closed for now — under review'), '#ff8a5c', 2000); return; }
-  if(uldP.done){ toast(I18N.T('✅ خطة تحميل هذه الوردية معتمدة مسبقاً', '✅ This shift’s load plan is already approved'), '#69f0ae', 1800); return; }
+  if(uldP.done){ toast(I18N.T('🏆 أنهيت مراحل لغز ULD الثلاث في هذه الوردية', '🏆 You finished all three ULD levels this shift'), '#69f0ae', 1800); return; }
+  const lv = uldNextLevel();
+  if(stage < lv){ snd('error'); toast(I18N.T('🔒 لغز ULD رقم ' + lv + ' يُفتح في المرحلة ' + lv + ' من الوردية', '🔒 ULD puzzle ' + lv + ' unlocks at shift stage ' + lv), '#ffd54a', 2200); return; }
   if(!uldCanOpen()){ snd('error'); toast(I18N.T('⏳ ليس الآن — أنهِ ما بين يديك أولاً', '⏳ Not now — finish what you’re doing first'), '#ffd54a', 1600); return; }
   uldOpen();
 }
 function uldStationTick(dt){
   if(!ULD_ST.g) return;
   ULD_ST.t += dt;
+  if(ULD_ST.paintedStage !== stage || ULD_ST.paintedLv !== (uldP.lvDone || 0)){ ULD_ST.paintedStage = stage; ULD_ST.paintedLv = uldP.lvDone || 0; uldScreenPaint(); uldSignPaint(); }
   if(ULD_ST.sign) ULD_ST.sign.position.y = 3.1 + Math.sin(ULD_ST.t * 2.2) * .08;
   const nr = run && !FD.on && uldStationNear();
   if(nr && !ULD_ST.near && !uldP.active){
+    const lv = uldNextLevel();
     if(gameRules.uld.locked) toast(I18N.T('🔒 محطة خطة تحميل ULD مغلقة مؤقتاً — قيد المراجعة', '🔒 The ULD load-plan station is closed for now — under review'), '#ff8a5c', 2000);
-    else if(uldP.done) toast(I18N.T('✅ خطة ULD معتمدة لهذه الوردية', '✅ ULD plan approved for this shift'), '#69f0ae', 1400);
-    else toast(I18N.T('📋 محطة خطة تحميل ULD — اضغط ✋ للبدء (+' + gameRules.uld.reward + ')', '📋 ULD load-plan station — press ✋ to start (+' + gameRules.uld.reward + ')'), '#ffd54a', 2400);
+    else if(uldP.done) toast(I18N.T('🏆 أنهيت كل مراحل لغز ULD', '🏆 All ULD levels done'), '#69f0ae', 1400);
+    else if(stage < lv) toast(I18N.T('🔒 لغز ULD رقم ' + lv + ' يُفتح في المرحلة ' + lv, '🔒 ULD puzzle ' + lv + ' unlocks at stage ' + lv), '#ffd54a', 2000);
+    else toast(I18N.T('📋 محطة خطة تحميل ULD (' + lv + '/3) — اضغط ✋ للبدء (+' + gameRules.uld.rewardFor(lv) + ')', '📋 ULD load-plan station (' + lv + '/3) — press ✋ to start (+' + gameRules.uld.rewardFor(lv) + ')'), '#ffd54a', 2600);
   }
   ULD_ST.near = nr;
 }

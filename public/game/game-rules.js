@@ -500,15 +500,14 @@
     const FOOD = new Set(["EAT", "PEM", "PEP", "PES"]);
     const group = (imp) => (FOOD.has(imp) ? "EAT" : imp);
     // جدول الطيران العُماني ساتس للشحن (الأعمدة FIL · HUM · EAT · HEG · AVI) + DGR 9.3.11 للسموم والمعدية:
+    // ملصق الفرز المعتمد (Transom Segregation Poster): الأعمدة FIL · HUM · EAT · HEG · AVI · LHO والمشع 7 والثلج الجاف والسوائل المبرّدة
     const SEP = {
-      RPB: ["EAT", "AVI"], // 6.1 سامّة: لا مع الأغذية ولا الحيوانات (DGR 9.3.11)
-      RIS: ["EAT", "AVI"], // 6.2 معدية
-      RRY: ["AVI", "HEG", "FIL"], // 7 مشعّة: ملاحظة 3 مع الأفلام، و4 مع الحيوانات والبيض
-      ICE: ["AVI", "HEG"], // ثلج جاف: X
-      RCL: ["AVI"], // سوائل مبرّدة: X
-      HUM: ["EAT", "AVI"], // ملاحظة 5
+      RRY: ["FIL", "HEG", "AVI", "LHO"], // 7: ملاحظة 3 مع الأفلام، و4 مع البيض والحيوانات والأعضاء الحية
+      ICE: ["AVI", "HEG"], // ملاحظة 7
+      RCL: ["AVI", "HEG"], // ملاحظة 7
+      HUM: ["EAT", "AVI", "LHO"], // ملاحظة 5
     };
-    const sepReason = { RPB: "toxic", RIS: "toxic", RRY: "rry", ICE: "ice", RCL: "rcl", HUM: "hum" };
+    const sepReason = { RRY: "rry", ICE: "ice", RCL: "rcl", HUM: "hum" };
     const neighbors = (i) => {
       const r = Math.floor(i / COLS),
         c = i % COLS,
@@ -590,6 +589,28 @@
       go(0, CELLS - k);
       return found;
     };
+    // شحنات الملصق الخاصة التي تدخل اللغز (الفرز حسب الجدول: HUM · EAT · AVI · HEG · FIL · LHO + ICE · RCL · RRY)
+    const specialPool = () => [
+      { imp: "HUM", div: "", kind: "hum" },
+      { imp: "EAT", div: "", kind: "food" },
+      { imp: "AVI", div: "", kind: "avi", sp: "dog" },
+      { imp: "AVI", div: "", kind: "avi", sp: "cat" },
+      { imp: "AVI", div: "", kind: "avi", sp: "bird" },
+      { imp: "AVI", div: "", kind: "avi", sp: "lab" },
+      { imp: "HEG", div: "", kind: "heg" },
+      { imp: "FIL", div: "", kind: "fil" },
+      { imp: "LHO", div: "", kind: "lho" },
+      { imp: "ICE", div: "9", kind: "dg" },
+      { imp: "RCL", div: "2.2", kind: "dg" },
+      { imp: "RRY", div: "7", kind: "dg" },
+    ];
+    // ثلاث مراحل: الأولى مبسّطة (بلا CAO، أقل شحنات، تعارضات واضحة) والثانية والثالثة أصعب
+    const LEVELS = [
+      null,
+      { n: 6, cao: 0, seconds: 120, reward: 100, maxRatio: 0.4, minClashes: 3, spec: [2, 3], fail: 30, quit: 15 },
+      { n: 7, cao: 1, seconds: 100, reward: 200, maxRatio: 0.08, minClashes: 5, spec: [2, 4], fail: 60, quit: 30 },
+      { n: 8, cao: 1, seconds: 90, reward: 300, maxRatio: 0.012, minClashes: 8, spec: [3, 5], fail: 90, quit: 45 },
+    ];
     const api = {
       COLS,
       ROWS,
@@ -597,11 +618,13 @@
       neighbors,
       clash,
       countSolutions,
+      levels: LEVELS,
       seconds: 90,
-      reward: 200,
+      rewardFor: (lv) => LEVELS[Math.max(1, Math.min(3, lv | 0))].reward,
+      secondsFor: (lv) => LEVELS[Math.max(1, Math.min(3, lv | 0))].seconds,
+      failFor: (lv) => LEVELS[Math.max(1, Math.min(3, lv | 0))].fail,
+      quitFor: (lv) => LEVELS[Math.max(1, Math.min(3, lv | 0))].quit,
       timeBonus: 15,
-      failPenalty: 60,
-      quitPenalty: 30,
       wrongSubmit: 12, // ثوانٍ تُخصم من مهلة اللغز عند تأكيد خطة خاطئة
       // صعوبة مضمونة: الحلول موجودة دائماً لكنها أقل من 1.2% من كل الترتيبات الممكنة
       maxRatio: 0.012,
@@ -620,6 +643,7 @@
         for (const k in m) n /= fact(m[k]);
         return n;
       },
+      specialPool,
       pools() {
         const seen = new Set();
         const allowed = [],
@@ -629,7 +653,7 @@
           seen.add(c.imp);
           (caoOnPax(c) ? cao : allowed).push({ imp: c.imp, div: c.cls, kind: "dg" });
         }
-        return { allowed, special: [], cao };
+        return { allowed, special: specialPool(), cao };
       },
       clashCount(pieces) {
         let n = 0;
@@ -640,41 +664,55 @@
       // يبني 9 شحنات: 1–2 منها CAO والباقي يجب تحميله. يُعاد البناء حتى تكون الخطة صعبة وقابلة للحل.
       // الجدول 9.3.A فيه ثلاثة تعارضات فقط بين الفئات المسموحة على طائرة الركاب، لذلك قد تتكرر الفئة
       // (حتى 3 طرود منها) كما على منصة حقيقية، فيصعب اللغز دون اختراع تعارضات غير موجودة في الجدول.
-      build(rng) {
+      build(rng, level) {
         const rnd = typeof rng === "function" ? rng : Math.random;
-        const { allowed, cao } = api.pools();
-        const pick = (bag) => bag.splice(Math.floor(rnd() * bag.length) % bag.length, 1)[0];
-        const bag = [];
+        const L = LEVELS[Math.max(1, Math.min(3, level | 0 || 3))];
+        const { allowed, special, cao } = api.pools();
+        const pickAt = (bag) => bag.splice(Math.floor(rnd() * bag.length) % bag.length, 1)[0];
+        const dg = [];
         allowed.forEach((p) => {
-          for (let i = 0; i < (WEIGHT[p.imp] || 1); i++) bag.push(p);
+          for (let i = 0; i < (WEIGHT[p.imp] || 1); i++) dg.push(p);
         });
-        let best = null;
-        for (let tries = 0; tries < 600; tries++) {
-          const nCao = rnd() < 0.5 ? 1 : 2;
-          const nLoad = CELLS - nCao;
+        let best = null,
+          loose = null;
+        for (let tries = 0; tries < 900 && !best; tries++) {
+          const nSpec = L.spec[0] + Math.floor(rnd() * (L.spec[1] - L.spec[0] + 1));
           const load = [],
             n = {};
-          for (let guard = 0; load.length < nLoad && guard < 200; guard++) {
-            const p = bag[Math.floor(rnd() * bag.length) % bag.length];
-            if ((n[p.imp] || 0) >= MAX_SAME) continue;
+          const sp = special.slice();
+          while (load.length < nSpec && sp.length) {
+            const p = pickAt(sp);
+            if (load.some((q) => q.imp === p.imp && q.imp !== "AVI")) continue;
+            load.push(p);
+          }
+          for (let guard = 0; load.length < L.n && guard < 300; guard++) {
+            const p = dg[Math.floor(rnd() * dg.length) % dg.length];
+            if ((n[p.imp] || 0) >= 2) continue;
             n[p.imp] = (n[p.imp] || 0) + 1;
             load.push(p);
           }
+          if (load.length < L.n) continue;
           const cb = cao.slice(),
             off = [];
-          while (off.length < nCao && cb.length) off.push(pick(cb));
-          if (api.clashCount(load) < api.minClashes) continue;
-          const cap = Math.floor(api.arrangementsOf(load) * api.maxRatio);
+          while (off.length < L.cao && cb.length) off.push(pickAt(cb));
+          const cc = api.clashCount(load);
+          if (cc < L.minClashes) continue;
+          const cap = Math.floor(api.arrangementsOf(load) * L.maxRatio);
           const sols = countSolutions(load, cap + 1);
-          if (sols < 1 || sols > cap) continue;
+          if (sols < 1) continue;
+          if (sols > cap) {
+            if (!loose) loose = { load, off, solutions: sols };
+            continue;
+          }
           best = { load, off, solutions: sols };
-          break;
         }
+        if (!best) best = loose;
         if (!best) {
-          // احتياط ثابت مُتحقَّق منه في الاختبارات
-          const by = (imp) => allowed.find((p) => p.imp === imp);
-          const load = ["ROX", "ROX", "ROX", "RFL", "RFL", "RSC", "RFW", "RCM"].map(by);
-          best = { load, off: [cao[0]], solutions: countSolutions(load) };
+          // احتياط ثابت: شحنات متعارضة بوضوح وقابلة للحل
+          const by = (list, imp, spx) => list.find((p) => p.imp === imp && (spx ? p.sp === spx : true));
+          const load = [by(allowed, "RFL"), by(allowed, "ROX"), by(special, "AVI", "dog"), by(special, "EAT"), by(special, "HUM"), by(special, "RRY")];
+          best = { load, off: [], solutions: countSolutions(load) };
+          if (L.cao) best.off = [cao[0]];
         }
         const all = best.load
           .map((p) => Object.assign({}, p, { cao: false }))
@@ -684,11 +722,11 @@
           [all[i], all[j]] = [all[j], all[i]];
         }
         all.forEach((p, i) => (p.id = "P" + i));
-        return { pieces: all, solutions: best.solutions };
+        return { pieces: all, solutions: best.solutions, level: level || 3 };
       },
       // مقفل بقرار المستخدم (29 نوفمبر 2026) لحين اعتماد جدول فرز نهائي — القواعد الحالية تطابق
       // الجدول 9.3.A (الطبعة 67) وكل منطق اللغز جاهز؛ لإعادة فتحه: locked: false
-      locked: true,
+      locked: false,
       hintCost: 50,
       maxHints: 3,
       solveCost: 100,

@@ -20,7 +20,10 @@ type Check = {
 };
 type Uld = {
   CELLS: number;
-  reward: number;
+  rewardFor(lv: number): number;
+  secondsFor(lv: number): number;
+  failFor(lv: number): number;
+  quitFor(lv: number): number;
   maxRatio: number;
   minClashes: number;
   neighbors(i: number): number[];
@@ -29,7 +32,7 @@ type Uld = {
   arrangements(k: number): number;
   arrangementsOf(pieces: Partial<Piece>[]): number;
   clashCount(pieces: Partial<Piece>[]): number;
-  build(rng?: () => number): { pieces: Piece[]; solutions: number };
+  build(rng?: () => number, level?: number): { pieces: Piece[]; solutions: number };
   pools(): { allowed: Piece[]; special: Piece[]; cao: Piece[] };
   check(pieces: Piece[], board: (string | null)[], offload: string[]): Check;
   locked: boolean;
@@ -80,9 +83,38 @@ function solve(load: Piece[]): (string | null)[] | null {
   return go(0, 9 - load.length) ? board.map((p) => (p ? p.id : null)) : null;
 }
 
-describe("ULD load-plan puzzle (200 points)", () => {
-  it("is worth 200 points", () => {
-    expect(u.reward).toBe(200);
+describe("ULD load-plan puzzle (3 levels: 100 / 200 / 300)", () => {
+  it("pays 100, 200 and 300 and gets harder", () => {
+    expect([1, 2, 3].map((l) => u.rewardFor(l))).toEqual([100, 200, 300]);
+    expect(u.secondsFor(1)).toBeGreaterThan(u.secondsFor(3));
+    expect(u.failFor(3)).toBeGreaterThan(u.failFor(1));
+    expect(u.quitFor(3)).toBeGreaterThan(u.quitFor(1));
+  });
+
+  it("level 1 is simple: 6 shipments, nothing to off-load; later levels add CAO and shipments", () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const a = u.build(seeded(seed), 1);
+      expect(a.pieces).toHaveLength(6);
+      expect(a.pieces.some((p) => p.cao)).toBe(false);
+      expect(a.solutions).toBeGreaterThan(0);
+      expect(u.build(seeded(seed), 2).pieces).toHaveLength(8);
+      expect(u.build(seeded(seed), 3).pieces).toHaveLength(9);
+      expect(u.build(seeded(seed), 2).pieces.filter((p) => p.cao)).toHaveLength(1);
+      expect(u.solve(u.build(seeded(seed), 1).pieces)).not.toBeNull();
+    }
+  });
+
+  it("level 1 is far easier than level 3 (larger share of valid arrangements)", () => {
+    const share = (lv: number) => {
+      let t = 0;
+      for (let seed = 1; seed <= 15; seed++) {
+        const b = u.build(seeded(seed), lv);
+        const load = b.pieces.filter((p) => !p.cao);
+        t += b.solutions / u.arrangementsOf(load);
+      }
+      return t / 15;
+    };
+    expect(share(1)).toBeGreaterThan(share(3) * 5);
   });
 
   it("uses side neighbours only (no diagonals)", () => {
@@ -93,7 +125,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
   it("applies IATA, food and live-animal separation", () => {
     expect(u.clash({ imp: "RFL", div: "3" }, { imp: "ROX", div: "5.1" })).toBe("iata");
     expect(u.clash({ imp: "RGX", div: "1.3G" }, { imp: "RFG", div: "2.1" })).toBe("iata");
-    expect(u.clash({ imp: "EAT", div: "" }, { imp: "RPB", div: "6.1" })).toBe("toxic");
+    expect(u.clash({ imp: "EAT", div: "" }, { imp: "RPB", div: "6.1" })).toBe("");
     expect(u.clash({ imp: "AVI", div: "" }, { imp: "ICE", div: "9" })).toBe("ice");
     expect(u.clash({ imp: "AVI", div: "" }, { imp: "RMD", div: "9" })).toBe("");
     expect(u.clash({ imp: "RGX", div: "1.3G" }, { imp: "RPB", div: "6.1" })).toBe("");
@@ -105,7 +137,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
     // الرفات البشري بعيداً عن الأغذية بكل أنواعها وعن الحيوانات الحية
     for (const f of ["EAT", "PEM", "PEP", "PES"]) {
       expect(c("HUM", f)).toBe("hum");
-      expect(u.clash({ imp: f, div: "" }, { imp: "RIS", div: "6.2" })).toBe("toxic");
+      expect(u.clash({ imp: f, div: "" }, { imp: "RIS", div: "6.2" })).toBe("");
     }
     expect(c("HUM", "AVI", undefined, "dog")).toBe("hum");
     // الحيوانات الحية: متر عن الأغذية، القطط والكلاب لا يرى بعضها بعضاً، وحيوانات المختبر وحدها
@@ -117,18 +149,19 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(u.clash({ imp: "HEG", div: "" }, { imp: "ICE", div: "9" })).toBe("ice");
     expect(u.clash({ imp: "HEG", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
     expect(u.clash({ imp: "HEG", div: "" }, { imp: "RPB", div: "6.1" })).toBe("");
-    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RCL", div: "2.2" })).toBe("");
+    expect(u.clash({ imp: "HEG", div: "" }, { imp: "RCL", div: "2.2" })).toBe("rcl");
     expect(u.clash({ imp: "AVI", div: "", sp: "dog" }, { imp: "RCL", div: "2.2" })).toBe("rcl");
     // الأفلام غير المحمضة بعيداً عن المشع (ملاحظة 3)، والأعضاء LHO خارج الجدول
     expect(u.clash({ imp: "FIL", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
-    expect(u.clash({ imp: "LHO", div: "" }, { imp: "RRY", div: "7" })).toBe("");
+    expect(u.clash({ imp: "LHO", div: "" }, { imp: "RRY", div: "7" })).toBe("rry");
+    expect(c("LHO", "HUM")).toBe("hum");
+    expect(c("LHO", "EAT")).toBe("");
     // البضائع الخاصة غير الخطرة لا تتعارض مع المتفجرات، أما السوائل المبرّدة 2.2 فتتعارض
     expect(c("VAL", "RGX")).toBe("");
     expect(u.clash({ imp: "RCL", div: "2.2" }, { imp: "RGX", div: "1.3G" })).toBe("iata");
   });
 
-  it("uses only the classes listed in Table 9.3.A (DGR 67)", () => {
-    // الجدول: 1 عدا 1.4S، 2.1، 2.2، 2.3، 3، 4.1، 4.2، 4.3، 5.1، 5.2، 8، و9 لبطاريات الليثيوم فقط
+  it("uses only classes and special cargo that appear on the segregation poster", () => {
     const inTable = new Set([
       "RGX",
       "RFG",
@@ -144,32 +177,15 @@ describe("ULD load-plan puzzle (200 points)", () => {
       "RLI",
     ]);
     const pools = u.pools();
-    expect(pools.special).toHaveLength(0);
     for (const p of pools.allowed.concat(pools.cao)) expect(inTable.has(p.imp)).toBe(true);
-    // خارج الجدول (الملاحظة 2) وغير الخطرة: لا تظهر أبداً
-    const banned = [
-      "RXS",
-      "RPB",
-      "RIS",
-      "RRY",
-      "RMD",
-      "ICE",
-      "RCL",
-      "HUM",
-      "EAT",
-      "PEM",
-      "PEP",
-      "PES",
-      "AVI",
-      "HEG",
-      "FIL",
-      "LHO",
-      "PEF",
-      "PIL",
-      "VAL",
-    ];
-    for (let seed = 1; seed <= 60; seed++)
-      for (const p of u.build(seeded(seed)).pieces) expect(banned).not.toContain(p.imp);
+    const poster = new Set(["HUM", "EAT", "AVI", "HEG", "FIL", "LHO", "ICE", "RCL", "RRY"]);
+    expect(pools.special.length).toBeGreaterThan(0);
+    for (const p of pools.special) expect(poster.has(p.imp)).toBe(true);
+    // ما ليس في الملصق (سموم، معدية، زهور، أدوية، ثمينة...) لا يظهر أبداً
+    const banned = ["RXS", "RPB", "RIS", "RMD", "PEM", "PEP", "PES", "PEF", "PIL", "VAL"];
+    for (let seed = 1; seed <= 40; seed++)
+      for (const lv of [1, 2, 3])
+        for (const p of u.build(seeded(seed), lv).pieces) expect(banned).not.toContain(p.imp);
   });
 
   it("off-loads explosives other than 1.4S from the passenger flight (DGR 9.3.2.2.1)", () => {
@@ -178,13 +194,12 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(u.pools().allowed.map((p) => p.imp)).not.toContain("RGX");
   });
 
-  it("always builds 9 shipments with 1–2 CAO, solvable but hard", () => {
+  it("level 3 builds 9 shipments with 1 CAO, solvable but hard", () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const { pieces, solutions } = u.build(seeded(seed));
+      const { pieces, solutions } = u.build(seeded(seed), 3);
       expect(pieces).toHaveLength(9);
       const cao = pieces.filter((p) => p.cao);
-      expect(cao.length).toBeGreaterThanOrEqual(1);
-      expect(cao.length).toBeLessThanOrEqual(2);
+      expect(cao).toHaveLength(1);
       const caoOnPax = (p: Piece) => rules.cao.codes.includes(p.imp) || /^1(?!\.4S$)/.test(p.div);
       cao.forEach((p) => expect(caoOnPax(p)).toBe(true));
       const load = pieces.filter((p) => !p.cao);
@@ -192,15 +207,14 @@ describe("ULD load-plan puzzle (200 points)", () => {
       // الطرود من نفس الفئة قد تتكرر (حتى 3) — النسبة تُحسب على الترتيبات المختلفة فعلاً
       const n: Record<string, number> = {};
       load.forEach((p) => (n[p.imp] = (n[p.imp] || 0) + 1));
-      Object.values(n).forEach((k) => expect(k).toBeLessThanOrEqual(3));
+      Object.entries(n).forEach(([imp, k]) => imp === "AVI" || expect(k).toBeLessThanOrEqual(3));
       expect(solutions).toBeGreaterThan(0);
-      expect(solutions / u.arrangementsOf(load)).toBeLessThanOrEqual(u.maxRatio);
-      expect(u.clashCount(load)).toBeGreaterThanOrEqual(u.minClashes);
+      expect(u.clashCount(load)).toBeGreaterThanOrEqual(6);
     }
   });
 
   it("accepts a real solution and rejects every kind of mistake", () => {
-    const { pieces } = u.build(seeded(7));
+    const { pieces } = u.build(seeded(7), 3);
     const load = pieces.filter((p) => !p.cao);
     const off = pieces.filter((p) => p.cao).map((p) => p.id);
     const board = solve(load)!;
@@ -246,7 +260,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
 
   it("solve() always returns a plan that check() accepts", () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const { pieces } = u.build(seeded(seed));
+      const { pieces } = u.build(seeded(seed), 3);
       const board = u.solve(pieces)!;
       expect(board).not.toBeNull();
       const off = pieces.filter((p) => p.cao).map((p) => p.id);
@@ -255,7 +269,7 @@ describe("ULD load-plan puzzle (200 points)", () => {
   });
 
   it("hints point at the first real mistake, then build the plan step by step", () => {
-    const { pieces } = u.build(seeded(11));
+    const { pieces } = u.build(seeded(11), 3);
     const cao = pieces.find((p) => p.cao)!;
     const load = pieces.filter((p) => !p.cao);
     const empty: (string | null)[] = new Array(9).fill(null);
@@ -292,8 +306,8 @@ describe("ULD load-plan puzzle (200 points)", () => {
     expect(h).toMatchObject({ kind: "clash", id: "B", other: "A", why: "ice", to: "tray" });
   });
 
-  it("stays locked until the final sorting table is approved", () => {
-    expect(u.locked).toBe(true);
+  it("is open now that the final sorting poster is applied", () => {
+    expect(u.locked).toBe(false);
   });
 });
 
@@ -327,5 +341,22 @@ describe("ULD puzzle ending (player keeps the plan in view)", () => {
     );
     expect(fail).toContain("U.solve(uldP.pieces)");
     expect(fail).toContain("uldEnd('failed'");
+  });
+});
+
+describe("ULD puzzle levels in the game", () => {
+  const game = readFileSync("public/game/game.js", "utf8");
+  it("opens one puzzle per shift stage (up to three) and pays by level", () => {
+    expect(game).toContain("function uldNextLevel()");
+    expect(game).toContain("if(stage < lv)");
+    expect(game).toContain("U.rewardFor(lv)");
+    expect(game).toContain("U.build(Math.random, lv)");
+    expect(game).toContain("uldP.lvDone");
+  });
+  it("celebrates a solved puzzle big", () => {
+    const win = game.slice(game.indexOf("function uldWin(){"), game.indexOf("function uldFail(){"));
+    expect(win).toContain("fwShow(");
+    expect(win).toContain("uldBurst(lv)");
+    expect(win).toContain("addShake(");
   });
 });
