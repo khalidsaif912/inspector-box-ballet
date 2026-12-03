@@ -227,6 +227,33 @@ tr.top1 td{background:#fff3cd!important}
 .pw-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pw-eye .off{display:none}.pw.show .pw-eye .on{display:none}.pw.show .pw-eye .off{display:block}
 @media (max-width:640px){.wipe .pw{flex:1 1 100%}}
+
+/* ===== تنظيم لوحة الإدارة: بطاقة دخول مستقلة، رأس مرتّب، تبويبات مجمّعة ===== */
+.sheet:has(#gate:not([hidden])){max-width:440px;margin-top:max(6vh,16px)}
+#gate{margin:0 auto;padding:22px 8px 14px;max-width:none}
+#gate h1{font-size:24px}
+.gate-ic{width:62px;height:62px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;box-shadow:0 4px 0 rgba(18,33,46,.25)}
+#gate .sub{margin-bottom:6px}
+#gate form{display:grid;gap:4px;text-align:center}
+#gate .err{margin:0;min-height:22px;font-size:13px}
+#gate .btn.red{width:100%;height:46px;font-size:16px}
+#gate .inst{margin-top:12px}
+header{align-items:flex-start}
+.hbtns{min-width:min(100%,320px)}
+.btn.danger{background:#fff;color:var(--red);border:2px solid var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+.stats{margin-bottom:14px}
+nav{gap:6px;padding-bottom:12px;border-bottom:2px solid #cfd8df;margin-bottom:12px}
+nav button.adm{border-color:var(--blue);color:var(--blue)}
+nav button.adm[aria-selected=true]{background:var(--blue);color:#fff}
+nav button.adm.first{margin-inline-start:auto}
+@media (max-width:640px){
+  nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;white-space:nowrap}
+  nav button.adm.first{margin-inline-start:0}
+  header h1{font-size:22px}
+}
 </style>
 </head>
 <body>
@@ -238,6 +265,7 @@ tr.top1 td{background:#fff3cd!important}
 </div>
 <main class="sheet">
 <section id="gate">
+<div class="gate-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div>
 <h1 data-k="title">لوحة الإدارة</h1>
 <p class="sub" data-k="gate">أدخل الرمز السري للإدارة</p>
 <form id="gf"><input id="code" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" dir="ltr" aria-label="كلمة مرور الإدارة"><p class="err" id="gerr" role="alert"></p><button class="btn red" type="submit" data-k="enter">دخول</button></form>
@@ -247,7 +275,7 @@ tr.top1 td{background:#fff3cd!important}
 <section id="app" hidden>
 <header>
 <div><h1 data-k="title">لوحة الإدارة</h1><p class="sub" id="upd"></p></div>
-<div class="hbtns"><div class="hrow"><button class="btn lang" id="lang" type="button" aria-label="Language">EN</button><button class="btn" id="refresh" type="button" data-k="refresh">تحديث</button><button class="btn ghost" id="lock" type="button" data-k="lock">قفل</button></div><div class="hrow"><button class="btn" id="wipeBtn" type="button" data-k="wipeBtn">مسح الأرقام</button><button class="btn inst" id="inst" type="button" data-k="inst" hidden>تثبيت</button></div></div>
+<div class="hbtns"><div class="hrow"><button class="btn lang" id="lang" type="button" aria-label="Language">EN</button><button class="btn" id="refresh" type="button" data-k="refresh">تحديث</button><button class="btn ghost" id="lock" type="button" data-k="lock">قفل</button></div><div class="hrow"><button class="btn danger" id="wipeBtn" type="button" data-k="wipeBtn">مسح الأرقام</button><button class="btn inst" id="inst" type="button" data-k="inst" hidden>تثبيت</button></div></div>
 <p class="ins-hint" id="ins-hint" hidden></p>
 </header>
 <section id="wipe" class="wipe" hidden>
@@ -266,8 +294,8 @@ tr.top1 td{background:#fff3cd!important}
 <button role="tab" data-t="scores" aria-selected="false" data-k="t_scores">كل النتائج</button>
 <button role="tab" data-t="guests" aria-selected="false" data-k="t_guests">الضيوف</button>
 <button role="tab" data-t="absent" aria-selected="false" data-k="t_absent">لم يدخلوا بعد</button>
-<button role="tab" data-t="quiz" aria-selected="false" data-k="t_quiz">أسئلة المفتش</button>
-<button role="tab" data-t="cfg" aria-selected="false" data-k="t_cfg">إعدادات اللعبة</button>
+<button role="tab" class="adm first" data-t="quiz" aria-selected="false" data-k="t_quiz">أسئلة المفتش</button>
+<button role="tab" class="adm" data-t="cfg" aria-selected="false" data-k="t_cfg">إعدادات اللعبة</button>
 </nav>
 <div class="tools"><input id="q" type="search" data-kp="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو القسم"></div>
 <div class="tw" id="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
