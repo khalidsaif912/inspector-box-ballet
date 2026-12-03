@@ -117,6 +117,8 @@
           model.traverse(function (o) {
             var m = /(Left|Right)(UpLeg|Leg|Foot|Arm|ForeArm|Hand)$/.exec(o.name);
             if (m && o.isBone) sb[m[1] + m[2]] = o;
+            if (o.isBone && /mixamorigNeck$/.test(o.name)) sb.Neck = o;
+            if (o.isBone && /mixamorigHips$/.test(o.name)) sb.Hips = o;
           });
           /* ===== حمل الطرد بالذراعين (opts.carryIK) =====
              فوق حركة الأرجل (وقوف أو جري) نثني الذراعين بـ IK بعظمتين: الكفّان على جانبي الطرد عند أسفل الصدر،
@@ -165,7 +167,10 @@
           // أين تكون الكفّان (بإحداثيات root): ارتفاع أسفل الصدر، أمامه قليلاً، بعرض الطرد
           function ikTargets() {
             var Ln = ikR.len;
-            return { y: ikR.sy - (cIK.drop || 0.62) * Ln, f: (cIK.fwd || 0.5) * Ln, hw: cIK.half || 0.3 };
+            /* عند الجري يميل الجذع للأمام: ندفع اليدين والطرد معه بنسبة leanK فيبقى المرفقان منثنيين والطرد ملاصقاً للصدر بدل أن يخترقه الجسم */
+            var lean = 0;
+            if (cIK.leanK && sb.Neck && sb.Hips) { sb.Neck.getWorldPosition(iv.a); sb.Hips.getWorldPosition(iv.b); root.worldToLocal(iv.a); root.worldToLocal(iv.b); lean = Math.max(0, iv.a.z - iv.b.z + 0.077) * cIK.leanK; }
+            return { y: ikR.sy - (cIK.drop || 0.62) * Ln, f: (cIK.fwd || 0.5) * Ln + lean, hw: cIK.half || 0.3 };
           }
           /* أصابع مقبوضة على جانبي الطرد: تُلفّ كل سلاميات الأصابع بقدر ثابت بدل الكف المفتوح */
           var fgB = null, fgQ = new THREE.Quaternion(), fgAx = new THREE.Vector3();

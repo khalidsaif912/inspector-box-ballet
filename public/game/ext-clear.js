@@ -441,10 +441,13 @@
     return out;
   }
   function solidAt(x, z, r, goal, ppl) {
+    // عَلِق طويلاً (مثلاً عند الباب بقرب منطقة التجمع): يمرّ ثوانيَ قليلة عبر الأجسام ولا يتجمد إلى الأبد
+    const gh = E.ghostUntil > E.clock;
     const ign = (ox, oz) => goal && Math.hypot(ox - goal.x, oz - goal.z) < goal.r;
     if ((x < IN.minX + r || x > IN.maxX - r || z < IN.minZ + r || z > IN.maxZ - r) && Math.abs(z - 6) > 2.2) return "wall";
     // ممر باب الرصيف (z≈6 عند الجدارين): فيه حاجز خفي يمنع اللاعب من الخروج، والعامل يدخل ويخرج منه
     const doorLane = Math.abs(x) > 29.9 && Math.abs(z - 6) < 1.3;
+    if (gh) return null;
     if (typeof STATIC_OBSTACLES !== "undefined" && !doorLane)
       for (const o of STATIC_OBSTACLES)
         if (x + r > o.minX && x - r < o.maxX && z + r > o.minZ && z - r < o.maxZ && !ign((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2)) return "static";
@@ -1024,6 +1027,11 @@
       if (E.carryItem) dropCarried();
       if (E.jack) E.jack.children.filter((c) => c.name === "cargo-pallet").forEach((c) => c.parent.remove(c));
       vanish();
+    }
+    // حارس التعليق: على عمل ولا يتحرك أكثر من 5 ث → يتجاوز العوائق 3 ث
+    if (E.job && E.shown) {
+      if (Math.hypot(E.x - (E.wdX || 0), E.z - (E.wdZ || 0)) > 0.35) { E.wdX = E.x; E.wdZ = E.z; E.wdT = 0; }
+      else if ((E.wdT = (E.wdT || 0) + dt) > 5) { E.wdT = 0; E.ghostUntil = E.clock + 3; }
     }
     if (E.job) {
       const s = E.job.steps[0];

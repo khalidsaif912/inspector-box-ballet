@@ -645,6 +645,8 @@
     if (!blocker && !inside && !staticFree(ctx, nx, nz, R_BODY * 0.8)) blocker = { x: nx, z: nz, kind: "static" };
     // موظف آخر واقف أمامه منذ 5 ث (الفتّان، الموظف المتجول، العامل): يكمل طريقه بجانبه بدل التجمد وجهاً لوجه
     if (blocker && blocker.kind === "staff" && S.blockedT > 5) blocker = null;
+    // الإخلاء عند إنذار الحريق: اللاعب يقف غالباً عند منطقة التجمع قرب الباب فيحجب الممر؛ لا ينتظره بل يتجاوزه بعد لحظة كي لا يتجمد هناك
+    if (blocker && S.after === "exit" && S.blockedT > 1.2) blocker = null;
     if (blocker) {
       S.blockedT += dt;
       play("Idle_3", FADE);

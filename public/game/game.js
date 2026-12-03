@@ -1377,7 +1377,7 @@ const MIX = {
   robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
     /* الحمل: الأرجل من الوقوف أو الجري، والذراعان بـ IK على جانبي الطرد (carryIK) فيبدو ممسكاً به فعلاً */
     rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Running' },
-      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.6, half: 0.4, holdBack: 0.15, curl: { fing: 1.1, thumb: 0.6, axis: [0, 0, -1], thumbAxis: [0, 0, -1], mirror: false } } } }
+      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.38, half: 0.4, holdBack: 0.2, leanK: 0.9, curl: { fing: 1.1, thumb: 0.6, axis: [0, 0, -1], thumbAxis: [0, 0, -1], mirror: false } } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */
@@ -2542,6 +2542,16 @@ const obs=[{x:fk.position.x,z:fk.position.z,r:FK_HX}];
 if(inspector.active && inspector.g.visible) obs.push({x:inspector.g.position.x,z:inspector.g.position.z,r:.7});
 /* اللاعب الماشي عائق أيضاً: تنحرف عنه بدل أن تصدمه (أثناء القيادة يكفي عائق الرافعة أعلاه) */
 if(!FD.on) obs.push(gameRules.playerObstacle(px.x, px.z));
+/* وتتفادى أيضاً الموظفين (عامل الشحن وعربته، عامل النظافة، الموظف المتجول، الفتّان) والطرود الثقيلة على الأرض */
+for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Reporter && Reporter.state, window.Janitor && Janitor.state]){
+  if(w && w.shown && isFinite(w.x) && isFinite(w.z)) obs.push({x:w.x, z:w.z, r:.75});
+}
+{ const ec = window.ExtClear && ExtClear.state;
+  if(ec && ec.shown && ec.jackOn && ec.jack){ const jp = ec.jack.getWorldPosition(new THREE.Vector3()); obs.push({x:jp.x, z:jp.z, r:1.3}); } }
+for(const it of items){
+  if(!it.m || !it.data || !it.data.isHeavy || it.st==='held' || it.st==='lifting' || it.st==='belt' || it.m.position.y>1.6) continue;
+  obs.push({x:it.m.position.x, z:it.m.position.z, r:1.2});
+}
 for(let i=0;i<steps;i++){
 gameRules.dodge(truckState,step,obs);
 const before=gameRules.position(truckState), event=gameRules.advance(truckState,step,px.z), after=gameRules.position(truckState);
