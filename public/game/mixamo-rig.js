@@ -443,6 +443,8 @@
             (gltf.animations || []).forEach(function (clip) {
               clip.tracks.forEach(function (t) {
                 if (/Hips\.position$/.test(t.name)) { var v = t.values, x0 = v[0], z0 = v[2]; for (var i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+                // الوقفة (Idle_3): نثبّت دوران الحوض كي لا يتمايل الجسم كله، فتبقى الحركة في النفس والرأس فقط
+                if (opts.stiffIdle && clip.name === 'Idle_3' && /Hips\.quaternion$/.test(t.name)) { var q = t.values; for (var j = 4; j < q.length; j += 4) { q[j] = q[0]; q[j + 1] = q[1]; q[j + 2] = q[2]; q[j + 3] = q[3]; } }
               });
               var a = mixer.clipAction(clip);
               a.enabled = true; a.setEffectiveWeight(0); a.play();
@@ -450,7 +452,7 @@
             });
             if (!S.actions.idle) throw new Error(url + ': idle clip missing');
             S.mixer = mixer; S.cur = 'idle'; S.actions.idle.setEffectiveWeight(1);
-            model.traverse(function (o) { if (o.name === 'mixamorigHead') S.head = o; if (o.name === 'mixamorigLeftArm') S.armL = o; if (o.name === 'mixamorigRightArm') S.armR = o; if (o.name === 'mixamorigLeftForeArm') S.foreL = o; if (o.name === 'mixamorigRightForeArm') S.foreR = o; });
+            model.traverse(function (o) { if (o.name === 'mixamorigHead') S.head = o; if (o.name === 'mixamorigNeck') S.neck = o; if (o.name === 'mixamorigSpine') S.sp0 = o; if (o.name === 'mixamorigSpine1') S.sp1 = o; if (o.name === 'mixamorigSpine2') S.sp2 = o; if (o.name === 'mixamorigLeftArm') S.armL = o; if (o.name === 'mixamorigRightArm') S.armR = o; if (o.name === 'mixamorigLeftForeArm') S.foreL = o; if (o.name === 'mixamorigRightForeArm') S.foreR = o; });
             S.root = root; S.loaded = true;
             resolve(root);
           } catch (e) { reject(e); }
@@ -477,10 +479,30 @@
         if (p.nod) S.head.rotation.x += Math.sin(tt * 13) * 0.28 * env;
         if (p.shake) S.head.rotation.y += Math.sin(tt * 15) * 0.32 * env;
       }
+      // الجذع منتصب كالجندي: نعدّل ميل كل فقرة نحو الأمام حتى يستقيم العمود الفقري والعنق (بلا انحناء من الوسط)
+      if (opts.uprightK && S.sp0 && S.sp1 && S.sp2 && S.neck && S.head && S.cur !== 'look_down' && S.cur !== 'run') uprighten(opts.uprightK);
       // المجسّم رُقّم بوضع A (ذراعان مفتوحتان قليلاً) فتبقى الذراعان بعيدتين عن الجسم: نُميل كل ذراع نحو الأسفل
       // في الفضاء العالمي (مستقلاً عن محاور العظام) بمقدار يتناسب مع الحركة الحالية.
       var k = window.__armk !== undefined ? window.__armk : (S.cur === 'walk' || S.cur === 'idle' || S.cur === 'head_no' ? INSP_ARM_K : INSP_ARM_K * 0.45);
       if (S.armL && k) { S.root.updateMatrixWorld(true); lowerArm(S.armL, S.foreL, k); lowerArm(S.armR, S.foreR, k); }
+    }
+    var uA = new THREE.Vector3(), uB = new THREE.Vector3(), uX = new THREE.Vector3(1, 0, 0), uQr = new THREE.Quaternion(), uQ = new THREE.Quaternion(), uQa = new THREE.Quaternion(), uQp = new THREE.Quaternion();
+    function uprighten(k) {
+      S.root.updateMatrixWorld(true);
+      S.root.getWorldQuaternion(uQr);
+      var inv = uQr.clone().invert(); uX.set(1, 0, 0).applyQuaternion(uQr);
+      [[S.sp0, S.sp1, 0.02], [S.sp1, S.sp2, 0.02], [S.sp2, S.neck, 0.0], [S.neck, S.head, 0.12]].forEach(function (e) {
+        var b = e[0], c = e[1];
+        b.getWorldPosition(uA); c.getWorldPosition(uB);
+        uB.sub(uA).applyQuaternion(inv);
+        var ang = Math.atan2(uB.z, uB.y), delta = (e[2] - ang) * k;
+        if (!isFinite(delta) || Math.abs(delta) < 1e-4) return;
+        uQ.setFromAxisAngle(uX, delta);
+        b.getWorldQuaternion(uQa); uQa.premultiply(uQ);
+        b.parent.getWorldQuaternion(uQp);
+        b.quaternion.copy(uQp.invert().multiply(uQa));
+        b.updateMatrixWorld(true);
+      });
     }
     function lowerArm(arm, fore, k) {
       arm.getWorldPosition(vA); fore.getWorldPosition(vB);

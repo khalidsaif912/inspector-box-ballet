@@ -57,6 +57,7 @@
     'التقط · افحص · افرز — قبل أن يفوت الحزام': 'Pick · Inspect · Sort — before the belt wins',
     'العب الآن': 'Play now',
     'الرقم الوظيفي': 'Employee ID',
+    'سجّل دخولك بالرقم الوظيفي أو جرّب كضيف لتبدأ': 'Sign in with your employee ID or try as a guest to start',
     'جرّب بدون رقم وظيفي (لا تُسجَّل نتيجتك)': 'Try without an ID (your score is not saved)',
     'الدخول والشخصية': 'Sign-in and character',
     'النتائج والإعدادات': 'Results and settings',

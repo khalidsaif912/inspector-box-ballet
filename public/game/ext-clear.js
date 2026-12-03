@@ -18,7 +18,7 @@
 (function () {
   "use strict";
   const T = (a, e) => (window.I18N ? I18N.T(a, e) : a);
-  const H = 3.15; // طول الموظفين في المشهد
+  const H = 3.5; // قامة عامل الشحن: بمقاس عامل المستودع (اللاعب 3.56)
   const WALK = 2.3; // سرعة المشي
   const PUSH = 1.8; // مع العربة
   const DOOR_L = { x: -38.5, z: 6 }; // خارج باب الرصيف الأيسر (DOCK.z = 6)

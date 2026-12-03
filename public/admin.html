@@ -490,6 +490,7 @@ function render(){
   const todayN = new Set(logins.filter(x => x.at && x.at.toDateString() === today).map(x => G(x) ? devKey(x) : x.id)).size;
   const best = players.slice().sort((a, b) => b.best - a.best)[0];
   const plays = players.reduce((n, p) => n + (p.plays || 0), 0);
+  /* تبويب «سجل الدخول» يعرض المسجّلين بأسمائهم فقط (الضيوف في تبويب «الضيوف») */
   /* سجل الدخول: صف واحد لكل لاعب (أو جهاز ضيف) في كل يوم، مع عدد مرات الدخول، بدل تكرار الاسم مع كل فتح للعبة */
   const loginRows = () => {
     const m = new Map();
@@ -510,7 +511,7 @@ function render(){
   const q = $('q').value.trim().toLowerCase(), hit = r => !q || (Object.values(r).join(' ') + ' ' + nm(r) + ' ' + dp(r)).toLowerCase().includes(q);
   const T = {
     top: [['#', tr('h_name'), tr('h_rank'), tr('h_id'), tr('h_dept'), tr('h_best'), tr('h_plays')], () => players.filter(p => !G(p)).concat(guests).filter(p => p.best > 0).sort((a, b) => b.best - a.best).filter(hit).map((p, i) => [i + 1, nm(p), rk(p), p.id, dp(p), p.best, p.plays], i => i === 0)],
-    logins: [[tr('h_time'), tr('h_name'), tr('h_id'), tr('h_dept'), tr('h_count')], () => loginRows().filter(hit).map(l => [fmt(l.at), nm(l), l.id, dp(l), l.n])],
+    logins: [[tr('h_time'), tr('h_name'), tr('h_id'), tr('h_dept'), tr('h_count')], () => loginRows().filter(l => !G(l) && String(nm(l) || '').trim()).filter(hit).map(l => [fmt(l.at), nm(l), l.id, dp(l), l.n])],
     scores: [[tr('h_time'), tr('h_name'), tr('h_id'), tr('h_dept'), tr('h_score')], () => scores.filter(hit).map(s => [fmt(s.at), nm(s), s.id, dp(s), s.score])],
     guests: [[tr('h_name'), tr('h_rank'), tr('h_dept'), tr('h_best'), tr('h_plays'), tr('h_time')], () => guests.slice().sort((a, b) => (b.last || 0) - (a.last || 0)).filter(hit).map(p => [nm(p) + (p.ids.length > 1 ? ' — ' + tr('g_ids')(p.ids.length) : ''), rk(p), dp(p), p.best, p.plays, fmt(p.last)])],
     absent: [[tr('h_name'), tr('h_id'), tr('h_dept')], () => { const have = new Set(players.map(p => p.id)); return Object.entries(D.dir).filter(([id]) => !have.has(id)).map(([id, v]) => ({ id, name: v[0], dept: v[1] })).filter(hit).map(r => [nm(r), r.id, dp(r)]); }]

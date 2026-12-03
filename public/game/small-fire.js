@@ -377,7 +377,13 @@
   function attention(dt) {
     const burning = F.on && !F.out;
     const P = RULES.POS;
-    const fireSide = placePointer("fire", burning, P.x, 3.0, P.z);
+    /* مؤشر 🔥 يحجب النار والطرود إن بقي فوقها: نخفيه حين يقترب اللاعب بالطفاية (أو يصل الموظف المستدعى) ويبقى على الحافة إن كانت النار خارج الكادر */
+    const nearFire = F.taken && Math.hypot(px.x - P.x, px.z - P.z) < 12;
+    let fireSide = placePointer("fire", burning && !nearFire, P.x, 3.0, P.z);
+    if (fireSide === "in" && F.clerkCalled) {
+      PT.fire.el.classList.remove("on");
+      fireSide = "all";
+    }
     const w = wallSpot();
     placePointer("ext", burning && !F.taken && !F.clerkCalled, w.x, 3.0, w.z - 1.2);
     // توهج برتقالي على جانب الشاشة الذي فيه النار (قوي في أول ثانيتين)

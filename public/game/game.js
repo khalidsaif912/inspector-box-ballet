@@ -1377,7 +1377,7 @@ const MIX = {
   robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
     /* الحمل: الأرجل من الوقوف أو الجري، والذراعان بـ IK على جانبي الطرد (carryIK) فيبدو ممسكاً به فعلاً */
     rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Running' },
-      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.56, fwd: 0.7, half: 0.27, holdBack: 0.42 } } }
+      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.6, half: 0.4, holdBack: 0.15 } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */
@@ -4390,7 +4390,7 @@ $('go').onclick = () => start();
 function loginUI(){
 if(!window.Online || !$('login')) return;
 const f = $('login-form'), who = $('login-who'), msg = $('login-msg'), go = $('go');
-const refresh = () => { const u = Online.user(); f.hidden = !!u; who.hidden = !u; go.disabled = !u && !Online.guest; if(u) $('who-name').textContent = '👤 ' + Online.nameOf(u.id, I18N.lang, u.name); if(window.Prog) Prog.onPlayer(); };
+const refresh = () => { const u = Online.user(); f.hidden = !!u; who.hidden = !u; go.disabled = !u && !Online.guest; const ph = $('play-hint'); if(ph) ph.hidden = !go.disabled; if(u) $('who-name').textContent = '👤 ' + Online.nameOf(u.id, I18N.lang, u.name); if(window.Prog) Prog.onPlayer(); };
 f.onsubmit = async e => { e.preventDefault();
   /* رمز خاص في خانة الرقم الوظيفي: يفتح كل الشخصيات على هذا الجهاز بدل تسجيل الدخول */
   if(window.Prog && Prog.isAllCharsCode($('emp-id').value)){ Prog.unlockAllChars(); $('emp-id').value = ''; msg.textContent = I18N.T('🔓 تم فتح كل الشخصيات', '🔓 All characters unlocked'); return; }
@@ -5017,7 +5017,7 @@ afterLoad(() => {
   /* ?v= يتغيّر مع كل تعديل للمجسّم: ملفات glb تُخزَّن في المتصفح يوماً كاملاً فلا يصل التحديث بدونه */
   const OMANI_V = 3;
   const omaniUrl = (matchMedia('(pointer: coarse)').matches ? 'game/models/inspector-omani-mobile.glb' : 'game/models/inspector-omani.glb') + '?v=' + OMANI_V;
-  if(window.MixamoInspector) attachInspector(window.MixamoInspector.create({ clean: true, clips: { Idle_3: 'idle', Walking: 'walk', Running: 'run', Female_Bend_Over_Pick_Up_Inspect: 'look_down', Agree_Gesture: 'thumbs', Hand_on_Hip_Gesture: 'head_no', Listening_Gesture: 'listen' }, modes: { cao_inspect: 'listen' }, walkTs: 1, walkNat: 3.5 }), omaniUrl, 0, 'Omani').catch(tryMx);
+  if(window.MixamoInspector) attachInspector(window.MixamoInspector.create({ clean: true, clips: { Idle_3: 'idle', Walking: 'walk', Running: 'run', Female_Bend_Over_Pick_Up_Inspect: 'look_down', Agree_Gesture: 'thumbs', Hand_on_Hip_Gesture: 'head_no', Listening_Gesture: 'listen' }, modes: { cao_inspect: 'listen' }, walkTs: 1, walkNat: 3.5, stiffIdle: true, uprightK: 1 }), omaniUrl, 0, 'Omani').catch(tryMx);
   else tryOld('no loader');
 });
 
@@ -5975,7 +5975,7 @@ const score_ = d - Math.max(0, facing) * 0.6;
 if(d < 2.6 && score_ < bd){ bd = score_; best = it; }
 if(it.wob){ it.wob *= Math.exp(-dt*6); it.m.rotation.z = Math.sin(performance.now()*0.03)*0.06*it.wob; if(it.wob < 0.02){ it.wob = 0; it.m.rotation.z = 0; } }
 }
-{ const ts = !FD.on && (it.st === 'held' || it.st === 'lifting') ? 0.8 : 1;   /* يصغر الطرد في اليد فقط؛ على شوكة الرافعة يبقى بحجمه */ if(Math.abs(it.m.scale.x - ts) > 0.001) it.m.scale.setScalar(it.m.scale.x + (ts - it.m.scale.x) * Math.min(1, dt * 12)); }
+{ const ts = !FD.on && (it.st === 'held' || it.st === 'lifting') ? ((MIX[CHAR.id] && MIX[CHAR.id].rig && MIX[CHAR.id].rig.carryIK) ? 0.62 : 0.8) : 1;   /* يصغر الطرد في اليد فقط؛ على شوكة الرافعة يبقى بحجمه */ if(Math.abs(it.m.scale.x - ts) > 0.001) it.m.scale.setScalar(it.m.scale.x + (ts - it.m.scale.x) * Math.min(1, dt * 12)); }
 if(it.m.material.emissive) it.m.material.emissive.setHex(0);
 if(it.data.isFrz && it.m.material.emissive){ it.m.material.emissive.setHex(0x2a8fb8); it.m.material.emissiveIntensity = 0.1 + Math.sin(now*0.005)*0.07; }
 if(it.data.isMys && it.m.material.emissive){ it.m.material.emissive.setHex(0x4a3000); it.m.material.emissiveIntensity = 0.5 + Math.sin(now*0.006)*0.4; }

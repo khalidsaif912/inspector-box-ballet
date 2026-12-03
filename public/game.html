@@ -183,9 +183,10 @@
 </section>
 <section class="login" id="login" aria-label="تسجيل الدخول">
 <form id="login-form" class="login-form" autocomplete="off">
-<label for="emp-id">الرقم الوظيفي</label>
-<div class="login-row"><input id="emp-id" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="مثال: 82645" dir="ltr"><button type="submit" class="login-ok">دخول</button></div>
-<p class="login-msg" id="login-msg" role="status"></p>
+<label for="emp-id"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 17a3.4 3.4 0 0 1 6.4 0M15 9.5h3M15 13h3"/></svg><span>الرقم الوظيفي</span></label>
+<div class="login-row"><input id="emp-id" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="مثال: 82645" dir="ltr" autocomplete="off" enterkeyhint="go"><button type="submit" class="login-ok">دخول</button></div>
+<p class="login-msg" id="login-msg" role="status" aria-live="polite"></p>
+<div class="login-or" aria-hidden="true"><span>أو</span></div>
 <button type="button" id="guest" class="login-guest">جرّب بدون رقم وظيفي (لا تُسجَّل نتيجتك)</button>
 </form>
 <div class="login-who" id="login-who" hidden><span class="login-badge" id="who-name"></span><button type="button" id="who-out" class="login-out">تغيير</button></div>
@@ -194,6 +195,7 @@
 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
 <span>العب الآن</span>
 </button>
+<p class="play-hint" id="play-hint" role="status">سجّل دخولك بالرقم الوظيفي أو جرّب كضيف لتبدأ</p>
 </main>
 <aside class="panel" id="p-missions" aria-labelledby="p-missions-t">
 <h2 class="panel-t" id="p-missions-t"><span aria-hidden="true">🎯</span> مهام اليوم</h2>

@@ -1655,3 +1655,43 @@ html[dir="rtl"] .mf-card,html:not([lang="en"]) .mf-card{direction:rtl}
 #cao-say-img{display:block;width:min(300px,100%);height:auto;margin:8px auto 0;border-radius:10px;border:2px solid #12212e;box-shadow:0 4px 12px rgba(0,0,0,.35);background:#fff}
 #cao-say-img[hidden]{display:none}
 @media (max-height:460px){#cao-say-img{width:min(200px,100%)}}
+
+/* ===== تنظيم بطاقة الدخول: بطاقة واضحة، حقل بلا تشويه للحروف، بديل الضيف، وتلميح زر اللعب ===== */
+#ov.start .login{background:#fff;border:2px solid var(--ink,#12212e);border-radius:4px;padding:10px 12px 8px;max-width:300px;box-shadow:0 3px 0 rgba(18,33,46,.14)}
+#ov .login-form label{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;font-weight:900;color:var(--ink,#12212e)}
+#ov .login-form label svg{flex:none;color:var(--blue,#1c4e8a)}
+#ov .login-row input{height:44px;font-size:19px;letter-spacing:1.5px;border-radius:3px}
+/* letter-spacing يقطّع وصل الحروف العربية فيظهر النص الإرشادي مشوّهاً */
+#ov .login-row input::placeholder{font:700 13px inherit;font-family:inherit;letter-spacing:0;color:#8a98a4;opacity:1}
+#ov .login-row input:focus{border-color:var(--blue,#1c4e8a)}
+#ov .login-ok{height:44px;min-width:70px;border-radius:3px;transition:background .15s}
+#ov .login-ok:hover{background:var(--blue,#1c4e8a)}
+#ov .login-ok:active{transform:translateY(1px)}
+#ov .login-msg{min-height:16px;margin:5px 0 0;text-align:center;line-height:1.35}
+#ov .login-msg:empty{min-height:0;margin:0}
+#ov .login-or{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:11px;font-weight:800;color:var(--mute,#4b5c69)}
+#ov .login-or::before,#ov .login-or::after{content:"";flex:1;height:1px;background:#cfd8df}
+#ov.start .login .login-guest{display:block;width:100%;margin:0;padding:7px 8px;border:2px solid #cfd8df;border-radius:3px;background:#f4f7f9;text-decoration:none;font-size:12px;font-weight:800;line-height:1.4;color:var(--ink,#12212e);transition:border-color .15s,background .15s}
+#ov.start .login .login-guest:hover{border-color:var(--blue,#1c4e8a);background:#eaf1f8}
+#ov .login-who{flex-direction:column;gap:6px;padding:2px 0}
+#ov .login-badge{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;background:#e8f6ee;color:#14532d;border:2px solid #2e9e5b;border-radius:3px;padding:9px 12px;font-size:15px}
+#ov .login-out{padding:3px 10px;border:2px solid #cfd8df;border-radius:3px;background:#f4f7f9;text-decoration:none;color:var(--ink,#12212e)}
+#ov .login-out:hover{border-color:var(--blue,#1c4e8a)}
+#ov .play-hint{margin:-12px auto 12px;max-width:290px;font-size:11.5px;font-weight:800;line-height:1.4;text-align:center;color:var(--mute,#4b5c69)}
+#ov .play-hint[hidden]{display:none}
+#ov .btn-play[disabled]{opacity:.5}
+@media (max-height:560px){
+  #ov.start .login{padding:6px 8px 5px}
+  #ov .login-or,#ov .play-hint{display:none}
+  #ov.start .login .login-guest{padding:4px 6px;margin-top:4px;font-size:11px}
+  #ov .login-badge{padding:6px 8px;font-size:13px}
+}
+@media (max-height:820px){
+  #ov .login-or{display:none}
+  #ov.start .login .login-guest{margin-top:5px}
+  #ov .login-form label{margin-bottom:4px}
+  #ov .login-row input,#ov .login-ok{height:40px}
+  #ov .play-hint{margin:-14px auto 10px;font-size:11px}
+}
+/* أثناء ظهور رسالة خطأ يختفي التلميح السفلي كي لا تتجاوز البطاقة الشاشة */
+#ov #login:has(.login-msg:not(:empty)) ~ .play-hint{display:none}
