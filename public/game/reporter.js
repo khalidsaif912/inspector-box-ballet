@@ -357,6 +357,7 @@
         fz = Math.cos(R.yaw);
       return (x - R.x) * fx + (z - R.z) * fz > -0.2;
     };
+    if ((R.passT || 0) > 0) return ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 3 && ahead(ctx.fk.position.x, ctx.fk.position.z) ? ctx.fk.position : null;
     if (!follow && ctx.px && d(ctx.px.x, ctx.px.z) < YIELD_R && ahead(ctx.px.x, ctx.px.z)) return ctx.px;
     const I = ctx.inspector;
     if (I && I.active && I.g && I.g.visible && d(I.x, I.z) < 2.8 && ahead(I.x, I.z)) return { x: I.x, z: I.z };
@@ -373,6 +374,10 @@
   // يقف لمن أمامه، وإن طال الانتظار يتنحّى جانباً داخل الممر ويكمل
   function yieldTo(b, dt, ctx) {
     R.blockedT = (R.blockedT || 0) + dt;
+    if (R.blockedT > 2.2) {
+      R.passT = 2.5; // طال الانتظار: يكمل طريقه ولا يتجمد أمام أحد (يتجاوز العائق)
+      R.blockedT = 0;
+    }
     turnTo(Math.atan2(b.x - R.x, b.z - R.z), dt, 3);
     if (R.blockedT > 1.2) {
       // يتنحّى عمودياً على اتجاه سيره، بعيداً عن جهة العائق، فيدور حوله بدل الوقوف أمامه
@@ -567,6 +572,7 @@
     // خبر ساخن (حريق أو مخالفة): يسرع ليلحق به قبل أن يختفي
     const hot = st && (st.k === "fire" || st.k === "hazard");
     const hurry = hot ? (R.actions.Running ? ["Running", 0.62] : ["Walking", 1.6]) : ["Walking", 1];
+    if (R.passT > 0) R.passT -= dt;
     const blk = R.state === "film" || R.state === "text" || (R.state === "leave" && R.run) ? null : blocker(ctx, st && st.follow && R.state === "approach");
     if (blk && (R.state === "enter" || R.state === "approach" || R.state === "leave")) {
       yieldTo(blk, dt, ctx);

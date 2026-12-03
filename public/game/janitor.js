@@ -432,11 +432,11 @@
   const doorZ = (ctx) => Math.min((ctx.safe && ctx.safe.maxZ) || 5.8, ctx.door || 6);
 
   function startVisit(ctx) {
-    const side = ctx.px ? (ctx.px.x > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1; // يدخل من الجهة البعيدة عن اللاعب
+    const side = S.task ? (S.task.x > 0 ? 1 : -1) : ctx.px ? (ctx.px.x > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1; // يدخل من الجهة البعيدة عن اللاعب (وبالبلاغ: من الجهة الأقرب للمخالفة)
     const dz = doorZ(ctx);
     // لا يدخل إن كان الباب مسدوداً الآن (رافعة أو أحد عند الباب)
     const list = agents(ctx);
-    if (clearance(list, side * DOOR_IN, dz, 0, false) < 1.2) return false;
+    if (!S.task && clearance(list, side * DOOR_IN, dz, 0, false) < 1.2) return false;
     S.x = side * OUTSIDE_X;
     S.z = dz;
     S.yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -481,6 +481,7 @@
   }
   function task(spot, cb) {
     if (!S.ready || S.task || !S.ctx || S.ctx.fireActive || S.ctx.lowPerf || S.after === "exit" || S.state === "gone") return false;
+    S.taskT = 0;
     S.task = { x: spot.x, z: spot.z, cb };
     if (S.state === "off") S.next = S.clock;
     else if (S.state !== "enter") goTask(S.ctx);
@@ -558,6 +559,17 @@
     }
     if (dt <= 0) return;
     S.clock += dt;
+    if (S.task && !S.working) {
+      S.taskT = (S.taskT || 0) + dt;
+      // ضمان أخير: إن لم يصل خلال 9 ث ينتقل إلى موضع العمل مباشرة
+      if (S.taskT > 9 && S.goal && S.state !== "off" && S.state !== "gone") {
+        S.x = S.goal.x;
+        S.z = S.goal.z;
+        S.path = [];
+        S.state = "walk";
+        arrive(ctx);
+      }
+    } else if (!S.task) S.taskT = 0;
 
     if (S.state === "off") {
       if ((S.clock < S.next && !S.task) || ctx.fireActive) return;
@@ -662,10 +674,10 @@
     }
     // الرافعة المتحركة قريبة: يبتعد عن طريقها فوراً (ما لم يكن يبتعد أصلاً)
     const t = threat(list, false);
-    if (t && t.kind === "forklift" && S.after !== "resume" && S.state !== "enter" && S.after !== "exit") {
+    if (!S.task && t && t.kind === "forklift" && S.after !== "resume" && S.state !== "enter" && S.after !== "exit") {
       if (evade(ctx, t)) return;
     }
-    const speed = WALK_SPEED * S.scale * (S.after === "resume" || ctx.fireActive ? 1.35 : 1);
+    const speed = WALK_SPEED * S.scale * (S.after === "resume" || ctx.fireActive ? 1.35 : S.task ? 1.7 : 1);
     const step = Math.min(dist, speed * dt);
     const nx = S.x + (dx / dist) * step,
       nz = S.z + (dz / dist) * step;
@@ -686,6 +698,8 @@
     if (!blocker && !inside && !staticFree(ctx, nx, nz, R_BODY * 0.8)) blocker = { x: nx, z: nz, kind: "static" };
     // موظف آخر واقف أمامه منذ 5 ث (الفتّان، الموظف المتجول، العامل): يكمل طريقه بجانبه بدل التجمد وجهاً لوجه
     if (blocker && blocker.kind === "staff" && S.blockedT > 5) blocker = null;
+    // بلاغ من اللاعب: لا ينتظر أحداً أبداً (يمرّ بجانب الجميع فوراً) كي لا يتأخر التنظيف
+    if (blocker && S.task && blocker.kind !== "player") blocker = null;
     // الإخلاء عند إنذار الحريق: اللاعب يقف غالباً عند منطقة التجمع قرب الباب فيحجب الممر؛ لا ينتظره بل يتجاوزه بعد لحظة كي لا يتجمد هناك
     if (blocker && S.after === "exit" && S.blockedT > 1.2) blocker = null;
     if (blocker) {
