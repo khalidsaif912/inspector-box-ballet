@@ -1377,7 +1377,7 @@ const MIX = {
   robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
     /* الحمل: الأرجل من الوقوف أو الجري، والذراعان بـ IK على جانبي الطرد (carryIK) فيبدو ممسكاً به فعلاً */
     rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Running' },
-      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.6, half: 0.4, holdBack: 0.15 } } }
+      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.6, half: 0.4, holdBack: 0.15, curl: { fing: 1.1, thumb: 0.6, axis: [0, 0, -1], thumbAxis: [0, 0, -1], mirror: false } } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */

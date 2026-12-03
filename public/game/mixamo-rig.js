@@ -167,6 +167,20 @@
             var Ln = ikR.len;
             return { y: ikR.sy - (cIK.drop || 0.62) * Ln, f: (cIK.fwd || 0.5) * Ln, hw: cIK.half || 0.3 };
           }
+          /* أصابع مقبوضة على جانبي الطرد: تُلفّ كل سلاميات الأصابع بقدر ثابت بدل الكف المفتوح */
+          var fgB = null, fgQ = new THREE.Quaternion(), fgAx = new THREE.Vector3();
+          function curlFingers(k) {
+            if (!cIK || !cIK.curl) return;
+            if (!fgB) { fgB = []; model.traverse(function (o) { var m = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(o.name); if (m && o.isBone) fgB.push({ b: o, sg: m[1] === 'Left' ? 1 : -1, th: m[2] === 'Thumb', n: +m[3] }); }); }
+            var c = cIK.curl;
+            fgB.forEach(function (e) {
+              var a = (e.th ? c.thumb : c.fing) * (e.n === 1 ? 0.8 : 1) * k;
+              var ax = e.th ? c.thumbAxis : c.axis;
+              fgAx.set(ax[0], ax[1], ax[2]);
+              fgQ.setFromAxisAngle(fgAx, a * (c.mirror ? e.sg : 1));
+              e.b.quaternion.multiply(fgQ);
+            });
+          }
           function applyCarryIK(k) {
             ikSetup(); if (!ikR || k < 0.01) return;
             var T = ikTargets();
@@ -181,6 +195,7 @@
               iv.l.set(pl.x + sg * 0.9, pl.y - 1.1, pl.z - 0.4); root.localToWorld(iv.l);
               ikArm(A.up, A.fo, A.ha, iv.t, iv.l.clone());
             });
+            curlFingers(k);
             if (k < 0.999) [ikR.L.up, ikR.L.fo, ikR.R.up, ikR.R.fo].forEach(function (b, i) { b.quaternion.copy(saved[i].slerp(b.quaternion.clone(), k)); b.updateMatrixWorld(true); });
           }
           var AX = new THREE.Vector3(1, 0, 0), qs = new THREE.Quaternion();
