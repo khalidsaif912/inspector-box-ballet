@@ -271,7 +271,7 @@
       R.bubble.className = "rp-bubble";
       R.bubble.setAttribute("aria-hidden", "true");
       R.bubble.innerHTML = '<span class="rp-wa">💬</span><i></i><i></i><i></i>';
-      document.body.appendChild(R.bubble);
+      (document.getElementById("stage") || document.body).appendChild(R.bubble); // داخل المسرح (isolation) كي تبقى أسفل رسائل اليمين
     }
     if (R.bubble) R.bubble.classList.toggle("on", !!on);
   }
