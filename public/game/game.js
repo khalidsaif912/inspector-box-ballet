@@ -1373,10 +1373,11 @@ const MIX = {
   vanguard: { grow: 1.15, seat: { z: 0.5, hips: 1.8, arm: 1.45, fore: -0.4 }, url: 'game/models/mixamo-vanguard.glb', obj: null, inst: null, ready: false, loading: false, err: null },
   /* لاعب كرة القدم (Meshy: Image to 3D ← Remesh 31K ← Rig ← Running · Walking · Carry Heavy Object Walk · Idle 3) يحل محل الروبوت
      ويبقى معرّفه 'robot' حتى لا يفقد من فتحه بالرتبة شخصيته. هيكل Mixamo فيعمل الجلوس الإجرائي في الرافعة.
-     لا مقطع «حمل وهو واقف»: نرفع الذراعين فوق الوقوف فقط (carryArm.idleOnly)، ومشية الحمل مسجّلة. */
+     الحمل بذراعين حقيقيتين (IK) فوق الوقوف أو الجري. */
   robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
-    rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Carry_Heavy_Object_Walk' },
-      natural: { jog: 8.2, run: 9.8, carry_jog: 5.35 }, carryArm: { bones: ['mixamorigLeftArm', 'mixamorigRightArm'], axis: [0, 1, 0], ang: -1.1, mirror: true, idleOnly: true } } }
+    /* الحمل: الأرجل من الوقوف أو الجري، والذراعان بـ IK على جانبي الطرد (carryIK) فيبدو ممسكاً به فعلاً */
+    rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Running' },
+      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.56, fwd: 0.7, half: 0.27, holdBack: 0.42 } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */

@@ -118,6 +118,71 @@
             var m = /(Left|Right)(UpLeg|Leg|Foot|Arm|ForeArm|Hand)$/.exec(o.name);
             if (m && o.isBone) sb[m[1] + m[2]] = o;
           });
+          /* ===== حمل الطرد بالذراعين (opts.carryIK) =====
+             فوق حركة الأرجل (وقوف أو جري) نثني الذراعين بـ IK بعظمتين: الكفّان على جانبي الطرد عند أسفل الصدر،
+             والمرفقان للأسفل والخارج. أبعاد الحمل من طول ذراع الشخصية نفسها. الوزن ينعّم الدخول والخروج. */
+          var cIK = opts.carryIK || null, ikK = 0, ikR = null;
+          var iv = {}; ['a', 'b', 'c', 't', 'p', 'u', 'v', 'w', 'f', 'l', 'r0'].forEach(function (k) { iv[k] = new THREE.Vector3(); });
+          var iq = new THREE.Quaternion(), iq2 = new THREE.Quaternion(), iq3 = new THREE.Quaternion();
+          function ikRotWorld(bone, q) {
+            bone.getWorldQuaternion(iq2); iq2.premultiply(q);
+            bone.parent.getWorldQuaternion(iq3);
+            bone.quaternion.copy(iq3.invert().multiply(iq2));
+            bone.updateMatrixWorld(true);
+          }
+          function ikArm(up, fo, ha, t, pole) {
+            up.getWorldPosition(iv.a); fo.getWorldPosition(iv.b); ha.getWorldPosition(iv.c);
+            var l1 = iv.a.distanceTo(iv.b), l2 = iv.b.distanceTo(iv.c);
+            var d = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, iv.a.distanceTo(t)));
+            iv.u.subVectors(iv.a, iv.b).normalize(); iv.v.subVectors(iv.c, iv.b).normalize();
+            var cur = Math.acos(Math.max(-1, Math.min(1, iv.u.dot(iv.v))));
+            var wnt = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+            iv.w.crossVectors(iv.u, iv.v); if (iv.w.lengthSq() < 1e-8) iv.w.set(1, 0, 0); iv.w.normalize();
+            iq.setFromAxisAngle(iv.w, wnt - cur); ikRotWorld(fo, iq);
+            ha.getWorldPosition(iv.c);
+            iv.u.subVectors(iv.c, iv.a).normalize(); iv.v.subVectors(t, iv.a).normalize();
+            iq.setFromUnitVectors(iv.u, iv.v); ikRotWorld(up, iq);
+            // لفّ الذراع حول محورها ليتجه المرفق نحو القطب
+            fo.getWorldPosition(iv.b);
+            var ax = iv.v;
+            iv.u.subVectors(iv.b, iv.a); iv.u.addScaledVector(ax, -iv.u.dot(ax)).normalize();
+            iv.p.subVectors(pole, iv.a); iv.p.addScaledVector(ax, -iv.p.dot(ax)).normalize();
+            var ang = Math.acos(Math.max(-1, Math.min(1, iv.u.dot(iv.p))));
+            if (iv.w.crossVectors(iv.u, iv.p).dot(ax) < 0) ang = -ang;
+            if (isFinite(ang)) { iq.setFromAxisAngle(ax, ang); ikRotWorld(up, iq); }
+          }
+          function ikSetup() {
+            if (ikR || !cIK) return;
+            var L = { up: sb.LeftArm, fo: sb.LeftForeArm, ha: sb.LeftHand }, Rr = { up: sb.RightArm, fo: sb.RightForeArm, ha: sb.RightHand };
+            if (!L.up || !L.fo || !L.ha || !Rr.up || !Rr.fo || !Rr.ha) { cIK = null; return; }
+            root.updateMatrixWorld(true);
+            L.up.getWorldPosition(iv.a); L.fo.getWorldPosition(iv.b); L.ha.getWorldPosition(iv.c);
+            var len = iv.a.distanceTo(iv.b) + iv.b.distanceTo(iv.c);
+            var s0 = root.getWorldScale(iv.r0).y || 1;
+            root.worldToLocal(iv.a.clone());
+            ikR = { L: L, R: Rr, len: len / s0, sy: root.worldToLocal(iv.a.clone()).y };
+          }
+          // أين تكون الكفّان (بإحداثيات root): ارتفاع أسفل الصدر، أمامه قليلاً، بعرض الطرد
+          function ikTargets() {
+            var Ln = ikR.len;
+            return { y: ikR.sy - (cIK.drop || 0.62) * Ln, f: (cIK.fwd || 0.5) * Ln, hw: cIK.half || 0.3 };
+          }
+          function applyCarryIK(k) {
+            ikSetup(); if (!ikR || k < 0.01) return;
+            var T = ikTargets();
+            var saved = [ikR.L.up, ikR.L.fo, ikR.R.up, ikR.R.fo].map(function (b) { return b.quaternion.clone(); });
+            root.updateMatrixWorld(true);
+            [[ikR.L, 1], [ikR.R, -1]].forEach(function (e) {
+              var A = e[0], sg = e[1];
+              // نموذج Mixamo ينظر إلى +z ويساره +x في إحداثياته المحلية
+              iv.t.set(sg * T.hw, T.y, T.f); root.localToWorld(iv.t);
+              A.up.getWorldPosition(iv.a);
+              var pl = root.worldToLocal(iv.a.clone());
+              iv.l.set(pl.x + sg * 0.9, pl.y - 1.1, pl.z - 0.4); root.localToWorld(iv.l);
+              ikArm(A.up, A.fo, A.ha, iv.t, iv.l.clone());
+            });
+            if (k < 0.999) [ikR.L.up, ikR.L.fo, ikR.R.up, ikR.R.fo].forEach(function (b, i) { b.quaternion.copy(saved[i].slerp(b.quaternion.clone(), k)); b.updateMatrixWorld(true); });
+          }
           var AX = new THREE.Vector3(1, 0, 0), qs = new THREE.Quaternion();
           var sitCfg = { thigh: -1.5, knee: 1.5, foot: -0.1, arm: 1.2, fore: -0.6, armAxis: [0, 0, 1], foreAxis: [0, 1, 0], armIn: 0.8, armInAxis: [0, 1, 0], foreIn: 0, foreInAxis: [0, 0, 1] };
           function turn(b, ang, ax) { if (b) { qs.setFromAxisAngle(ax ? new THREE.Vector3(ax[0], ax[1], ax[2]) : AX, ang); b.quaternion.multiply(qs); } }
@@ -168,7 +233,10 @@
               if (!handL || !handR) return null;
               if (!out) out = new THREE.Vector3();
               handL.getWorldPosition(out); handR.getWorldPosition(hv);
-              return out.add(hv).multiplyScalar(0.5);
+              out.add(hv).multiplyScalar(0.5);
+              // الكفّان على جانبي الطرد: نعيد النقطة للخلف كي يقع مركز الطرد (الذي تدفعه اللعبة أماماً) بينهما
+              if (cIK && cIK.holdBack && ikK > 0.5) { hv.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(iq3)); hv.y = 0; hv.normalize(); out.addScaledVector(hv, -cIK.holdBack); }
+              return out;
             },
             /* موضع الكف اليمنى في العالم (لحمل أداة بيد واحدة مثل طفاية الحريق) */
             handPoint: function (out) {
@@ -198,6 +266,10 @@
                 if (cur === 'sit') { root.updateMatrixWorld(true); model.position.y += hipsLocalY - root.worldToLocal(hipsB.getWorldPosition(hv0)).y; }
               }
               // حمل بلا مقطع مسجّل: نرفع الذراعين أمام الجسم تدريجياً فوق حركة المشي
+              if (cIK) {
+                ikK += ((p.held && !p.sit ? 1 : 0) - ikK) * Math.min(1, dt * 10);
+                applyCarryIK(ikK);
+              }
               if (carryB.length) {
                 carryK += ((p.held && !p.sit && !(cA.idleOnly && cur === 'carry_jog') ? 1 : 0) - carryK) * Math.min(1, dt * 10);
                 if (carryK > 0.001) carryB.forEach(function (b) { qC.setFromAxisAngle(axC.set(cA.axis[0], cA.axis[1], cA.axis[2]).normalize(), cA.ang * carryK * (cA.mirror && b.name === cA.bones[1] ? -1 : 1)); b.quaternion.premultiply(qC); });   // mirror: الذراع اليمنى بعكس الإشارة (هيكل Mixamo متناظر)
