@@ -2543,7 +2543,8 @@ if(inspector.active && inspector.g.visible) obs.push({x:inspector.g.position.x,z
 /* اللاعب الماشي عائق أيضاً: تنحرف عنه بدل أن تصدمه (أثناء القيادة يكفي عائق الرافعة أعلاه) */
 if(!FD.on) obs.push(gameRules.playerObstacle(px.x, px.z));
 /* وتتفادى أيضاً الموظفين (عامل الشحن وعربته، عامل النظافة، الموظف المتجول، الفتّان) والطرود الثقيلة على الأرض */
-for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Reporter && Reporter.state, window.Janitor && Janitor.state]){
+const clerkMod = window.AmbientStaff;
+for(const w of [window.ExtClear && ExtClear.state, clerkMod && clerkMod.state, window.Reporter && Reporter.state, window.Janitor && Janitor.state]){
   if(w && w.shown && isFinite(w.x) && isFinite(w.z)) obs.push({x:w.x, z:w.z, r:.75});
 }
 { const ec = window.ExtClear && ExtClear.state;
