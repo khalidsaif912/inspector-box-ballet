@@ -80,6 +80,7 @@ describe("wiring", () => {
 
   it("hooks into the game loop and shift reset only", () => {
     expect([...new Set(game.match(/Hazards\.\w+/g))].sort()).toEqual([
+      "Hazards.act",
       "Hazards.inspectorSaw",
       "Hazards.near",
       "Hazards.reset",

@@ -355,16 +355,16 @@ html[lang="en"] #fire-banner {
 #sf-msg {
   position: absolute; z-index: 7; pointer-events: none;
   right: max(10px, env(safe-area-inset-right, 0px)); top: 90px;
-  width: clamp(190px, 28vw, 330px);
-  display: flex; flex-direction: column; gap: 6px;
+  width: clamp(160px, 22vw, 250px);
+  display: flex; flex-direction: column; gap: 4px;
 }
 #sf-msg .sf-card {
   --sf: #ff7043;
-  padding: 7px 12px 7px 10px; border-radius: 12px; direction: rtl;
-  font: 800 clamp(11.5px, 2.9vmin, 13.5px)/1.5 system-ui, Tahoma, sans-serif;
+  position: relative; padding: 4px 24px 4px 8px; border-radius: 10px; direction: rtl;
+  font: 700 clamp(10.5px, 2.5vmin, 12px)/1.45 system-ui, Tahoma, sans-serif;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 1px rgba(0, 0, 0, 0.9);
-  background: linear-gradient(270deg, rgba(60, 14, 4, 0.5), rgba(30, 8, 4, 0.3));
+  background: linear-gradient(270deg, rgba(60, 14, 4, 0.38), rgba(30, 8, 4, 0.22));
   border: 1px solid rgba(255, 255, 255, 0.12); border-right: 3px solid var(--sf);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
@@ -373,3 +373,11 @@ html[lang="en"] #fire-banner {
 html[lang="en"] #sf-msg .sf-card { direction: ltr; }
 #sf-msg .sf-card.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { #sf-msg .sf-card { transition: none; } }
+
+#sf-msg .sf-x {
+  position: absolute; top: 1px; inset-inline-end: 3px; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: rgba(255, 255, 255, 0.75);
+  font: 700 16px/20px system-ui, sans-serif; cursor: pointer; pointer-events: auto;
+}
+#sf-msg .sf-x:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+html[lang="en"] #sf-msg .sf-card { padding: 4px 8px 4px 24px; }

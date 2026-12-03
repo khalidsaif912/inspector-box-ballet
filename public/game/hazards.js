@@ -264,6 +264,7 @@
   /* ---------- أنواع المخالفات ---------- */
   const KINDS = {
     stack: {
+      fix: "move",
       ar: "تكديس غير مستقر: الصناديق العلوية مائلة وقد تسقط على العاملين. أعد التكديس بشكل مستوٍ.",
       en: "Unstable stack: the top boxes lean and could fall on staff. Restack them level.",
       short: ["تكديس مائل", "Leaning stack"],
@@ -282,6 +283,7 @@
       },
     },
     upside: {
+      fix: "move",
       ar: "طرد مقلوب: أسهم «هذا الاتجاه للأعلى» تشير للأسفل. يجب أن تبقى الأسهم متجهة للأعلى دائماً.",
       en: "Upside-down parcel: the 'This Way Up' arrows point down. They must always point up.",
       short: ["طرد مقلوب", "Upside-down parcel"],
@@ -296,6 +298,7 @@
       },
     },
     spill: {
+      fix: "clean",
       ar: "بقعة زيت بلا لافتة تحذير: خطر انزلاق للمشاة والرافعة. اعزل المكان ونظّفه فوراً.",
       en: "Oil spill with no warning sign: slip hazard for people and the forklift. Isolate and clean it now.",
       short: ["بقعة زيت", "Oil spill"],
@@ -310,6 +313,7 @@
       },
     },
     leak: {
+      fix: "clean",
       ar: "طرد خطر تالف يسرّب (الفئة 8 أكّالة): لا تلمسه. اعزل المكان وأبلغ المشرف واتبع إجراءات الانسكاب.",
       en: "Damaged dangerous-goods parcel leaking (Class 8 corrosive): don't touch it. Isolate the area, report it and follow spill procedure.",
       short: ["طرد خطر يسرّب", "Leaking DG parcel"],
@@ -323,6 +327,7 @@
       },
     },
     walkway: {
+      fix: "move",
       ar: "عائق في ممر المشاة: الممر المخطط يجب أن يبقى خالياً دائماً حتى لا يضطر العاملون للسير في مسار الرافعة.",
       en: "Pedestrian walkway blocked: the marked walkway must stay clear so staff never step into the forklift route.",
       short: ["عائق في ممر المشاة", "Blocked walkway"],
@@ -335,6 +340,7 @@
       },
     },
     ext: {
+      fix: "move",
       ar: "طفاية حريق محجوبة بالصناديق: يجب أن يبقى الوصول إلى معدات الإطفاء حراً دائماً.",
       en: "Fire extinguisher blocked by boxes: access to firefighting equipment must always stay clear.",
       short: ["طفاية محجوبة", "Blocked extinguisher"],
@@ -421,7 +427,7 @@
 
   function clear() {
     if (!H.cur) return;
-    S.remove(H.cur.g);
+    if (H.cur.g.parent) H.cur.g.parent.remove(H.cur.g);
     H.cur.g.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o === H.cur.ring) o.material.dispose();
@@ -432,30 +438,64 @@
 
   function chip(on) {
     if (!H.chip) {
-      const hud = document.getElementById("hud");
-      if (!hud) return;
       H.chip = document.createElement("div");
       H.chip.id = "hazard-chip";
+      H.chip.className = "mf-card";
       H.chip.setAttribute("role", "status");
-      hud.appendChild(H.chip);
+      if (window.MsgFeed && MsgFeed.pin) MsgFeed.pin(H.chip);
+      else {
+        const hud = document.getElementById("hud");
+        if (!hud) return;
+        hud.appendChild(H.chip);
+      }
     }
     H.chip.classList.toggle("on", on);
   }
   function chipText(left) {
-    if (H.chip)
-      H.chip.innerHTML = "⚠️ " + T("مخالفة سلامة قريبة منك — المسها", "Safety violation nearby — tap it") + " <b>" + Math.ceil(left) + T(" ث", "s") + "</b>";
+    if (!H.chip) return;
+    const c = H.cur;
+    if (c && c.handled) {
+      H.chip.innerHTML = c.fix === "clean" ? "🧹 " + T("بلّغت عامل النظافة — في الطريق", "Janitor called — on the way") : "🚜 " + T("بلّغت العامل — في الطريق لنقلها", "Worker called — on the way to move it");
+      return;
+    }
+    H.chip.innerHTML = "⚠️ " + T("مخالفة سلامة قريبة منك — اضغط ✋ للإبلاغ", "Safety violation nearby — press ✋ to report") + " <b>" + Math.ceil(left) + T(" ث", "s") + "</b>";
   }
 
+  /* بلّغ اللاعب: يُحسب إنجازاً فوراً، ثم يُرسَل من يعالجها: عامل النظافة للتنظيف (زيت، تسرّب) أو عامل الشحن لنقل المنصة إلى مكانها */
   function report() {
-    const k = KINDS[H.cur.kind];
+    const c = H.cur;
+    if (!c || c.handled) return;
+    const k = KINDS[c.kind];
     score += REWARD;
     H.found++;
     snd("ship");
     spawnFloatTag("+" + REWARD + " ⚠️", "#ffd54a", "big");
     toast("✅ " + T(k.ar, k.en), "#ffd54a", 4200);
     if (typeof hud === "function") hud();
+    c.handled = true;
+    c.fix = k.fix;
+    c.hT = 0;
+    c.hit.visible = false;
+    c.ring.visible = false;
+  }
+  const done = () => {
+    if (!H.cur) return;
     clear();
     schedule();
+  };
+  function dispatch(dt) {
+    const c = H.cur;
+    c.hT += dt;
+    if (!c.sent && (c.hT > 0.6 || c.sentTry)) {
+      c.sentTry = (c.sentTry || 0) + 1;
+      const p = c.g.position;
+      const spot = { x: p.x, z: p.z, g: c.g, kind: c.kind };
+      c.sent = c.fix === "clean" ? !!(window.Janitor && Janitor.task && Janitor.task(spot, done)) : !!(window.ExtClear && ExtClear.moveHazard && ExtClear.moveHazard(spot, done));
+      if (c.sent) c.sentAt = c.hT;
+      else c.hT = Math.max(c.hT, 0.6) - 0.6 + 0.0; // يعيد المحاولة كل 0.6 ث
+    }
+    // لا يتوفر العامل (مشغول أو غير محمَّل) أو طال الأمر: تُعالَج المخالفة تلقائياً كي لا تبقى معلّقة
+    if ((!c.sent && c.hT > 14) || (c.sent && c.hT - c.sentAt > 70)) done();
   }
 
   function miss() {
@@ -535,6 +575,11 @@
         schedule();
         return;
       }
+      if (H.cur.handled) {
+        chipText(0);
+        dispatch(dt);
+        return;
+      }
       H.cur.t += dt;
       const left = LIFE - H.cur.t;
       chipText(left);
@@ -558,7 +603,18 @@
   }
   reset();
 
+  /* زر «إمساك» قرب المخالفة = إبلاغ العمال (يُستدعى من act() في game.js قبل التقاط الطرود) */
+  function act() {
+    if (!H.cur || H.cur.handled || busy() || typeof px === "undefined") return false;
+    if (typeof held !== "undefined" && held) return false;
+    const p = H.cur.g.position;
+    if (Math.hypot(p.x - px.x, p.z - px.z) > 3.2) return false;
+    report();
+    return true;
+  }
+
   window.Hazards = {
+    act,
     update,
     reset,
     near,

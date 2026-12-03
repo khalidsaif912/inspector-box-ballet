@@ -893,6 +893,38 @@
       },
     ]);
   }
+  /* بلاغ اللاعب عن مخالفة تحتاج نقلاً (hazards.js): العامل بالعربة يرفع المنصة من مكانها ويخرج بها من الباب */
+  function moveHazard(hz, done) {
+    if (!E.root || !E.jack || E.job || E.queue.length || !hz || !hz.g || E.ghostUntil > E.clock) return false;
+    const sf = typeof fire !== "undefined" && fire && (fire.active || fire.keypad);
+    if (sf || E.alarm) return false;
+    const load = hz.g;
+    const right = hz.x > 0;
+    const door = right ? DOOR_R : DOOR_L;
+    const lane = right ? 1 : -1;
+    const sx = Math.max(-35, Math.min(35, hz.x + JACK_OFF + FORK_C));
+    const z0 = Math.max(-9, Math.min(9, hz.z));
+    startJob("move", [
+      { t: "fn", f: () => appear(door, right ? -Math.PI / 2 : Math.PI / 2, true) },
+      { t: "walk", path: [{ x: lane * 31, z: 6 }, { x: lane * 25, z: 4.2 }, { x: sx + 2.2, z: 4.2 }, { x: sx + 2.2, z: z0 }] },
+      { t: "turn", yaw: -Math.PI / 2 },
+      { t: "walk", path: [{ x: sx, z: z0 }] },
+      { t: "wait", s: 0.8 },
+      { t: "fn", f: () => liftOnto(load) },
+      { t: "walk", back: true, path: [{ x: sx + 2.4, z: z0 }] },
+      { t: "walk", path: [{ x: sx + 2.4, z: 4.2 }, { x: lane * 25, z: 4.2 }, { x: lane * 31, z: 6 }, door] },
+      {
+        t: "fn",
+        f: () => {
+          if (load.parent) load.parent.remove(load);
+          vanish();
+          if (done) done();
+        },
+      },
+    ]);
+    return true;
+  }
+
   // ٢) مساعد الحزام: يلتقط بيديه من آخر الحزام حتى 3 طرود ويضعها على منصة الانتظار
   const beltItems = () => (typeof items !== "undefined" ? items.filter((i) => i.st === "belt" && !i.data.isMys && !i.data.cao) : []);
   function nextBeltItem() {
@@ -1091,6 +1123,7 @@
     },
     // المخالفة العشوائية «طفاية محجوبة» لا تظهر ما دامت المنصة هناك
     blocking: () => !!E.obs,
+    moveHazard,
     // للاختبار اليدوي: ExtClear._job('deliver' | 'collect' | 'help' | 'lesson')
     _job(k) {
       ({ deliver: deliverJob, collect: collectJob, help: helpJob, lesson: lessonJob })[k]();

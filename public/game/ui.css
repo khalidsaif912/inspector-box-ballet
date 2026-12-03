@@ -1695,3 +1695,9 @@ html[dir="rtl"] .mf-card,html:not([lang="en"]) .mf-card{direction:rtl}
 }
 /* أثناء ظهور رسالة خطأ يختفي التلميح السفلي كي لا تتجاوز البطاقة الشاشة */
 #ov #login:has(.login-msg:not(:empty)) ~ .play-hint{display:none}
+
+/* شارة «مخالفة سلامة قريبة منك»: أول بطاقة في عمود الرسائل على اليسار وتبقى في الأعلى دائماً */
+#msg-feed > .mf-pin{order:-1;--mf:#ffd54a}
+#msg-feed > #hazard-chip{display:none;position:relative;left:auto;top:auto;z-index:auto;transform:none;border-radius:12px;white-space:normal;padding:7px 12px 7px 10px;background:linear-gradient(90deg,rgba(36,26,6,.88),rgba(30,22,8,.68));color:#ffe082;border:1px solid rgba(255,193,7,.45);border-left:3px solid #ffc107;font-size:clamp(11.5px,1.55vw,14px);line-height:1.5;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#msg-feed > #hazard-chip.on{display:block;opacity:1;transform:none}
+#msg-feed > #hazard-chip b{font-family:ui-monospace,Consolas,monospace;margin-inline-start:4px;color:#ffd54a}

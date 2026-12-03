@@ -449,7 +449,45 @@
     show(true);
     return true;
   }
+  /* بلاغ من اللاعب عن مخالفة تحتاج تنظيفاً (hazards.js): يأتي إليها ويكنسها ثم يبلّغ بانتهاء العمل */
+  function goTask(ctx) {
+    const t = S.task;
+    const list = agents(ctx);
+    let best = null;
+    for (let k = 0; k < 12; k++) {
+      const ang = (k / 12) * Math.PI * 2;
+      for (const d of [1.5, 2.1]) {
+        const x = t.x + Math.cos(ang) * d,
+          z = t.z + Math.sin(ang) * d;
+        if (!staticFree(ctx, x, z, R_BODY + 0.1)) continue;
+        const sc = Math.hypot(x - S.x, z - S.z) + (clearance(list, x, z, 0, false) < GAP ? 20 : 0);
+        if (!best || sc < best.sc) best = { x, z, sc };
+      }
+    }
+    const sp = best || { x: t.x + 1.6, z: t.z };
+    sp.yaw = Math.atan2(t.x - sp.x, t.z - sp.z);
+    if (!planTo(ctx, sp.x, sp.z, list.filter((a) => !a.moving))) S.path = [{ x: sp.x, z: sp.z }];
+    S.goal = sp;
+    S.after = "task";
+    S.state = "walk";
+    S.working = false;
+  }
+  function finishTask() {
+    const cb = S.task && S.task.cb;
+    S.task = null;
+    S.working = false;
+    S.spotsLeft = 1;
+    if (cb) cb();
+  }
+  function task(spot, cb) {
+    if (!S.ready || S.task || !S.ctx || S.ctx.fireActive || S.ctx.lowPerf || S.after === "exit" || S.state === "gone") return false;
+    S.task = { x: spot.x, z: spot.z, cb };
+    if (S.state === "off") S.next = S.clock;
+    else if (S.state !== "enter") goTask(S.ctx);
+    return true;
+  }
   function goSweep(ctx, awayFrom) {
+    if (S.task) return goTask(ctx);
     const sp = S.spotsLeft > 0 ? pickSpot(ctx, awayFrom) : null;
     if (!sp) return goExit(ctx);
     if (!planTo(ctx, sp.x, sp.z, agents(ctx).filter((a) => !a.moving))) return goExit(ctx);
@@ -522,7 +560,7 @@
     S.clock += dt;
 
     if (S.state === "off") {
-      if (S.clock < S.next || ctx.fireActive) return;
+      if ((S.clock < S.next && !S.task) || ctx.fireActive) return;
       if (!startVisit(ctx)) {
         S.next = S.clock + 3;
         return;
@@ -545,13 +583,16 @@
     else if (S.state === "sweep") {
       S.timer -= dt;
       turnTo(S.goal.yaw, dt, 5);
-      const t = threat(list, true);
+      const t = S.working ? null : threat(list, true);
       if (t) {
         // أحد اقترب من بقعته: إن كانت الرافعة يبتعد فوراً، وإلا ينتقل إلى بقعة أخرى بعيدة
         if (t.kind === "forklift") evade(ctx, t) || goSweep(ctx, t);
         else goSweep(ctx, t);
-      } else if (maybeWave(ctx, list)) {
+      } else if (!S.working && maybeWave(ctx, list)) {
         /* بدأ التلويح */
+      } else if (S.timer <= 0 && S.working) {
+        finishTask();
+        goSweep(ctx);
       } else if (S.timer <= 0) {
         S.spotsLeft--;
         if (S.sectors) S.sectors.shift(); // القسم التالي
@@ -683,6 +724,13 @@
     if (S.state === "enter") {
       S.state = "walk";
       return goSweep(ctx);
+    }
+    if (S.after === "task" && S.goal) {
+      S.state = "sweep";
+      S.working = true;
+      S.timer = 4.5;
+      play("Sweeping", 0.45);
+      return;
     }
     if (S.after === "sweep" && S.goal) {
       S.state = "sweep";
@@ -838,6 +886,8 @@
     S.park = null;
     S.parkW = 0;
     S.resumeSweep = false;
+    S.task = null;
+    S.working = false;
     show(false);
   }
 
@@ -847,6 +897,7 @@
     reset,
     solids,
     pos,
+    task,
     state: S,
     // للاختبار اليدوي من الكونسول: Janitor._visit()
     _visit() {

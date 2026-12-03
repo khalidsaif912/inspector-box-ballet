@@ -14,7 +14,7 @@
   const GAP = 8;
   // عناصر ثابتة نضع العمود تحتها (يسار الشاشة) وشارات الوسط التي قد تتقاطع معه
   const ABOVE = "#hud, #hud .hud-start, #hud .hud-end, #hud .hud-side, #fod-col, .top-btns, #stg";
-  const CENTER = "#inspector-badge, #fire-banner, #jam-banner, #shift-chip, #hazard-chip, #smallfire-chip";
+  const CENTER = "#inspector-badge, #fire-banner, #jam-banner, #shift-chip, #smallfire-chip";
 
   let feed = null;
   const cards = [];
@@ -135,5 +135,11 @@
   addEventListener("resize", () => place(), { passive: true });
   setInterval(place, 300);
 
-  window.MsgFeed = { push, clear, place, cards };
+  /* عنصر ثابت أعلى العمود دائماً (مثل شارة «مخالفة سلامة قريبة منك») لا تزيحه الرسائل الجديدة */
+  function pin(el) {
+    root().appendChild(el);
+    el.classList.add("mf-pin");
+  }
+
+  window.MsgFeed = { push, clear, place, cards, pin };
 })();

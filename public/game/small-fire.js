@@ -424,19 +424,45 @@
       host.appendChild(sfBox);
     }
     const t = window.I18N && I18N.t ? I18N.t(txt) : txt;
-    for (const old of sfBox.children) if (old.textContent === t) old.remove();
+    for (const old of sfBox.children) if (old.dataset.full === t) old.remove();
     const el = document.createElement("div");
     el.className = "sf-card";
+    el.dataset.full = t;
     if (col) el.style.setProperty("--sf", col);
-    el.textContent = t;
+    const tx = document.createElement("span");
+    tx.className = "sf-tx";
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "sf-x";
+    x.textContent = "×";
+    x.setAttribute("aria-label", "close");
+    el.append(tx, x);
+    let tm = 0,
+      iv = 0;
+    const kill = () => {
+      clearInterval(iv);
+      clearTimeout(tm);
+      el.classList.remove("on");
+      setTimeout(() => el.remove(), 350);
+    };
+    x.addEventListener("click", (e) => {
+      e.stopPropagation();
+      kill();
+    });
     sfBox.prepend(el);
     while (sfBox.children.length > 2) sfBox.lastChild.remove();
     requestAnimationFrame(() => el.classList.add("on"));
-    const life = Math.max(ms || 0, Math.min(7500, 2600 + t.length * 45));
-    setTimeout(() => {
-      el.classList.remove("on");
-      setTimeout(() => el.remove(), 350);
-    }, life);
+    // كتابة حرفاً حرفاً بسرعة
+    const chars = Array.from(t);
+    let n = 0;
+    tx.textContent = "";
+    iv = setInterval(() => {
+      n += 1;
+      tx.textContent = chars.slice(0, n).join("");
+      if (n >= chars.length) clearInterval(iv);
+    }, 22);
+    const life = Math.max(ms || 0, Math.min(6500, 2200 + t.length * 40));
+    tm = setTimeout(kill, life);
   }
   function addScore(d, tag, col) {
     if (d < 0) d = -Math.min(score, -d);
@@ -471,7 +497,7 @@
     V.scorch.material.opacity = 0;
     if (typeof snd === "function") snd("warn");
     if (typeof vib === "function") vib([120, 80, 120]);
-    say("🔥 " + T("حريق صغير في أقصى اليسار! خذ الطفاية من العمود وأطفئه", "Small fire on the far left! Grab the extinguisher from the post and put it out"), "#ff7043", 4200);
+    say("🔥 " + T("حريق صغير يسارًا — خذ الطفاية!", "Small fire on the left — grab the extinguisher!"), "#ff7043", 4200);
     chipUpdate();
     return true;
   }
@@ -486,14 +512,14 @@
     if (by === "player") {
       addScore(RULES.PUT_OUT_PTS, "🧯", "#69f0ae");
       if (typeof snd === "function") snd("ok", 1.2);
-      say("✅ " + T("أخمدت الحريق! +", "Fire put out! +") + RULES.PUT_OUT_PTS + T(" — أعد الطفاية إلى مكانها وأبلغ عن استخدامها", " — return the extinguisher and report it was used"), "#69f0ae", 4600);
+      say("✅ " + T("أخمدت الحريق! +", "Fire put out! +") + RULES.PUT_OUT_PTS + T(" — أعد الطفاية", " — return the extinguisher"), "#69f0ae", 4600);
       if (window.AmbientStaff && AmbientStaff.release) AmbientStaff.release();
     } else if (by === "drill") {
       // إنذار الحريق الكبير بدأ: فريق الطوارئ يتولى الأمر بلا خصم
     } else {
       const lost = -addScore(-RULES.CLERK_FINE, "🔥", "#ff5252");
       if (typeof snd === "function") snd("error");
-      say("🧯 " + (by === "clerk" ? T("أطفأ الموظف الحريق بدلاً منك", "A colleague put the fire out for you") : T("فريق السلامة أطفأ الحريق", "The safety team put the fire out")) + (lost ? " −" + lost : "") + T(" — الاستجابة السريعة للحريق مسؤولية كل موظف", " — responding fast to a fire is everyone's job"), "#ff8a65", 5200);
+      say("🧯 " + (by === "clerk" ? T("أطفأ الموظف الحريق بدلاً منك", "A colleague put the fire out for you") : T("فريق السلامة أطفأ الحريق", "The safety team put the fire out")) + (lost ? " −" + lost : "") + "", "#ff8a65", 5200);
       if (typeof logMistake === "function") logMistake({ k: "smallfire", pts: lost, by });
     }
     chipUpdate();
@@ -512,7 +538,7 @@
     F.holding = false;
     wallExt(true);
     if (V && V.hand) V.hand.visible = false;
-    say(auto ? "↩️ " + T("أُعيدت الطفاية إلى مكانها للفحص وإعادة التعبئة", "The extinguisher was returned for inspection and refilling") : "↩️ " + T("أعدت الطفاية — تم الإبلاغ عنها لإعادة التعبئة", "Extinguisher returned — reported for refilling"), "#8fd3ff", 3600);
+    say(auto ? "↩️ " + T("أُعيدت الطفاية للتعبئة", "Extinguisher returned for refilling") : "↩️ " + T("أعدت الطفاية — أُبلغ عنها للتعبئة", "Extinguisher returned and reported"), "#8fd3ff", 3600);
     if (typeof snd === "function") snd("place");
     if (!F.on) chip(false);
     else chipUpdate();
@@ -541,7 +567,7 @@
       const petHeld = window.Prog && Prog.petHeld && Prog.petHeld();
       if ((typeof held !== "undefined" && held) || petHeld) return false;
       if (typeof snd === "function") snd("error");
-      say("🔥 " + T("أطفئ الحريق أولاً! الحزام متوقف — خذ الطفاية من العمود", "Put the fire out first! The belt is stopped — grab the extinguisher from the post"), "#ff7043", 2600);
+      say("🔥 " + T("أطفئ الحريق أولاً — الحزام متوقف", "Put the fire out first — belt stopped"), "#ff7043", 2600);
       return true;
     }
     if (F.on && !F.out && !F.taken && distWall() < RULES.TAKE_R) {
@@ -557,7 +583,7 @@
       if (V && V.hand) V.hand.visible = true;
       addScore(RULES.TAKE_PTS, "🧯", "#ffd54a");
       if (typeof snd === "function") snd("pick");
-      say("🧯 " + T("أخذت الطفاية +", "Extinguisher taken +") + RULES.TAKE_PTS + T(" — اسحب المسمار ووجّهها إلى قاعدة اللهب", " — pull the pin and aim at the base of the flames"), "#ffd54a", 3600);
+      say("🧯 " + T("أخذت الطفاية +", "Extinguisher taken +") + RULES.TAKE_PTS + T(" — وجّهها لقاعدة اللهب", " — aim at the base"), "#ffd54a", 3600);
       chipUpdate();
       return true;
     }
@@ -655,7 +681,7 @@
           const ok = window.AmbientStaff && AmbientStaff.respond && AmbientStaff.respond(RULES.POS.x, RULES.POS.z, onClerk, { stand: RULES.STAND, via: RULES.VIA });
           F.backup = !ok;
           if (typeof snd === "function") snd("warn");
-          say("📢 " + T("لم يتحرك أحد! الموظف المتجول في طريقه لإطفاء الحريق", "Nobody reacted! A colleague is heading over to put the fire out"), "#ff8a65", 3600);
+          say("📢 " + T("موظف في طريقه لإطفاء الحريق", "A colleague is coming to put it out"), "#ff8a65", 3600);
         } else if (what === "wait-clerk") {
           F.calledT += dt;
           if (F.backup && F.calledT >= RULES.BACKUP_AFTER) {
