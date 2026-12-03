@@ -1371,10 +1371,12 @@ const MIX = {
   worker: { grow: 1.15, seat: { z: 0, hips: 2.1, arm: 1.0, fore: -0.5 }, url: 'game/models/mixamo-worker.glb', obj: null, inst: null, ready: false, loading: false, err: null },
   timmy:  { grow: 1.15, seat: { z: 0.5, hips: 1.8, arm: 1.45, fore: -0.4 }, url: 'game/models/mixamo-timmy.glb',  obj: null, inst: null, ready: false, loading: false, err: null },
   vanguard: { grow: 1.15, seat: { z: 0.5, hips: 1.8, arm: 1.45, fore: -0.4 }, url: 'game/models/mixamo-vanguard.glb', obj: null, inst: null, ready: false, loading: false, err: null },
-  /* الروبوت (Quaternius، CC0): هيكل غير Mixamo، فنربط مقاطعه بأسماء اللعبة ونرفع ذراعيه عند الحمل */
-  robot: { grow: 1.15, seat: { z: 0.3, hips: 1.8, arm: 0, fore: 0 }, url: 'game/models/robot.glb', obj: null, inst: null, ready: false, loading: false, err: null,
-    rig: { clips: { idle: 'Robot_Idle', jog: 'Robot_Walking', run: 'Robot_Running', carry_idle: 'Robot_Idle', carry_jog: 'Robot_Walking', sit: 'Robot_Sitting' },
-      natural: { jog: 5, run: 9, carry_jog: 5 }, hands: ['Palm2L', 'Palm2R'], carryArm: { bones: ['UpperArmL', 'UpperArmR'], axis: [1, 0, 0], ang: 0.8 } } }
+  /* لاعب كرة القدم (Meshy: Image to 3D ← Remesh 31K ← Rig ← Running · Walking · Carry Heavy Object Walk · Idle 3) يحل محل الروبوت
+     ويبقى معرّفه 'robot' حتى لا يفقد من فتحه بالرتبة شخصيته. هيكل Mixamo فيعمل الجلوس الإجرائي في الرافعة.
+     لا مقطع «حمل وهو واقف»: نرفع الذراعين فوق الوقوف فقط (carryArm.idleOnly)، ومشية الحمل مسجّلة. */
+  robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
+    rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Carry_Heavy_Object_Walk' },
+      natural: { jog: 8.2, run: 9.8, carry_jog: 5.35 }, carryArm: { bones: ['mixamorigLeftArm', 'mixamorigRightArm'], axis: [0, 1, 0], ang: -1.1, mirror: true, idleOnly: true } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */
@@ -1429,7 +1431,7 @@ function charStatus(text){
   }
   if(el) el.textContent = text || '';
 }
-const CHAR_NAMES = { worker: ['عامل المستودع', 'warehouse worker'], timmy: ['تيمي المرح', 'Timmy'], robot: ['الروبوت', 'Robot'], vanguard: ['فانغارد المدرّع', 'Vanguard'], hero: ['شخصية 3D', '3D character'], crew: ['طاقم أرضي', 'ground crew'] };
+const CHAR_NAMES = { worker: ['عامل المستودع', 'warehouse worker'], timmy: ['تيمي المرح', 'Timmy'], robot: ['لاعب كرة القدم', 'Footballer'], vanguard: ['فانغارد المدرّع', 'Vanguard'], hero: ['شخصية 3D', '3D character'], crew: ['طاقم أرضي', 'ground crew'] };
 function loadMixamo(id, attempt){
   const M = MIX[id];
   if(!M || M.loading || M.ready || !window.MixamoWorker) return;
@@ -1437,7 +1439,7 @@ function loadMixamo(id, attempt){
   const n = CHAR_NAMES[id];
   const lt = loading.track('char-' + id, n[0], 22);
   charStatus(I18N.T('⏳ جاري تحميل ' + n[0] + '…', '⏳ Loading ' + n[1] + '…'));
-  MixamoWorker.load(M.url, (e) => {
+  MixamoWorker.load((M.urlMobile && matchMedia('(pointer: coarse)').matches) ? M.urlMobile : M.url, (e) => {
     if(!e || !e.total) return;
     lt.set(e.loaded / e.total);
     if(mixId(CHAR.id) !== id) return;

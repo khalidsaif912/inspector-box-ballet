@@ -415,6 +415,9 @@
     'سترة صفراء فوسفورية': 'Hi-vis yellow vest',
     'سترة خضراء + حلقة نيون لزر التسريع': 'Green vest + neon boost ring',
     '🤖 شخصية الروبوت + سترة زرقاء': '🤖 Robot character + blue vest',
+    '⚽ شخصية لاعب كرة القدم + سترة زرقاء': '⚽ Footballer character + blue vest',
+    'لاعب كرة القدم': 'Footballer',
+    'رياضي': 'Athlete',
     '🛡️ شخصية فانغارد + حلقة ذهبية': '🛡️ Vanguard character + gold ring',
     'سترة ذهبية': 'Gold vest',
     'تتقدم المرحلة عند 150 ثم 350 ثم 650 نقطة. التقدير: B عند بلوغ المرحلة ٣ (350+) • A عند بلوغ المرحلة ٤ (650+) بدقة 80% • S عند 1000+ بدقة 90%.': 'Stages advance at 150, 350 and 650 pts. Grade: B on reaching stage 3 (350+) • A on reaching stage 4 (650+) with 80% accuracy • S at 1000+ with 90%.'

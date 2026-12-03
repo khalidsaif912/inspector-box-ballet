@@ -199,8 +199,8 @@
               }
               // حمل بلا مقطع مسجّل: نرفع الذراعين أمام الجسم تدريجياً فوق حركة المشي
               if (carryB.length) {
-                carryK += ((p.held && !p.sit ? 1 : 0) - carryK) * Math.min(1, dt * 10);
-                if (carryK > 0.001) carryB.forEach(function (b) { qC.setFromAxisAngle(axC.set(cA.axis[0], cA.axis[1], cA.axis[2]).normalize(), cA.ang * carryK); b.quaternion.premultiply(qC); });
+                carryK += ((p.held && !p.sit && !(cA.idleOnly && cur === 'carry_jog') ? 1 : 0) - carryK) * Math.min(1, dt * 10);
+                if (carryK > 0.001) carryB.forEach(function (b) { qC.setFromAxisAngle(axC.set(cA.axis[0], cA.axis[1], cA.axis[2]).normalize(), cA.ang * carryK * (cA.mirror && b.name === cA.bones[1] ? -1 : 1)); b.quaternion.premultiply(qC); });   // mirror: الذراع اليمنى بعكس الإشارة (هيكل Mixamo متناظر)
               }
             }
           };

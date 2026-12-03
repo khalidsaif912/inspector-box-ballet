@@ -128,7 +128,7 @@
   const CHAR_LIST = [
     { id: 'worker', ico: '👷', ar: 'عامل المستودع', en: 'Warehouse worker', hintAr: 'الأساسية', hintEn: 'Default' },
     { id: 'timmy', ico: '🧢', ar: 'تيمي المرح', en: 'Timmy', hintAr: 'كرتوني', hintEn: 'Cartoon' },
-    { id: 'robot', ico: '🤖', ar: 'الروبوت', en: 'Robot', hintAr: 'آلي', hintEn: 'Mechanical' },
+    { id: 'robot', ico: '⚽', ar: 'لاعب كرة القدم', en: 'Footballer', hintAr: 'رياضي', hintEn: 'Athlete' },
     { id: 'vanguard', ico: '🛡️', ar: 'فانغارد المدرّع', en: 'Vanguard', hintAr: 'جندي مدرّع', hintEn: 'Armored' },
   ];
   const vestOpen = id => WP.isUnlocked('vest', id, xpNow());
