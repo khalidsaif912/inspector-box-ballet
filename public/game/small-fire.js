@@ -287,29 +287,64 @@
   }
 
   /* ---------- الواجهة ---------- */
-  function chip(on, html) {
+  function chip(on, txt, tm) {
     if (!F.chip) {
       const hudEl = document.getElementById("hud");
       if (!hudEl) return;
       F.chip = document.createElement("div");
       F.chip.id = "smallfire-chip";
       F.chip.setAttribute("role", "status");
+      F.chipTx = document.createElement("span");
+      F.chipTm = document.createElement("b");
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "sf-x";
+      x.textContent = "×";
+      x.setAttribute("aria-label", "close");
+      x.addEventListener("click", (e) => {
+        e.stopPropagation();
+        F.chipClosed = true;
+        F.chip.classList.remove("on");
+      });
+      F.chip.append(F.chipTx, F.chipTm, x);
       hudEl.appendChild(F.chip);
     }
-    F.chip.classList.toggle("on", on);
-    if (html !== undefined) F.chip.innerHTML = html;
+    F.chip.classList.toggle("on", on && !F.chipClosed);
+    if (!on) F.chipFull = "";
+    if (txt !== undefined && txt !== F.chipFull) {
+      // كتابة حرفاً حرفاً بسرعة كلما تغيّرت الجملة (العدّاد يتحدّث بلا إعادة كتابة)
+      F.chipFull = txt;
+      clearInterval(F.chipIv);
+      const chars = Array.from(txt);
+      let n = 0;
+      F.chipTx.textContent = "";
+      F.chipIv = setInterval(() => {
+        n += 1;
+        F.chipTx.textContent = chars.slice(0, n).join("");
+        if (n >= chars.length) clearInterval(F.chipIv);
+      }, 20);
+    }
+    if (F.chipTm) F.chipTm.textContent = tm || "";
   }
   function chipUpdate() {
     if (!F.holding && (!F.on || F.out)) return chip(false);
-    let txt;
+    let txt,
+      tm = "";
     if (F.on && !F.out) {
-      if (F.clerkCalled) txt = "🔥 " + T("الموظف في الطريق لإطفاء الحريق", "A colleague is on the way to put the fire out");
-      else if (!F.taken) txt = "🔥 " + T("حريق صغير — الحزام متوقف ⬅ خذ الطفاية من العمود", "Small fire — belt stopped ⬅ grab the extinguisher") + " <b>" + Math.max(0, Math.ceil(RULES.IDLE_LIMIT - F.t)) + T(" ث", "s") + "</b>";
-      else if (F.spraying) txt = "🧯 " + T("استمر بالرش على قاعدة اللهب…", "Keep spraying at the base of the flames…") + " <b>" + Math.round((1 - F.hp) * 100) + "%</b>";
-      else if (distFire() < RULES.SPRAY_R) txt = "🧯 " + T("اضغط ✋ للرش", "Press ✋ to spray");
-      else txt = "🧯 " + T("اذهب إلى النار ⬅", "Head to the fire ⬅") + " <b>" + Math.max(0, Math.ceil(RULES.TOTAL_LIMIT - F.t)) + T(" ث", "s") + "</b>";
-    } else txt = "↩️ " + T("أعد الطفاية إلى عمودها", "Return the extinguisher to its post");
-    chip(true, txt);
+      if (F.clerkCalled) txt = "🔥 " + T("الموظف في الطريق", "A colleague is coming");
+      else if (!F.taken) {
+        txt = "🔥 " + T("حريق صغير — خذ الطفاية", "Small fire — grab the extinguisher");
+        tm = Math.max(0, Math.ceil(RULES.IDLE_LIMIT - F.t)) + T(" ث", "s");
+      } else if (F.spraying) {
+        txt = "🧯 " + T("استمر بالرش", "Keep spraying");
+        tm = Math.round((1 - F.hp) * 100) + "%";
+      } else if (distFire() < RULES.SPRAY_R) txt = "🧯 " + T("اضغط ✋ للرش", "Press ✋ to spray");
+      else {
+        txt = "🧯 " + T("اذهب إلى النار", "Head to the fire");
+        tm = Math.max(0, Math.ceil(RULES.TOTAL_LIMIT - F.t)) + T(" ث", "s");
+      }
+    } else txt = "↩️ " + T("أعد الطفاية لعمودها", "Return the extinguisher");
+    chip(true, txt, tm);
   }
 
   /* ---------- لفت الانتباه: مؤشرات على حافة الشاشة + توهج جانبي + تنبيه صوتي ----------
@@ -490,6 +525,7 @@
 
   /* ---------- دورة الحريق ---------- */
   function start() {
+    F.chipClosed = false;
     build();
     if (!V) return false;
     Object.assign(F, { on: true, out: false, t: 0, hp: 1, size: 0.7, taken: false, spraying: false, clerkCalled: false, clerkSpray: false, backup: false, by: null, outT: 0, warnedHeat: false, done: true });

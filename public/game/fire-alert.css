@@ -340,13 +340,15 @@ html[lang="en"] #fire-banner {
 #fire-banner .fb-t, #fire-banner .fb-en, #fire-banner .fb-hint { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 1px rgba(0, 0, 0, 0.9); }
 
 #smallfire-chip {
+  padding: 3px 26px 3px 10px; font-size: clamp(10px, 2.6vmin, 12px); border-radius: 10px;
   left: auto;
   right: max(12px, env(safe-area-inset-right, 0px));
   transform: translateX(10px);
   max-width: min(60vw, 520px);
-  background: linear-gradient(180deg, rgba(92, 28, 8, 0.5), rgba(52, 14, 4, 0.44));
+  background: linear-gradient(180deg, rgba(92, 28, 8, 0.34), rgba(52, 14, 4, 0.28));
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
+  position: absolute;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 1px rgba(0, 0, 0, 0.9);
 }
 #smallfire-chip.on { transform: translateX(0); }
@@ -381,3 +383,10 @@ html[lang="en"] #sf-msg .sf-card { direction: ltr; }
 }
 #sf-msg .sf-x:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
 html[lang="en"] #sf-msg .sf-card { padding: 4px 8px 4px 24px; }
+
+#smallfire-chip .sf-x {
+  position: absolute; top: 50%; inset-inline-end: 3px; transform: translateY(-50%); width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: rgba(255, 255, 255, 0.75);
+  font: 700 16px/20px system-ui, sans-serif; cursor: pointer; pointer-events: auto;
+}
+#smallfire-chip .sf-x:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
