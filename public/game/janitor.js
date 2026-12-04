@@ -701,6 +701,8 @@
     if (blocker && blocker.kind === "staff" && S.blockedT > 3) blocker = null;
     // بلاغ من اللاعب: لا ينتظر أحداً أبداً (يمرّ بجانب الجميع فوراً) كي لا يتأخر التنظيف
     if (blocker && S.task && blocker.kind !== "player") blocker = null;
+    // واقف أمامه لاعب لا يتحرك (غالباً عند منطقة التجمع): يدور حوله بعد 3 ث بدل أن يتجمد
+    if (blocker && blocker.kind === "player" && S.blockedT > 3) blocker = null;
     // الإخلاء عند إنذار الحريق: اللاعب يقف غالباً عند منطقة التجمع قرب الباب فيحجب الممر؛ لا ينتظره بل يتجاوزه بعد لحظة كي لا يتجمد هناك
     if (blocker && S.after === "exit" && S.blockedT > 1.2) blocker = null;
     if (blocker) {

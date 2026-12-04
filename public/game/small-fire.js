@@ -522,6 +522,8 @@
       (typeof uldP !== "undefined" && uldP.active) ||
       (typeof STUDY !== "undefined" && STUDY.on) ||
       (typeof demo !== "undefined" && (demo.insp || demo.truck)) ||
+      // المفتش في المستودع: لا يبدأ الحريق الصغير حتى يخرج (لا يتصادف الحدثان)
+      (typeof inspector !== "undefined" && inspector.active) ||
       (typeof time !== "undefined" && time < 25) ||
       !!(window.Hazards && Hazards.active)
     );

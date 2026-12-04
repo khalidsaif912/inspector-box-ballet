@@ -5840,16 +5840,65 @@ for(let i=0;i<crew.length;i++) for(let j=i+1;j<crew.length;j++){
   let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
   if(d > CREW_MIN) continue;
   if(d < 1e-3){ dx = 1; dz = 0; d = 1; }   // متطابقان تماماً: افصلهما بأي اتجاه
+  const ao = { x: a.x, z: a.z }, bo = { x: b.x, z: b.z };
   const ux = dx / d, uz = dz / d;
   const push = Math.min(CREW_MIN - d, CREW_K * ((CREW_MIN - d) / CREW_MIN) * dt) / 2;
   const sx = -uz * push * .7, sz = ux * push * .7;   // انزلاق جانبي متعاكس: يمران بدل التجمد
   a.x -= ux * push + sx; a.z -= uz * push + sz;
   b.x += ux * push + sx; b.z += uz * push + sz;
-  for(const w of [a, b]){
+  for(const k of [0, 1]){
+    const w = k ? b : a, o = k ? bo : ao;
     w.x = Math.max(-34, Math.min(34, w.x));
     w.z = Math.max(-6, Math.min(11, w.z));
+    // دفعة تضعه داخل جدار أو طرد تصنع تجمداً أسوأ من التداخل: نتراجع عنها
+    if(npcBlockedAt(w.x, w.z, .45)){ w.x = o.x; w.z = o.z; }
     w.crowdT = .35;   // للوحدات التي تحب أن تعرف أنها أُزيحت
   }
+}
+}
+
+
+/* ===== حارس التعليق العام =====
+   كل وحدة تتفادى العوائق بطريقتها، لكن قد تلتقي حالات (منطقة التجمع، موظف وطرد كبير معاً،
+   ممر ضيق) يقف فيها الموظف أو «يمشي في مكانه» بلا تقدّم. هنا نقيس التقدّم الحقيقي نحو الهدف:
+   من يريد المشي ولم يتحرك 0.14 م خلال 2.2 ث (أو بقي عالقاً حسب عدّاد وحدته) يُفتح له «ممر عبور»
+   قصير يتقدم فيه نحو هدفه مباشرة عبر ما يعترضه حتى يخرج من الزاوية.
+   الوقفات المقصودة (كنس، تصوير، كتابة، تلويح، ملاحظة) ليست تعليقاً: نعرفها بحالة الوحدة نفسها،
+   وبأن الهدف صار قريباً. ويتوقف كل هذا أثناء تجميد اللعبة لأن dt = 0. */
+const CREW_STAND = new Set(['sweep', 'pick', 'wave', 'wait', 'pause', 'react', 'film', 'text', 'idle', 'off', 'gone', 'hide']);
+function crewGoal(w){
+return w.to || w.goal || (w.path && w.path.length ? w.path[w.path.length - 1] : null) ||
+  (w.job && w.job.steps && w.job.steps[0] && w.job.steps[0].path && w.job.steps[0].path[0]) || null;
+}
+function crewUnstick(dt){
+if(!(dt > 0)) return;
+for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
+  if(!w || !isFinite(w.x) || !isFinite(w.z)) continue;
+  const reset = () => { w._stall = 0; w._ghost = 0; w._pd = undefined; };
+  if(!w.shown){ reset(); continue; }
+  const goal = crewGoal(w);
+  const far = goal && isFinite(goal.x) ? Math.hypot(goal.x - w.x, goal.z - w.z) : 0;
+  if(w._ghost > 0){
+    w._ghost -= dt;
+    if(far < .3) w._ghost = 0;
+    else {
+      const sp = Math.min(far, 2.1 * dt);
+      w.x = Math.max(-34, Math.min(34, w.x + (goal.x - w.x) / far * sp));
+      w.z = Math.max(-6, Math.min(11, w.z + (goal.z - w.z) / far * sp));
+      if(w.blockedT !== undefined) w.blockedT = 0;
+      if(w.clock !== undefined && w.ghostUntil !== undefined) w.ghostUntil = w.clock + .5;   // عامل الشحن: يعبر بمنطقه هو أيضاً
+    }
+    if(w._ghost <= 0) reset();
+    continue;
+  }
+  // وقفة مقصودة أو وصل إلى هدفه: ليست تعليقاً
+  if(!goal || !isFinite(goal.x) || far < 1.2 || CREW_STAND.has(w.state)){ reset(); continue; }
+  /* المقياس هو التقدّم نحو الهدف لا مجرد الحركة: من يدور في مكانه أو يتأرجح ذهاباً وإياباً
+     «يتحرك» لكنه لا يقترب، وهذا تعليق أيضاً. */
+  if(w._pd === undefined || !isFinite(w._pd) || Math.abs(far - w._pd) > 6){ w._pd = far; w._stall = 0; continue; }
+  if(far < w._pd - .25){ w._pd = far; w._stall = 0; continue; }
+  w._stall = (w._stall || 0) + dt;
+  if(w._stall > 2.5 || (w.blockedT || 0) > 2.5){ w._ghost = 1.8; w._stall = 0; w._pd = far; }
 }
 }
 
@@ -5942,6 +5991,8 @@ if(window.Janitor) Janitor.update(liveDt, { door: DOCK.z, run, px, fk, fkHalf: f
 if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 /* تباعد الموظفين: لا يتداخل اثنان في مكان واحد، ومع الانزلاق الجانبي لا يتجمدان وجهاً لوجه */
 spreadCrew(liveDt);
+/* حارس أخير: من لم يتقدم نحو هدفه يُمرَّر عبر ما يعترضه حتى يتحرك فعلاً */
+crewUnstick(liveDt);
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){
