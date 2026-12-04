@@ -6462,10 +6462,10 @@ sync();
 new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['style', 'class'] });
 })();
 
-/* ===== رقم الإصدار أسفل عنوان شاشة البداية =====
+/* ===== رقم الإصدار في لوحة «بطاقة اللعبة» بالغلاف =====
    يُقرأ من VERSION في sw.js نفسه، فلا يحتاج تحديثاً يدوياً في مكانين. */
 (function(){
-const el = document.getElementById('cr-ver');
+const el = document.getElementById('ab-ver');
 if(!el || typeof fetch !== 'function') return;
 fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
   const m = /VERSION\s*=\s*"(v[\d.]+)"/.exec(t || '');
