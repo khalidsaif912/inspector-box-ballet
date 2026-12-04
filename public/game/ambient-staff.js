@@ -276,6 +276,13 @@
     // عامل نقل البضائع (ext-clear.js) وعربته
     const W = window.ExtClear && ExtClear.state;
     if (W && W.shown && d(W.x, W.z) < 2.4 && front(W.x, W.z)) return { x: W.x, z: W.z };
+    // طرد ظهر على الأرض أمامه: يقف ثم يلتف حوله (كما يتفاداه اللاعب)
+    if (typeof floorItemNear === "function") {
+      const fx = Math.sin(S.yaw),
+        fz = Math.cos(S.yaw);
+      const p = floorItemNear(S.x + fx * 0.8, S.z + fz * 0.8, 0.8);
+      if (p) return p;
+    }
     // عامل النظافة (ومكنسته أثناء الكنس): يقف إن كان أمامه مباشرة
     if (window.Janitor) {
       const fx = Math.sin(S.yaw),
@@ -362,7 +369,7 @@
           turnTo(Math.atan2(b.x - S.x, b.z - S.z), dt, 3);
           play("Idle_3", FADE);
         }
-        if (S.blockedT > 7 && S.to && !S.to.via && !S.to.exit && S.route.length) {
+        if (S.blockedT > 4.5 && S.to && !S.to.via && !S.to.exit && S.route.length) {
           S.to = S.route.shift();
           S.blockedT = 0;
         }

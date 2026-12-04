@@ -368,6 +368,11 @@
     const w = window.ExtClear && ExtClear.state;
     if (w && w.shown && d(w.x, w.z) < 2.4 && ahead(w.x, w.z)) return { x: w.x, z: w.z };
     if (window.Janitor) for (const j of Janitor.solids()) if (d(j.x, j.z) < j.r + 1.1 && ahead(j.x, j.z)) return j;
+    // طرد على الأرض أمامه: يتنحّى عنه بدل أن يمر فوقه
+    if (typeof floorItemNear === "function") {
+      const p = floorItemNear(R.x + Math.sin(R.yaw) * 0.8, R.z + Math.cos(R.yaw) * 0.8, 0.8);
+      if (p) return p;
+    }
     if (ctx.driving && ctx.fk && d(ctx.fk.position.x, ctx.fk.position.z) < 5 && ahead(ctx.fk.position.x, ctx.fk.position.z)) return ctx.fk.position;
     return null;
   }

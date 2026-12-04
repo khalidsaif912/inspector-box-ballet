@@ -2526,6 +2526,8 @@ if(kind === 1){
   const nut = new THREE.Mesh(R_.torus, R_.mat);
   nut.rotation.x=Math.PI/2; nut.position.set(.15,.15,0); m.add(nut);
 }
+/* الجسم الغريب لا يسقط فوق اللاعب أو فوق موظف */
+{ const sp = awayFromCrew(x, z, .55); x = sp.x; z = sp.z; }
 m.position.set(x,1.2,z); m.castShadow = true; m.receiveShadow = true;
 const label = new THREE.Sprite(R_.label);label.position.y=.6;label.scale.set(.95,.48,1);m.add(label);
 const csh=new THREE.Mesh(R_.sh,SHM);csh.rotation.x=-Math.PI/2;csh.position.y=-.13;m.add(csh);
@@ -3031,7 +3033,8 @@ function spawnHeavy(){
   if(!spawnHeavy.g){ spawnHeavy.g = BOXG.clone(); spawnHeavy.g.scale(HVS, HVS, HVS); spawnHeavy.g.translate(0, (HVS - 1) * BH, 0); spawnHeavy.e = new THREE.EdgesGeometry(spawnHeavy.g); }
   const m = new THREE.Mesh(spawnHeavy.g, new THREE.MeshStandardMaterial({ map: heavyTex(), roughness: .55, metalness: .25 }));
   m.castShadow = m.receiveShadow = true;
-  m.position.set(21 + Math.random() * 2, BH + .02, 3.4 + Math.random() * 1.4);
+  { const sp = awayFromCrew(21 + Math.random() * 2, 3.4 + Math.random() * 1.4, .78 * HVS);
+    m.position.set(sp.x, BH + .02, sp.z); }
   m.add(new THREE.LineSegments(spawnHeavy.e, EDGEM));
   const csh = new THREE.Mesh(new THREE.PlaneGeometry(2.1 * HVS, 2.1 * HVS), SHM);
   /* منصة خشبية (باليت) أسفل الطرد: سطح من ألواح + ثلاث عوارض + ألواح سفلية */
@@ -5775,12 +5778,62 @@ C.position.set(0, 13.2, 15.4);
    كل وحدة تتفادى اللاعب والرافعة بنفسها، لكن لا أحد منهم كان يعرف مكان الآخر: فيتداخلان
    أو يقفان في النقطة نفسها. هنا ندفعهما متباعدين كل إطار مع إزاحة جانبية متعاكسة، فيلتفّ
    كلٌّ حول الآخر ويمر بدل أن يتجمدا. الدفع صغير ومتناسب مع dt، فيختفي تماماً وقت التجميد. */
+/* طرد على الأرض قرب نقطة ما: تستعملها وحدات الموظفين لتتفادى الطرود كما يتفاداها اللاعب */
+function floorItemNear(x, z, r){
+for(const it of items){
+  if(it.st === 'held' || it.st === 'lifting' || it.st === 'belt') continue;
+  if(!it.m || it.m.position.y > 1.6) continue;
+  const h = it.data.isHeavy ? .78 * HVS : .68;
+  const cx = Math.max(it.m.position.x - h, Math.min(x, it.m.position.x + h));
+  const cz = Math.max(it.m.position.z - h, Math.min(z, it.m.position.z + h));
+  if(Math.hypot(x - cx, z - cz) < r) return { x: it.m.position.x, z: it.m.position.z, r: h, it };
+}
+return null;
+}
+/* ما يظهر فجأة على الأرض (طرد ثقيل أو جسم غريب) لا يظهر فوق اللاعب أو فوق موظف: يُزاح جانباً */
+function awayFromCrew(x, z, r = 1.1){
+const people = [{x: px.x, z: px.z}];
+for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
+  if(w && w.shown && isFinite(w.x) && isFinite(w.z)) people.push(w);
+}
+if(inspector.active && inspector.g.visible) people.push({x: inspector.g.position.x, z: inspector.g.position.z});
+let out = {x, z};
+for(let k = 0; k < 6; k++){
+  let moved = false;
+  for(const q of people){
+    const dx = out.x - q.x, dz = out.z - q.z, d = Math.hypot(dx, dz), m = r + .75;
+    if(d < m){
+      const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0;
+      out.x = q.x + nx * m; out.z = q.z + nz * m; moved = true;
+    }
+  }
+  if(!moved) break;
+}
+out.x = Math.max(WALK.minX + .6, Math.min(WALK.maxX - .6, out.x));
+out.z = Math.max(WALK.minZ + .6, Math.min(WALK.maxZ - .6, out.z));
+return out;
+}
 const CREW_MIN = 1.45, CREW_K = 3.4;
 function spreadCrew(dt){
 if(!(dt > 0)) return;
 const crew = [];
 for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
   if(w && w.shown && isFinite(w.x) && isFinite(w.z)) crew.push(w);
+}
+/* لا يقف موظف داخل طرد: يُدفع خارجه، والطرد الخفيف يُزاح قليلاً كما يفعل اللاعب */
+for(const w of crew){
+  const hit = floorItemNear(w.x, w.z, .62);
+  if(!hit) continue;
+  const dx = w.x - hit.x, dz = w.z - hit.z, d = Math.hypot(dx, dz) || 1;
+  const nx = dx / d, nz = dz / d, m = hit.r + .62;
+  const pen = Math.max(0, m - d);
+  const step = Math.min(pen, 2.6 * dt);
+  w.x += nx * step; w.z += nz * step;
+  if(!hit.it.data.isHeavy && hit.it.st === 'floor'){
+    hit.it.m.position.x = Math.max(-33, Math.min(33, hit.it.m.position.x - nx * step * .5));
+    hit.it.m.position.z = Math.max(-11.9, Math.min(9.6, hit.it.m.position.z - nz * step * .5));
+    hit.it.wob = 1;
+  }
 }
 for(let i=0;i<crew.length;i++) for(let j=i+1;j<crew.length;j++){
   const a = crew[i], b = crew[j];

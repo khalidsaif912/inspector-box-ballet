@@ -55,7 +55,7 @@
     fireSeen: false,
     lastD: 99,
     clock: 0,
-    nextAmbient: 50,
+    nextAmbient: 28,
     nextHelp: 0,
     crowdT: 0,
     blockedT: 0,
@@ -1278,12 +1278,12 @@
       } else if (!alarm && !fireOn) {
         E.crowdT = beltItems().length >= 7 ? E.crowdT + dt : 0;
         if (E.crowdT > 2 && E.clock >= E.nextHelp) {
-          E.nextHelp = E.clock + 75;
+          E.nextHelp = E.clock + 50;
           E.crowdT = 0;
           helpJob();
         } else if (E.clock >= E.nextAmbient && !E.obs) {
           // لا أعمال عادية قبل إخلاء ممر الطفاية (تبقى المنصة للدرس)
-          E.nextAmbient = E.clock + 45 + Math.random() * 30;
+          E.nextAmbient = E.clock + 26 + Math.random() * 16; // أنشط: مهام متقاربة
           if (E.padLoad) collectJob();
           else deliverJob();
         }
@@ -1298,7 +1298,7 @@
     // حارس التعليق: على عمل ولا يتحرك أكثر من 5 ث → يتجاوز العوائق 3 ث
     if (E.job && E.shown) {
       if (Math.hypot(E.x - (E.wdX || 0), E.z - (E.wdZ || 0)) > 0.35) { E.wdX = E.x; E.wdZ = E.z; E.wdT = 0; }
-      else if ((E.wdT = (E.wdT || 0) + dt) > 5) { E.wdT = 0; E.ghostUntil = E.clock + 3; }
+      else if ((E.wdT = (E.wdT || 0) + dt) > 3.5) { E.wdT = 0; E.ghostUntil = E.clock + 3; }
     }
     if (E.job) {
       const s = E.job.steps[0];
@@ -1338,7 +1338,7 @@
     E.lastD = 99;
     E.queue = [];
     E.clock = 0;
-    E.nextAmbient = 50 + Math.random() * 20;
+    E.nextAmbient = 28 + Math.random() * 12;
     E.nextHelp = 0;
     E.crowdT = 0;
     E.carryItem = null;

@@ -17,10 +17,10 @@
   "use strict";
 
   const H = 3.15; // قامته في اللعبة (مثل الموظف المتجول)
-  const FIRST_VISIT = 35; // ثانية بعد بداية الوردية
-  const VISIT_EVERY = 70; // يعود بعد خروجه بهذه المدة
-  const SPOTS_PER_VISIT = 3;
-  const SWEEP_T = [9, 14]; // مدة الكنس في البقعة
+  const FIRST_VISIT = 22; // ثانية بعد بداية الوردية (أنشط: يبدأ مبكراً)
+  const VISIT_EVERY = 45; // يعود بعد خروجه بهذه المدة (أنشط)
+  const SPOTS_PER_VISIT = 4;
+  const SWEEP_T = [6, 9.5]; // مدة الكنس في البقعة (أقصر: يتنقل أكثر)
   const FADE = 0.3;
   const WALK_SPEED = 1.21; // سرعة مقطع المشي بأمتار المجسّم
   // أنصاف الأقطار بوحدات المشهد
@@ -698,7 +698,7 @@
     const inside = S.state === "enter" || Math.abs(nx) > AREA.maxX; // ممر الباب خارج الشبكة
     if (!blocker && !inside && !staticFree(ctx, nx, nz, R_BODY * 0.8)) blocker = { x: nx, z: nz, kind: "static" };
     // موظف آخر واقف أمامه منذ 5 ث (الفتّان، الموظف المتجول، العامل): يكمل طريقه بجانبه بدل التجمد وجهاً لوجه
-    if (blocker && blocker.kind === "staff" && S.blockedT > 5) blocker = null;
+    if (blocker && blocker.kind === "staff" && S.blockedT > 3) blocker = null;
     // بلاغ من اللاعب: لا ينتظر أحداً أبداً (يمرّ بجانب الجميع فوراً) كي لا يتأخر التنظيف
     if (blocker && S.task && blocker.kind !== "player") blocker = null;
     // الإخلاء عند إنذار الحريق: اللاعب يقف غالباً عند منطقة التجمع قرب الباب فيحجب الممر؛ لا ينتظره بل يتجاوزه بعد لحظة كي لا يتجمد هناك
@@ -713,11 +713,11 @@
         S.replanT = 0.8;
         const target = S.path[S.path.length - 1];
         if (!planTo(ctx, target.x, target.z, list)) {
-          if (S.blockedT > 6) S.after === "sweep" ? goSweep(ctx, blocker) : null;
+          if (S.blockedT > 4) S.after === "sweep" ? goSweep(ctx, blocker) : null;
         }
       }
-      // ضمان أخير: لا يبقى واقفاً أكثر من 8 ث — يختار بقعة كنس أخرى، أو إن كان خارجاً/عائداً يتقدم خطوة
-      if (S.blockedT > 8) {
+      // ضمان أخير: لا يبقى واقفاً أكثر من 5 ث — يختار بقعة كنس أخرى، أو إن كان خارجاً/عائداً يتقدم خطوة
+      if (S.blockedT > 5) {
         S.blockedT = 0;
         if (S.after === "sweep" || !S.after) goSweep(ctx, blocker);
         else if (blocker.kind !== "player" && blocker.kind !== "forklift") {

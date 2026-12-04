@@ -20,7 +20,7 @@ describe("ambient clerk", () => {
 
   // state للقراءة فقط: الرافعة المتهورة وتباعد الموظفين (spreadCrew) يحتاجان موضعه
   it("hooks into the game only through load, update, reset and the read-only state", () => {
-    expect(game.match(/AmbientStaff\.\w+/g)?.sort()).toEqual([
+    expect([...new Set(game.match(/AmbientStaff\.\w+/g))].sort()).toEqual([
       "AmbientStaff.load",
       "AmbientStaff.reset",
       "AmbientStaff.state",
