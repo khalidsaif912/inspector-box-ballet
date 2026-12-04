@@ -559,6 +559,20 @@
     }
     /* نشرة السلامة مفتوحة واللعبة متوقفة: لا يبقى الموظف متجمداً في منتصف خطوة.
        يقف منتبهاً (وقفة هادئة) ويلتفت نحو اللاعب، وحركته وحدها تمضي بزمن صغير ثابت. */
+    /* ممر عبور إجباري (game.js: crewUnstick): لا يخطّط ولا ينتظر أحداً — الحركة يقودها الحارس،
+       ونحن نمشي ونلتفت نحو الوجهة فقط، فلا تتصارع منطقتان على الموضع نفسه. */
+    if (S.ghosting) {
+      if (!S.shown) return;
+      const g = S.goal || (S.path && S.path[S.path.length - 1]);
+      if (g) turnTo(Math.atan2(g.x - S.x, g.z - S.z), dt, 5);
+      play("Walking", FADE);
+      if (S.actions.Walking) S.actions.Walking.setEffectiveTimeScale(1.25);
+      S.blockedT = 0;
+      if (S.mixer) S.mixer.update(dt);
+      S.root.position.set(S.x, 0, S.z);
+      S.root.rotation.y = S.yaw;
+      return;
+    }
     if (ctx.brief) {
       if (!S.shown) return;
       const adt = ctx.animDt || 0.016;
@@ -929,6 +943,18 @@
     pos,
     task,
     state: S,
+    /* مخرج أخير حين يتكرر التعليق: يترك المهمة ويخرج من أقرب باب، ويعود في الزيارة التالية */
+    bail() {
+      S.task = null;
+      S.spotsLeft = 0;
+      S.after = "exit";
+      S.state = "walk";
+      const side = S.x < 0 ? -1 : 1;
+      const dz = S.ctx ? doorZ(S.ctx) : 6;
+      S.goal = { x: side * OUTSIDE_X, z: dz };
+      S.path = [{ x: side * DOOR_IN, z: dz }, { x: side * OUTSIDE_X, z: dz }];
+      S.blockedT = 0;
+    },
     // للاختبار اليدوي من الكونسول: Janitor._visit()
     _visit() {
       S.next = S.clock;

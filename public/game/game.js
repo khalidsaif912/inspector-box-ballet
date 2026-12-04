@@ -5858,47 +5858,77 @@ for(let i=0;i<crew.length;i++) for(let j=i+1;j<crew.length;j++){
 }
 
 
-/* ===== حارس التعليق العام =====
-   كل وحدة تتفادى العوائق بطريقتها، لكن قد تلتقي حالات (منطقة التجمع، موظف وطرد كبير معاً،
-   ممر ضيق) يقف فيها الموظف أو «يمشي في مكانه» بلا تقدّم. هنا نقيس التقدّم الحقيقي نحو الهدف:
-   من يريد المشي ولم يتحرك 0.14 م خلال 2.2 ث (أو بقي عالقاً حسب عدّاد وحدته) يُفتح له «ممر عبور»
-   قصير يتقدم فيه نحو هدفه مباشرة عبر ما يعترضه حتى يخرج من الزاوية.
-   الوقفات المقصودة (كنس، تصوير، كتابة، تلويح، ملاحظة) ليست تعليقاً: نعرفها بحالة الوحدة نفسها،
-   وبأن الهدف صار قريباً. ويتوقف كل هذا أثناء تجميد اللعبة لأن dt = 0. */
+/* ===== حارس التعليق العام: لا أحد يعلق، مهما ضاق المكان =====
+   ثلاث طبقات متتالية، كلها تتوقف أثناء تجميد اللعبة لأن dt = 0:
+   ١) **أولوية ثابتة** عند التقاء اثنين في ممر ضيق: الأعلى أولوية يمضي، والأدنى يتنحّى جانباً
+      عمودياً على اتجاه الآخر. الترتيب ثابت (عامل الشحن ← المتجول ← النظافة ← الفتّان) فلا
+      ينتظر كلٌّ الآخر إلى الأبد.
+   ٢) **ممر عبور (ghost)**: من لم يقترب 0.25 م من هدفه خلال 1.2 ث يأخذ السيطرة منه الحارس
+      2.5 ث: يمشي مباشرة نحو هدفه عبر كل شيء، وتسلّم وحدته القيادة (S.ghosting) فلا تتصارع.
+   ٣) **مخرج أخير**: من احتاج العبور ثلاث مرات خلال 20 ث يترك مهمته ويخرج من أقرب باب
+      (`bail()`) ويعود في زيارته التالية — أفضل من موظف عالق في زاوية بقية الوردية.
+   الوقفات المقصودة (كنس، تصوير، كتابة، تلويح، ملاحظة) ليست تعليقاً، ولا من اقترب من هدفه. */
 const CREW_STAND = new Set(['sweep', 'pick', 'wave', 'wait', 'pause', 'react', 'film', 'text', 'idle', 'off', 'gone', 'hide']);
+function crewList(){
+return [
+  { w: window.ExtClear && ExtClear.state, m: window.ExtClear, p: 3 },
+  { w: window.AmbientStaff && AmbientStaff.state, m: window.AmbientStaff, p: 2 },
+  { w: window.Janitor && Janitor.state, m: window.Janitor, p: 1 },
+  { w: window.Reporter && Reporter.state, m: window.Reporter, p: 0 },
+].filter(e => e.w && e.w.shown && isFinite(e.w.x) && isFinite(e.w.z));
+}
 function crewGoal(w){
 return w.to || w.goal || (w.path && w.path.length ? w.path[w.path.length - 1] : null) ||
   (w.job && w.job.steps && w.job.steps[0] && w.job.steps[0].path && w.job.steps[0].path[0]) || null;
 }
 function crewUnstick(dt){
 if(!(dt > 0)) return;
-for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
-  if(!w || !isFinite(w.x) || !isFinite(w.z)) continue;
-  const reset = () => { w._stall = 0; w._ghost = 0; w._pd = undefined; };
-  if(!w.shown){ reset(); continue; }
+const list = crewList();
+for(const e of list){
+  const w = e.w;
   const goal = crewGoal(w);
   const far = goal && isFinite(goal.x) ? Math.hypot(goal.x - w.x, goal.z - w.z) : 0;
+  const reset = () => { w._stall = 0; w._pd = undefined; };
+  /* ممر العبور جارٍ: نقوده نحن حتى يخرج من الزاوية */
   if(w._ghost > 0){
     w._ghost -= dt;
-    if(far < .3) w._ghost = 0;
+    w.ghosting = true;
+    if(!goal || far < .4) w._ghost = 0;
     else {
-      const sp = Math.min(far, 2.1 * dt);
+      const sp = Math.min(far, 2.4 * dt);
       w.x = Math.max(-34, Math.min(34, w.x + (goal.x - w.x) / far * sp));
       w.z = Math.max(-6, Math.min(11, w.z + (goal.z - w.z) / far * sp));
       if(w.blockedT !== undefined) w.blockedT = 0;
-      if(w.clock !== undefined && w.ghostUntil !== undefined) w.ghostUntil = w.clock + .5;   // عامل الشحن: يعبر بمنطقه هو أيضاً
+      if(w.clock !== undefined && w.ghostUntil !== undefined) w.ghostUntil = w.clock + .5;
     }
-    if(w._ghost <= 0) reset();
+    if(w._ghost <= 0){ w.ghosting = false; reset(); }
     continue;
   }
-  // وقفة مقصودة أو وصل إلى هدفه: ليست تعليقاً
+  w.ghosting = false;
   if(!goal || !isFinite(goal.x) || far < 1.2 || CREW_STAND.has(w.state)){ reset(); continue; }
-  /* المقياس هو التقدّم نحو الهدف لا مجرد الحركة: من يدور في مكانه أو يتأرجح ذهاباً وإياباً
-     «يتحرك» لكنه لا يقترب، وهذا تعليق أيضاً. */
   if(w._pd === undefined || !isFinite(w._pd) || Math.abs(far - w._pd) > 6){ w._pd = far; w._stall = 0; continue; }
   if(far < w._pd - .25){ w._pd = far; w._stall = 0; continue; }
   w._stall = (w._stall || 0) + dt;
-  if(w._stall > 2.5 || (w.blockedT || 0) > 2.5){ w._ghost = 1.8; w._stall = 0; w._pd = far; }
+  if(w._stall > 1.2 || (w.blockedT || 0) > 1.5){
+    /* الأولوية: إن كان العالق الآخر أعلى منه، يتنحّى هو جانباً ويترك الممر بدل أن يعبر فيه */
+    const other = list.find(o => o !== e && o.w._stall > .5 && Math.hypot(o.w.x - w.x, o.w.z - w.z) < 2.4);
+    if(other && other.p > e.p){
+      const dx = w.x - other.w.x, dz = w.z - other.w.z, d = Math.hypot(dx, dz) || 1;
+      const sp = 1.3 * dt;
+      w.x = Math.max(-34, Math.min(34, w.x + (-dz / d) * sp + (dx / d) * sp * .6));
+      w.z = Math.max(-6, Math.min(11, w.z + (dx / d) * sp + (dz / d) * sp * .6));
+      if(w.blockedT !== undefined) w.blockedT = 0;
+      continue;
+    }
+    w._ghost = 2.5; w._stall = 0; w._pd = far; w.ghosting = true;
+    /* تكرر العبور ثلاث مرات في 20 ث: لا جدوى من إصلاح موضعي — يترك المهمة ويخرج */
+    const now = performance.now();
+    if(!w._gAt || now - w._gAt > 20000){ w._gAt = now; w._gN = 1; }
+    else if(++w._gN >= 3 && e.m && typeof e.m.bail === 'function'){
+      w._gN = 0; w._gAt = now;
+      try { e.m.bail(); } catch(err) { /* لا نكسر الحلقة لأجل وحدة */ }
+    }
+  }
 }
 }
 

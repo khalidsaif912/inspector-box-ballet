@@ -542,8 +542,21 @@
   }
   function update(dt, ctx) {
     if (!R.ready || !ctx) return;
+    R.ctx = ctx;
     /* نشرة السلامة مفتوحة واللعبة متوقفة: لا يبقى الموظف متجمداً في منتصف خطوة.
        يقف منتبهاً (وقفة هادئة) ويلتفت نحو اللاعب، وحركته وحدها تمضي بزمن صغير ثابت. */
+    /* ممر عبور إجباري (game.js: crewUnstick) */
+    if (R.ghosting) {
+      if (!R.shown) return;
+      const g = R.to;
+      if (g) turnTo(Math.atan2(g.x - R.x, g.z - R.z), dt, 5);
+      play("Walking", FADE);
+      R.blockedT = 0;
+      if (R.mixer) R.mixer.update(dt);
+      R.root.position.set(R.x, 0, R.z);
+      R.root.rotation.y = R.yaw;
+      return;
+    }
     if (ctx.brief) {
       if (!R.shown) return;
       const adt = ctx.animDt || 0.016;
@@ -681,7 +694,12 @@
   }
 
   window.Reporter = {
-    load,
+
+    /* مخرج أخير حين يتكرر التعليق: يغادر فوراً ويعود في زيارته التالية */
+    bail() {
+      try { leave(R.ctx || {}, true); } catch (e) { R.state = "leave"; }
+      R.blockedT = 0;
+    },    load,
     update,
     reset,
     setEnabled,

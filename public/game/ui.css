@@ -144,18 +144,18 @@
   filter:drop-shadow(0 6px 16px rgba(0,0,0,.55));
 }
 /* سطر الإصدار والتصميم أسفل العنوان: خطّان ذهبيان رفيعان، شارة الإصدار، والاسم بلمعة ذهبية بطيئة */
+/* الاسم على يسار البطاقة ورقم الإصدار تحته مباشرة (العنوان يبقى في الوسط) */
 #ov.start .credit-line{
-  display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 11px;
-  font-size:clamp(9px,2.1vmin,11px);font-weight:800;line-height:1.6;
+  align-self:flex-end;   /* داخل صفحة RTL: flex-end هو يسار الشاشة فعلياً */
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 10px;
+  padding-inline-start:2px;direction:ltr;text-align:left;
+  font-size:clamp(9px,2.1vmin,11px);font-weight:800;line-height:1.5;
+  border-inline-start:2px solid rgba(251,191,36,.5);padding-left:8px;
 }
-#ov.start .credit-line::before,#ov.start .credit-line::after{
-  content:"";height:1px;width:clamp(14px,6vmin,46px);flex:none;
-  background:linear-gradient(90deg,transparent,rgba(251,191,36,.55));
-}
-#ov.start .credit-line::after{background:linear-gradient(270deg,transparent,rgba(251,191,36,.55))}
 #ov.start .credit-line .cr-ver{
-  flex:none;padding:1.5px 8px;border-radius:999px;color:#fde68a;letter-spacing:.06em;
+  flex:none;padding:0 7px;border-radius:999px;color:#fde68a;letter-spacing:.08em;
   background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);font-variant-numeric:tabular-nums;
+  font-size:.92em;line-height:1.7;
 }
 #ov.start .credit-line .cr-by{color:#93a5b8;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 #ov.start .credit-line .cr-by b{
@@ -482,7 +482,7 @@ html[lang="en"] body{direction:ltr;text-align:left}
 }
 #ov.start .tagline-pill{background:none;border:0;border-radius:0;padding:0;color:var(--mute);font-weight:600}
 #ov.start .credit-line{color:var(--mute)}
-#ov.start .credit-line::before,#ov.start .credit-line::after{background:var(--mute);opacity:.35}
+#ov.start .credit-line{border-inline-start-color:var(--mute)}
 #ov.start .credit-line .cr-ver{background:none;border:1px solid var(--mute);color:var(--ink)}
 #ov.start .credit-line .cr-by{color:var(--mute)}
 #ov.start .credit-line .cr-by b{background:none;-webkit-text-fill-color:currentColor;color:var(--ink);animation:none}
@@ -1377,7 +1377,7 @@ html[lang="en"] #ov .ep-new{transform:translateX(-50%) rotate(-4deg)}
   }
   #ov.start .pager .start-card .emblem-wrap{grid-area:emb;justify-self:center;width:46px;height:46px;margin:0}
   #ov.start .pager .start-card .game-title{grid-area:title;margin:0}
-  #ov.start .pager .start-card .credit-line{grid-area:cred;justify-self:center;margin:0}
+  #ov.start .pager .start-card .credit-line{grid-area:cred;justify-self:end;margin:0}
   #ov.start .pager .start-card .tagline-pill{grid-area:tag;justify-self:center;margin:0 0 4px}
   #ov.start .pager .start-card .pick{grid-area:pick;margin:0;padding:8px;gap:10px;align-self:center}
   #ov.start .pager .start-card .login{grid-area:login;align-self:end;margin:0;max-width:none}
