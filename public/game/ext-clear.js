@@ -252,30 +252,48 @@
     E.obs = null;
   }
 
-  /* ---------- بطاقة التنبيه ---------- */
+  /* ---------- بطاقة التنبيه: على اليمين، خلفية شفافة، طباعة حرفاً حرفاً ----------
+     كانت بطاقة بيضاء في وسط أعلى الشاشة تحجب المشهد وقت الحريق. صارت أسطراً شفافة على يمين
+     الشاشة تُكتب حرفاً حرفاً مع مؤشر وامض، تحت شارة الحريق ورسائلها فلا يتداخلان. */
   function css() {
     if (document.getElementById("extw-css")) return;
     const s = document.createElement("style");
     s.id = "extw-css";
     s.textContent = `
-#extw{position:fixed;left:50%;top:clamp(64px,11vh,110px);transform:translate(-50%,-12px) scale(.96);z-index:8800;width:min(370px,calc(100vw - 24px));
-  opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.25);pointer-events:none;font-family:"Cairo","Segoe UI",system-ui,sans-serif}
-#extw.on{opacity:1;transform:translate(-50%,0) scale(1)}
-#extw .c{border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 3px #ff3b30;background:#fff8f2;color:#1b0f0c;animation:extwPulse 1s ease-in-out infinite}
-@keyframes extwPulse{50%{box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 6px #ff3b30,0 0 40px rgba(255,59,48,.55)}}
-#extw .h{display:flex;align-items:center;gap:8px;padding:7px 12px;color:#fff;font-weight:900;font-size:14.5px;
-  background:repeating-linear-gradient(-45deg,#d92c22 0 18px,#ef3b30 18px 36px)}
-#extw .h b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;font-size:15px;flex:none}
-#extw .b{padding:7px 12px 4px;font-size:12.5px;line-height:1.6;font-weight:700}
-#extw .b strong{color:#c4251c}
-#extw ul{margin:3px 0 2px;padding-inline-start:16px}
-#extw .f{display:flex;align-items:center;gap:6px;margin:2px 8px 8px;padding:5px 9px;border-radius:9px;background:#1b2530;color:#e9f2f8;font-weight:800;font-size:11.5px}
-#extw .f i{font-style:normal;font-size:14px}
-@media (prefers-reduced-motion:reduce){#extw .c{animation:none}}
+#extw{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:96px;z-index:8800;
+  width:clamp(140px,19vw,215px);opacity:0;transform:translateX(18px);transition:opacity .3s,transform .3s;
+  pointer-events:none;direction:rtl;text-align:start;
+  font-family:"Cairo","Segoe UI",system-ui,Tahoma,sans-serif;color:#fff;
+  text-shadow:0 0 2px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.95),1px 0 2px rgba(0,0,0,.8),-1px 0 2px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.7)}
+#extw[dir="ltr"]{direction:ltr}
+#extw.on{opacity:1;transform:none}
+#extw p{margin:0;font-weight:800;font-size:clamp(11px,2.6vmin,12.5px);line-height:1.5}
+#extw p.t{color:#ff8a65}
+#extw p.f{font-weight:700;opacity:.92;font-size:clamp(10px,2.4vmin,11.5px)}
+#extw p.typing::after{content:"";display:inline-block;width:2px;height:.95em;margin-inline-start:2px;
+  vertical-align:-.12em;background:#ff7043;animation:extwCaret .7s steps(1) infinite}
+@keyframes extwCaret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#extw p.typing::after{animation:none}}
 `;
     document.head.appendChild(s);
   }
-  let warnT = 0;
+  let warnT = 0,
+    warnIv = 0;
+  /* أسفل شارة الحريق ورسائله حتى لا تتراكب البطاقتان */
+  function warnTop(el) {
+    let y = 96;
+    for (const sel of ["#smallfire-chip", "#sf-msg", "#hud .hud-end"]) {
+      const o = document.querySelector(sel);
+      if (!o || !o.offsetWidth) continue;
+      const cs = getComputedStyle(o);
+      if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
+      const r = o.getBoundingClientRect();
+      if (r.bottom > innerHeight * 0.55) continue;
+      if (r.right < innerWidth * 0.45) continue; // ما ليس على اليمين لا يزاحمنا
+      y = Math.max(y, Math.round(r.bottom) + 8);
+    }
+    el.style.top = y + "px";
+  }
   function warn() {
     css();
     let el = document.getElementById("extw");
@@ -283,21 +301,50 @@
       el = document.createElement("div");
       el.id = "extw";
       el.setAttribute("role", "alert");
+      el.setAttribute("aria-live", "polite");
       document.body.appendChild(el);
     }
     const en = window.I18N && I18N.lang === "en";
     el.dir = en ? "ltr" : "rtl";
-    el.innerHTML = `<div class="c">
-<div class="h"><b>🧯</b><span>${T("ممر الطفاية مسدود!", "Extinguisher path blocked!")}</span></div>
-<div class="b">${T(
-      "حجب الطفاية <strong>يؤخّر الإطفاء</strong> فتنتشر النار وتتعرض الأرواح للخطر.<ul><li>أمام معدات الإطفاء <strong>ممر خالٍ دائماً</strong>: لا صناديق فوق المنطقة المخططة.</li></ul>",
-      "A blocked extinguisher <strong>delays firefighting</strong>, so the fire spreads and lives are put at risk.<ul><li>Always keep <strong>a clear path</strong> to firefighting equipment: nothing on the striped area.</li></ul>",
-    )}</div>
-<div class="f"><i>👷</i><span>${T("عامل في الطريق لنقلها بعربة المنصات…", "A worker is coming to move it with a pallet truck…")}</span></div>
-</div>`;
-    requestAnimationFrame(() => el.classList.add("on"));
+    el.innerHTML = "";
+    clearInterval(warnIv);
     clearTimeout(warnT);
-    warnT = setTimeout(() => el.classList.remove("on"), 8500);
+    const lines = [
+      { cls: "t", tx: T("🧯 ممر الطفاية مسدود!", "🧯 Extinguisher path blocked!") },
+      { cls: "b", tx: T("حجب الطفاية يؤخّر الإطفاء — اترك ممراً خالياً دائماً أمام معدات الإطفاء.", "A blocked extinguisher delays firefighting — always keep a clear path to it.") },
+      { cls: "f", tx: T("👷 عامل في الطريق لنقلها بعربة المنصات…", "👷 A worker is coming to move it with a pallet truck…") },
+    ].map((l) => {
+      const p = document.createElement("p");
+      p.className = l.cls;
+      el.appendChild(p);
+      return { p, chars: Array.from(l.tx) };
+    });
+    warnTop(el);
+    requestAnimationFrame(() => el.classList.add("on"));
+    // طباعة الأسطر واحداً تلو الآخر
+    let li = 0,
+      n = 0;
+    lines[0].p.classList.add("typing");
+    warnIv = setInterval(() => {
+      const L = lines[li];
+      n += 1;
+      L.p.textContent = L.chars.slice(0, n).join("");
+      if (n >= L.chars.length) {
+        L.p.classList.remove("typing");
+        n = 0;
+        li += 1;
+        if (li >= lines.length) {
+          clearInterval(warnIv);
+          return;
+        }
+        lines[li].p.classList.add("typing");
+      }
+    }, 24);
+    warnT = setTimeout(() => {
+      clearInterval(warnIv);
+      lines.forEach((l) => l.p.classList.remove("typing"));
+      el.classList.remove("on");
+    }, 9500);
     try {
       if (typeof snd === "function") snd("error");
     } catch (e) {}
