@@ -143,6 +143,29 @@
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 6px 16px rgba(0,0,0,.55));
 }
+/* سطر الإصدار والتصميم أسفل العنوان: خطّان ذهبيان رفيعان، شارة الإصدار، والاسم بلمعة ذهبية بطيئة */
+#ov.start .credit-line{
+  display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 11px;
+  font-size:clamp(9px,2.1vmin,11px);font-weight:800;line-height:1.6;
+}
+#ov.start .credit-line::before,#ov.start .credit-line::after{
+  content:"";height:1px;width:clamp(14px,6vmin,46px);flex:none;
+  background:linear-gradient(90deg,transparent,rgba(251,191,36,.55));
+}
+#ov.start .credit-line::after{background:linear-gradient(270deg,transparent,rgba(251,191,36,.55))}
+#ov.start .credit-line .cr-ver{
+  flex:none;padding:1.5px 8px;border-radius:999px;color:#fde68a;letter-spacing:.06em;
+  background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);font-variant-numeric:tabular-nums;
+}
+#ov.start .credit-line .cr-by{color:#93a5b8;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+#ov.start .credit-line .cr-by b{
+  font-weight:900;letter-spacing:.13em;
+  background:linear-gradient(90deg,#f8fafc 0%,#fde68a 38%,#fbbf24 50%,#f8fafc 70%,#f8fafc 100%);
+  background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:crShine 7s linear infinite;
+}
+@keyframes crShine{from{background-position:260% 0}to{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){#ov.start .credit-line .cr-by b{animation:none}}
 #ov.start .tagline-pill{
   display:inline-block;margin:0 0 22px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
@@ -313,6 +336,7 @@
   #ov.start .start-card{padding:18px 20px 16px}
   #ov.start .emblem-wrap{width:60px;height:60px;margin-bottom:8px}
   #ov.start .game-title{font-size:26px;margin-bottom:6px}
+  #ov.start .credit-line{margin-bottom:7px;gap:7px}
   #ov.start .tagline-pill{margin-bottom:12px;padding:4px 14px}
   #ov .btn-play{height:48px;margin-bottom:12px}
   #ov.start .records-box{padding:10px 12px}
@@ -350,6 +374,7 @@
   #ov.start .emblem-wrap{width:42px;height:42px;margin-bottom:2px}
   #ov.start .emblem-plane{width:22px;height:22px}
   #ov.start .game-title{font-size:clamp(16px,3.2vmin,21px);margin-bottom:3px}
+  #ov.start .credit-line{margin-bottom:4px;gap:6px;font-size:8.5px}
   #ov.start .tagline-pill{font-size:10.5px;padding:2px 12px;margin-bottom:7px}
   #ov .btn-play{height:38px;margin-bottom:7px;padding:0 30px;font-size:14.5px;border-radius:12px}
   #ov .btn-play svg{width:16px;height:16px}
@@ -456,6 +481,11 @@ html[lang="en"] body{direction:ltr;text-align:left}
   color:var(--ink);filter:none;font-weight:900;letter-spacing:0;text-shadow:none;
 }
 #ov.start .tagline-pill{background:none;border:0;border-radius:0;padding:0;color:var(--mute);font-weight:600}
+#ov.start .credit-line{color:var(--mute)}
+#ov.start .credit-line::before,#ov.start .credit-line::after{background:var(--mute);opacity:.35}
+#ov.start .credit-line .cr-ver{background:none;border:1px solid var(--mute);color:var(--ink)}
+#ov.start .credit-line .cr-by{color:var(--mute)}
+#ov.start .credit-line .cr-by b{background:none;-webkit-text-fill-color:currentColor;color:var(--ink);animation:none}
 #ov .btn-play{
   background:var(--red);color:#fff;border-radius:4px;box-shadow:0 5px 0 #8f1a12;
 }
@@ -1342,11 +1372,12 @@ html[lang="en"] #ov .ep-new{transform:translateX(-50%) rotate(-4deg)}
   #ov.start .pager{--pw:min(700px,calc(100vw - 48px))}
   #ov.start .pager>.start-card{
     display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
-    grid-template-areas:"emb emb" "title title" "tag tag" "pick login" "pick play";
+    grid-template-areas:"emb emb" "title title" "cred cred" "tag tag" "pick login" "pick play";
     align-content:center;column-gap:16px;row-gap:6px;padding:14px 18px 16px;
   }
   #ov.start .pager .start-card .emblem-wrap{grid-area:emb;justify-self:center;width:46px;height:46px;margin:0}
   #ov.start .pager .start-card .game-title{grid-area:title;margin:0}
+  #ov.start .pager .start-card .credit-line{grid-area:cred;justify-self:center;margin:0}
   #ov.start .pager .start-card .tagline-pill{grid-area:tag;justify-self:center;margin:0 0 4px}
   #ov.start .pager .start-card .pick{grid-area:pick;margin:0;padding:8px;gap:10px;align-self:center}
   #ov.start .pager .start-card .login{grid-area:login;align-self:end;margin:0;max-width:none}
@@ -1354,7 +1385,8 @@ html[lang="en"] #ov .ep-new{transform:translateX(-50%) rotate(-4deg)}
   #ov.start .pager .start-card .pick-stage{width:clamp(70px,16vmin,120px)}
 }
 @media (max-width:1140px) and (max-height:560px){
-  #ov.start .pager>.start-card{grid-template-areas:"title title" "pick login" "pick play";padding:6px 12px 8px;column-gap:12px}
+  #ov.start .pager>.start-card{grid-template-areas:"title title" "cred cred" "pick login" "pick play";padding:6px 12px 8px;column-gap:12px}
+  #ov.start .pager .start-card .credit-line{margin:1px 0 0}
   #ov.start .pager .start-card .pick{padding:6px;gap:8px}
   #ov.start .pager .start-card .pick-stage{width:clamp(56px,17vh,84px)}
   #ov.start .pager .start-card .pick-title{display:none}

@@ -1,3 +1,4 @@
+- Record every fix in `FIXES.md` at the repo root (newest first: problem, root cause, fix, files, sw VERSION) and read it before changing game code — it is the project's memory of solved problems.
 - Use capped render resolution and small movement collision steps so slow rendering does not shorten keyboard travel.
 - Generate original retro sound cues with Web Audio and disconnect finished nodes to avoid audio resource accumulation.
 - Keep forklift and IATA segregation rules in `public/game/game-rules.js` with isolated Vitest coverage; render the vehicle and FOD through the existing game scene and pickup flow.

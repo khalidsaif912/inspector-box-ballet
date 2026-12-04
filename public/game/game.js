@@ -1377,7 +1377,7 @@ const MIX = {
   robot: { grow: 1.15, seat: { z: 0.3, hips: 1.9, arm: 1.2, fore: -0.5 }, url: 'game/models/footballer.glb', urlMobile: 'game/models/footballer-mobile.glb', obj: null, inst: null, ready: false, loading: false, err: null,
     /* الحمل: الأرجل من الوقوف أو الجري، والذراعان بـ IK على جانبي الطرد (carryIK) فيبدو ممسكاً به فعلاً */
     rig: { clips: { idle: 'Idle_3', jog: 'Running', run: 'Running', carry_idle: 'Idle_3', carry_jog: 'Running' },
-      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.9, fwd: 0.38, half: 0.4, holdBack: 0.2, leanK: 0.9, curl: { fing: 1.1, thumb: 0.6, axis: [0, 0, -1], thumbAxis: [0, 0, -1], mirror: false } } } }
+      natural: { jog: 8.2, run: 9.8, carry_jog: 7.6 }, carryIK: { drop: 0.5, fwd: 0.33, half: 0.225, holdBack: 0.2, leanK: 0.9, curl: { fing: 1.1, thumb: 0.6, axis: [0, 0, -1], thumbAxis: [0, 0, -1], mirror: false } } } }
 };
 /* الشخصيات: worker و timmy (Mixamo) · hero (3D) · crew (المجسّم الثابت) · rig (الإجرائي) */
 /* robot و vanguard تفتحهما الرتبة (progress-rules.js) */
@@ -6365,4 +6365,15 @@ window.addEventListener('resize', () => { size(); parts.forEach(p => { if (p.x >
 if (window.ResizeObserver) new ResizeObserver(() => { if (running) size(); }).observe(ov);
 sync();
 new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['style', 'class'] });
+})();
+
+/* ===== رقم الإصدار أسفل عنوان شاشة البداية =====
+   يُقرأ من VERSION في sw.js نفسه، فلا يحتاج تحديثاً يدوياً في مكانين. */
+(function(){
+const el = document.getElementById('cr-ver');
+if(!el || typeof fetch !== 'function') return;
+fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+  const m = /VERSION\s*=\s*"(v[\d.]+)"/.exec(t || '');
+  el.textContent = m ? m[1] : '';
+}).catch(() => { el.textContent = ''; });
 })();
