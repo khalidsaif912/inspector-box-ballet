@@ -1,5 +1,5 @@
 /* Service worker: يجعل اللعبة قابلة للتثبيت من المتصفح ويعمل دون اتصال. */
-const VERSION = "v239";
+const VERSION = "v240";
 const CACHE = "air-cargo-" + VERSION;
 const SHELL = [
   "./",
