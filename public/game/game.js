@@ -5905,7 +5905,19 @@ for(const e of list){
     continue;
   }
   w.ghosting = false;
-  if(!goal || !isFinite(goal.x) || far < 1.2 || CREW_STAND.has(w.state)){ reset(); continue; }
+  if(!goal || !isFinite(goal.x) || CREW_STAND.has(w.state)){ reset(); w._near = 0; continue; }
+  /* قريب من هدفه لكنه لا يُنهي وصوله (يقف أمام المخرج مثلاً): بعد 3 ث يترك المهمة ويخرج */
+  if(far < 1.2){
+    // عامل الشحن ينفّذ خطوات مهمته واقفاً قرب هدفه (رفع، إنزال، انتظار): هذا عمل لا تعليق
+    if(w.job || !e.m || typeof e.m.bail !== 'function'){ reset(); w._near = 0; continue; }
+    w._near = (w._near || 0) + dt;
+    if(w._near > 3){
+      w._near = 0;
+      try { e.m.bail(); } catch(err) { /* لا نكسر الحلقة لأجل وحدة */ }
+    }
+    reset(); continue;
+  }
+  w._near = 0;
   if(w._pd === undefined || !isFinite(w._pd) || Math.abs(far - w._pd) > 6){ w._pd = far; w._stall = 0; continue; }
   if(far < w._pd - .25){ w._pd = far; w._stall = 0; continue; }
   w._stall = (w._stall || 0) + dt;

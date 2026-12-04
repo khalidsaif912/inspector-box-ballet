@@ -861,6 +861,43 @@
       rotWorld(up, V.q);
     }
   }
+  /* حمل الطرد باليدين (مساعدة الحزام): الكفّان على جانبي الطرد عند أسفل الصدر والمرفقان
+     للخارج والأسفل — كان الطرد يطفو أمامه والذراعان تؤديان حركة المشي، فيبدو المنظر غريباً.
+     موضع الطرد نفسه يُحسب من قياسات ذراع العامل (armSetup) لا برقم ثابت. */
+  const CARRY = { f: 0.62, y: 0.2, pad: 0.1 };
+  function carryPoint(out) {
+    armSetup();
+    const f = fwd();
+    const fwdD = ARM.ok ? ARM.gripF * CARRY.f + 0.3 : 0.9;
+    const y = ARM.ok ? ARM.gripY + CARRY.y : 1.55;
+    out.x = E.x + f.x * fwdD;
+    out.z = E.z + f.z * fwdD;
+    out.y = y;
+    return out;
+  }
+  function carryHalf() {
+    const it = E.carryItem;
+    const w = it && it.m ? (it.m.scale.x || 1) * 0.68 : 0.6;
+    return w + CARRY.pad;
+  }
+  const CP = { x: 0, y: 0, z: 0 };
+  function armIKCarry() {
+    if (!E.carryItem || E.jackOn) return;
+    armSetup();
+    if (!ARM.ok) return;
+    const f = fwd(),
+      lx = f.z,
+      lz = -f.x;
+    E.root.updateMatrixWorld(true);
+    carryPoint(CP);
+    const half = carryHalf();
+    for (const A of [ARM.L, ARM.R]) {
+      const sx = A.s * half;
+      A.up.getWorldPosition(V.a);
+      const ox = A.s * 0.55;
+      solveArm(A, CP.x + lx * sx, CP.y, CP.z + lz * sx, V.a.x + lx * ox - f.x * 0.35, V.a.y - 1.15, V.a.z + lz * ox - f.z * 0.35);
+    }
+  }
   function armIK() {
     if (!E.jackOn) return;
     armSetup();
@@ -1309,12 +1346,13 @@
       E.root.position.set(E.x, 0, E.z);
       E.root.rotation.y = E.yaw;
       if (E.carryItem) {
-        const f = fwd();
-        E.carryItem.m.position.set(E.x + f.x * 0.9, 1.55, E.z + f.z * 0.9);
+        carryPoint(CP);
+        E.carryItem.m.position.set(CP.x, CP.y, CP.z);
         E.carryItem.m.rotation.y = E.yaw;
       }
       if (E.mixer) E.mixer.update(dt);
       armIK();
+      armIKCarry();
       headLook(dt);
     }
   }

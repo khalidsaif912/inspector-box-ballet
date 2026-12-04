@@ -757,6 +757,13 @@
       return;
     }
     S.blockedT = 0;
+    // مهلة قصوى لأي مشوار: لا يبقى في حالة «walk» إلى الأبد مهما كان السبب
+    S.walkT = (S.walkT || 0) + dt;
+    if (S.walkT > 14) {
+      S.walkT = 0;
+      if (window.Janitor && Janitor.bail) Janitor.bail();
+      return;
+    }
     S.x = nx;
     S.z = nz;
     turnTo(Math.atan2(dx, dz), dt, 6);
@@ -765,6 +772,7 @@
   }
 
   function arrive(ctx) {
+    S.walkT = 0;
     if (S.state === "enter") {
       S.state = "walk";
       return goSweep(ctx);
@@ -943,17 +951,28 @@
     pos,
     task,
     state: S,
-    /* مخرج أخير حين يتكرر التعليق: يترك المهمة ويخرج من أقرب باب، ويعود في الزيارة التالية */
+    /* مخرج أخير حين يتكرر التعليق: يترك المهمة ويخرج من أقرب باب، ويعود في الزيارة التالية.
+       وإن كان عالقاً عند الباب أصلاً (المشكلة المتكررة قرب منطقة التجمع) يختفي فوراً بدل أن
+       يقف هناك بقية الوردية — لا شيء يمنع اختفاء موظف خارج المستودع. */
     bail() {
       S.task = null;
       S.spotsLeft = 0;
-      S.after = "exit";
-      S.state = "walk";
+      S.blockedT = 0;
       const side = S.x < 0 ? -1 : 1;
       const dz = S.ctx ? doorZ(S.ctx) : 6;
+      if (Math.abs(S.x) > DOOR_IN - 2.5) {
+        show(false);
+        S.state = "off";
+        S.after = null;
+        S.path = [];
+        S.goal = null;
+        S.next = S.clock + Math.max(12, VISIT_EVERY * 0.5);
+        return;
+      }
+      S.after = "exit";
+      S.state = "walk";
       S.goal = { x: side * OUTSIDE_X, z: dz };
       S.path = [{ x: side * DOOR_IN, z: dz }, { x: side * OUTSIDE_X, z: dz }];
-      S.blockedT = 0;
     },
     // للاختبار اليدوي من الكونسول: Janitor._visit()
     _visit() {

@@ -54,6 +54,13 @@ header{
 .brand img{width:46px;height:46px;border-radius:13px;box-shadow:0 6px 18px rgba(0,0,0,.55);flex:0 0 auto}
 .brand h1{margin:0;font-size:clamp(16px,2.2vw,23px);font-weight:900;letter-spacing:.2px;color:#f3f8ff}
 .brand p{margin:2px 0 0;font-size:clamp(10.5px,1.3vw,12.5px);color:#8fa7c0}
+/* رقم النسخة أسفل العنوان مباشرة: يُقرأ من VERSION في sw.js فلا يتخلّف عن المنشور */
+.brand p.ver{
+  display:inline-block;margin:3px 0 1px;padding:0 8px;border-radius:999px;
+  font-size:clamp(9.5px,1.1vw,11px);font-weight:800;letter-spacing:.07em;line-height:1.8;
+  color:#fde68a;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);
+  font-variant-numeric:tabular-nums;
+}
 .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .btn{
   font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;
@@ -139,6 +146,7 @@ header{width:100%;flex:0 0 auto;padding:12px clamp(14px,2.6vw,32px) 8px;backgrou
 .brand img{width:44px;height:44px;border-radius:4px;box-shadow:none;outline:3px solid var(--ink);outline-offset:0}
 .brand h1{font-size:clamp(20px,2.8vw,32px);font-weight:900;color:var(--ink);letter-spacing:0;line-height:1.1}
 .brand p{margin:3px 0 0;color:var(--mute);font-size:clamp(12px,1.3vw,14px);font-weight:500}
+.brand p.ver{background:none;border:1.5px solid var(--ink);color:var(--ink);border-radius:3px;font-weight:900}
 /* اسم الموظف ولقبه (الرتبة) وشهادة DGR */
 .brand .profile{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;color:var(--ink);font-size:clamp(12px,1.3vw,14px)}
 .brand .profile b{font-weight:900}
@@ -259,6 +267,7 @@ header{width:100%;flex:0 0 auto;padding:12px clamp(14px,2.6vw,32px) 8px;backgrou
     <img src="icons/icon-192.png" alt="شعار اللعبة" width="46" height="46">
     <div>
       <h1>مستودع الشحن</h1>
+      <p class="ver" id="shell-ver" dir="ltr" hidden></p>
       <p>تدرّب على فرز المواد الخطرة وفق IATA DGR</p>
       <p class="profile" id="profile" hidden></p>
     </div>
@@ -510,6 +519,17 @@ if ('serviceWorker' in navigator) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 }
+</script>
+<script>
+/* رقم النسخة في الغلاف: من VERSION في sw.js نفسه */
+(function(){
+  var el = document.getElementById('shell-ver');
+  if(!el || typeof fetch !== 'function') return;
+  fetch('sw.js', { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    var m = /VERSION\s*=\s*"(v[\d.]+)"/.exec(t || '');
+    if(m){ el.textContent = m[1]; el.hidden = false; }
+  }).catch(function(){});
+})();
 </script>
 </body>
 </html>
