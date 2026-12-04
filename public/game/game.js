@@ -5984,11 +5984,13 @@ if(window.Ambience) Ambience.update(dt);
 /* أثناء سؤال المفتش تتجمد الوردية، لكن الموظف المتجول والحيوان الهارب يكملان حركتهما فيبقى المشهد حياً */
 const liveDt = caoQ.active ? Math.min(rawDt, .05) : dt;
 if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
+/* نشرة السلامة مفتوحة: الموظفون يقفون منتبهين بدل التجمد في منتصف خطوة */
+const briefOn = !!(window.ExtClear && ExtClear.frozen && ExtClear.frozen());
 if(window.DockDoors) DockDoors.update(liveDt);
 if(window.BeltTunnels) BeltTunnels.update(dt);
-if(window.Reporter) Reporter.update(liveDt, { door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
-if(window.Janitor) Janitor.update(liveDt, { door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
-if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.Reporter) Reporter.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.Janitor) Janitor.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.AmbientStaff) AmbientStaff.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 /* تباعد الموظفين: لا يتداخل اثنان في مكان واحد، ومع الانزلاق الجانبي لا يتجمدان وجهاً لوجه */
 spreadCrew(liveDt);
 /* حارس أخير: من لم يتقدم نحو هدفه يُمرَّر عبر ما يعترضه حتى يتحرك فعلاً */

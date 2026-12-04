@@ -557,6 +557,19 @@
       if (!ctx.run) S.state = "off";
       return;
     }
+    /* نشرة السلامة مفتوحة واللعبة متوقفة: لا يبقى الموظف متجمداً في منتصف خطوة.
+       يقف منتبهاً (وقفة هادئة) ويلتفت نحو اللاعب، وحركته وحدها تمضي بزمن صغير ثابت. */
+    if (ctx.brief) {
+      if (!S.shown) return;
+      const adt = ctx.animDt || 0.016;
+      play("Idle_3", 0.25);
+      if (ctx.px) turnTo(Math.atan2(ctx.px.x - S.x, ctx.px.z - S.z), adt, 2.2);
+      if (S.mixer) S.mixer.update(adt);
+      S.root.position.set(S.x, 0, S.z);
+      S.root.rotation.y = S.yaw;
+      return;
+    }
+
     if (dt <= 0) return;
     S.clock += dt;
     if (S.task && !S.working) {

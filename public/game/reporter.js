@@ -542,6 +542,19 @@
   }
   function update(dt, ctx) {
     if (!R.ready || !ctx) return;
+    /* نشرة السلامة مفتوحة واللعبة متوقفة: لا يبقى الموظف متجمداً في منتصف خطوة.
+       يقف منتبهاً (وقفة هادئة) ويلتفت نحو اللاعب، وحركته وحدها تمضي بزمن صغير ثابت. */
+    if (ctx.brief) {
+      if (!R.shown) return;
+      const adt = ctx.animDt || 0.016;
+      play("Idle_3", 0.25);
+      if (ctx.px) turnTo(Math.atan2(ctx.px.x - R.x, ctx.px.z - R.z), adt, 2.2);
+      if (R.mixer) R.mixer.update(adt);
+      R.root.position.set(R.x, 0, R.z);
+      R.root.rotation.y = R.yaw;
+      return;
+    }
+
     if (!enabled) {
       if (R.shown) show(false);
       R.state = "off";

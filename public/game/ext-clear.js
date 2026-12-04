@@ -1324,6 +1324,16 @@
     const dt = Math.min(0.05, (t - lastT) / 1000 || 0);
     lastT = t;
     try {
+      /* نشرته هو مفتوحة واللعبة متوقفة: لا يتقدم خطوة، لكن لا يتجمد في منتصفها —
+         يقف وقفة هادئة منتبهاً حتى يُقِرّ اللاعب بالنشرة. */
+      if (W.open) {
+        if (E.shown) {
+          play("idle", 1);   // الوسيط الثاني هنا سرعة المقطع لا مدة المزج
+          if (E.mixer) E.mixer.update(dt);
+        }
+        requestAnimationFrame(loop);
+        return;
+      }
       if (typeof run !== "undefined" && run) update(dt);
     } catch (e) {
       console.warn("[ext-clear]", e);
