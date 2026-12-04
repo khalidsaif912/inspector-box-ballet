@@ -252,102 +252,220 @@
     E.obs = null;
   }
 
-  /* ---------- بطاقة التنبيه: على اليمين، خلفية شفافة، طباعة حرفاً حرفاً ----------
-     كانت بطاقة بيضاء في وسط أعلى الشاشة تحجب المشهد وقت الحريق. صارت أسطراً شفافة على يمين
-     الشاشة تُكتب حرفاً حرفاً مع مؤشر وامض، تحت شارة الحريق ورسائلها فلا يتداخلان. */
+  /* ---------- نشرة سلامة عاجلة: توقف اللعبة حتى يقرأها اللاعب ويُقِرّ بها ----------
+     كانت بطاقة صغيرة تمر وتختفي فلا ينتبه لها أحد. صارت نشرة «إلى جميع الموظفين» في وسط الشاشة:
+     كل شيء يتجمد (ExtClear.frozen في حلقة game.js تجعل dt = 0)، والنص يُكتب حرفاً حرفاً سطراً
+     بعد سطر (الخطأ ← الخطر ← الصحيح)، ثم يظهر زر «صحيح 👍» وحده ينهيها. النقر أثناء الكتابة
+     يكملها فوراً، وEnter/Space/Escape تُقِرّ بها. */
   function css() {
     if (document.getElementById("extw-css")) return;
     const s = document.createElement("style");
     s.id = "extw-css";
     s.textContent = `
-#extw{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:96px;z-index:8800;
-  width:clamp(140px,19vw,215px);opacity:0;transform:translateX(18px);transition:opacity .3s,transform .3s;
-  pointer-events:none;direction:rtl;text-align:start;
-  font-family:"Cairo","Segoe UI",system-ui,Tahoma,sans-serif;color:#fff;
-  text-shadow:0 0 2px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.95),1px 0 2px rgba(0,0,0,.8),-1px 0 2px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.7)}
+#extw{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:12px;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s;
+  background:radial-gradient(ellipse at center,rgba(10,5,2,.55),rgba(2,2,3,.9));
+  -webkit-backdrop-filter:blur(4px) saturate(.8);backdrop-filter:blur(4px) saturate(.8);
+  font-family:"Cairo","Segoe UI",system-ui,Tahoma,sans-serif;direction:rtl}
 #extw[dir="ltr"]{direction:ltr}
-#extw.on{opacity:1;transform:none}
-#extw p{margin:0;font-weight:800;font-size:clamp(11px,2.6vmin,12.5px);line-height:1.5}
-#extw p.t{color:#ff8a65}
-#extw p.f{font-weight:700;opacity:.92;font-size:clamp(10px,2.4vmin,11.5px)}
-#extw p.typing::after{content:"";display:inline-block;width:2px;height:.95em;margin-inline-start:2px;
-  vertical-align:-.12em;background:#ff7043;animation:extwCaret .7s steps(1) infinite}
+#extw.on{opacity:1;visibility:visible;pointer-events:auto}
+#extw .glow{position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 120px -20px rgba(255,59,48,.55);animation:extwSiren 1.4s ease-in-out infinite alternate}
+@keyframes extwSiren{from{opacity:.35}to{opacity:1}}
+#extw .card{position:relative;width:min(680px,95vw);max-height:92vh;display:flex;flex-direction:column;
+  border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#151c24,#0b1016);color:#eaf2f8;
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 2px rgba(255,86,34,.6),0 0 70px rgba(255,86,34,.22);
+  transform:translateY(16px) scale(.95);transition:transform .45s cubic-bezier(.2,.9,.3,1.3)}
+#extw.on .card{transform:none}
+#extw .stripe{height:9px;flex:none;background:repeating-linear-gradient(-45deg,#ffc400 0 14px,#17181a 14px 28px);
+  background-size:39.6px 100%;animation:extwRoll 1.1s linear infinite}
+@keyframes extwRoll{to{background-position:39.6px 0}}
+#extw .h{display:flex;align-items:center;gap:9px;flex:none;padding:9px 14px;
+  background:linear-gradient(90deg,rgba(214,40,30,.96),rgba(126,20,14,.92))}
+#extw .h .sir{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+  background:#ff3b30;font-size:17px;box-shadow:0 0 0 0 rgba(255,59,48,.75);animation:extwPing 1.3s ease-out infinite}
+@keyframes extwPing{70%{box-shadow:0 0 0 14px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+#extw .h h3{margin:0;font-weight:900;font-size:clamp(14px,3.4vmin,19px);line-height:1.25;letter-spacing:.2px}
+#extw .h .to{margin-inline-start:auto;flex:none;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.4);
+  font-weight:800;font-size:clamp(9.5px,2.2vmin,11px);line-height:1.5;white-space:nowrap}
+#extw .b{padding:12px 15px 6px;overflow:auto;display:grid;gap:8px}
+#extw .ref{font-weight:800;font-size:clamp(9.5px,2.2vmin,11px);line-height:1.4;color:#8fa6b6;letter-spacing:.4px}
+#extw .big{margin:1px 0 2px;font-weight:900;font-size:clamp(21px,6vmin,34px);line-height:1.2;color:#ffd84d;letter-spacing:.3px;
+  text-shadow:0 0 18px rgba(255,180,0,.45),0 3px 0 rgba(0,0,0,.45)}
+#extw .row{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:12px;
+  background:rgba(255,255,255,.045);border-inline-start:4px solid var(--c,#888);
+  font-weight:700;font-size:clamp(12px,3vmin,14.5px);line-height:1.6;opacity:0;transform:translateY(6px);
+  transition:opacity .3s,transform .3s}
+#extw .row.show{opacity:1;transform:none}
+#extw .row i{flex:none;font-style:normal;font-size:clamp(14px,3.4vmin,17px);line-height:1.35}
+#extw .row b{color:var(--c)}
+#extw .row.bad{--c:#ff5a4e}
+#extw .row.warn{--c:#ffb300}
+#extw .row.good{--c:#32d74b;background:rgba(50,215,75,.09)}
+#extw .typing::after{content:"";display:inline-block;width:2px;height:1em;margin-inline-start:3px;
+  vertical-align:-.15em;background:currentColor;animation:extwCaret .65s steps(1) infinite}
 @keyframes extwCaret{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#extw p.typing::after{animation:none}}
+#extw .f{flex:none;display:flex;align-items:center;gap:10px;padding:9px 15px 13px}
+#extw .f .hint{font-weight:700;font-size:clamp(9.5px,2.3vmin,11px);line-height:1.4;color:#7d94a5}
+#extw .ok{margin-inline-start:auto;display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;
+  padding:11px 24px;border-radius:999px;font-weight:900;font-size:clamp(14px,3.6vmin,18px);line-height:1;color:#06240f;
+  background:linear-gradient(180deg,#5ef08a,#21bf52);box-shadow:0 8px 22px rgba(33,191,82,.4);
+  opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.5);pointer-events:none}
+#extw .ok.show{opacity:1;transform:none;pointer-events:auto;animation:extwOk 1.6s ease-in-out infinite}
+#extw .ok:hover{filter:brightness(1.07)}
+#extw .ok:active{transform:scale(.96)}
+@keyframes extwOk{50%{box-shadow:0 8px 30px rgba(33,191,82,.75)}}
+@media (max-height:430px){#extw .b{padding:8px 13px 4px;gap:6px}#extw .row{padding:6px 10px}#extw .f{padding:6px 13px 9px}}
+@media (prefers-reduced-motion:reduce){
+  #extw .stripe,#extw .h .sir,#extw .ok.show,#extw .glow{animation:none}
+  #extw .card,#extw .row,#extw .ok{transition:none}
+}
 `;
     document.head.appendChild(s);
   }
-  let warnT = 0,
-    warnIv = 0;
-  /* أسفل شارة الحريق ورسائله حتى لا تتراكب البطاقتان */
-  function warnTop(el) {
-    let y = 96;
-    for (const sel of ["#smallfire-chip", "#sf-msg", "#hud .hud-end"]) {
-      const o = document.querySelector(sel);
-      if (!o || !o.offsetWidth) continue;
-      const cs = getComputedStyle(o);
-      if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
-      const r = o.getBoundingClientRect();
-      if (r.bottom > innerHeight * 0.55) continue;
-      if (r.right < innerWidth * 0.45) continue; // ما ليس على اليمين لا يزاحمنا
-      y = Math.max(y, Math.round(r.bottom) + 8);
+
+  /* حالة النشرة: كل شيء متوقف ما دامت مفتوحة */
+  const W = { el: null, open: false, iv: 0, seq: null, done: false, onKey: null };
+  function closeBrief() {
+    if (W.iv) {
+      clearInterval(W.iv);
+      W.iv = 0;
     }
-    el.style.top = y + "px";
+    if (W.onKey) {
+      removeEventListener("keydown", W.onKey, true);
+      W.onKey = null;
+    }
+    W.open = false;
+    W.seq = null;
+    if (W.el) W.el.classList.remove("on");
+    if (typeof last !== "undefined") {
+      try {
+        last = performance.now(); // لا تقفز اللعبة بعد التجميد
+      } catch (e) {}
+    }
   }
+  /* يكتب كل الأسطر دفعة واحدة (النقر أثناء الكتابة) */
+  function finishTyping() {
+    if (!W.seq || W.done) return;
+    if (W.iv) {
+      clearInterval(W.iv);
+      W.iv = 0;
+    }
+    W.seq.forEach((l) => {
+      l.node.textContent = l.chars.join("");
+      l.node.classList.remove("typing");
+      l.row.classList.add("show");
+    });
+    typingDone();
+  }
+  function typingDone() {
+    W.done = true;
+    const b = W.el && W.el.querySelector(".ok");
+    if (b) b.classList.add("show");
+    try {
+      if (typeof snd === "function") snd("warn");
+    } catch (e) {}
+  }
+
   function warn() {
     css();
+    if (W.open) return;
     let el = document.getElementById("extw");
     if (!el) {
       el = document.createElement("div");
       el.id = "extw";
-      el.setAttribute("role", "alert");
-      el.setAttribute("aria-live", "polite");
+      el.setAttribute("role", "alertdialog");
+      el.setAttribute("aria-live", "assertive");
       document.body.appendChild(el);
     }
+    W.el = el;
     const en = window.I18N && I18N.lang === "en";
     el.dir = en ? "ltr" : "rtl";
-    el.innerHTML = "";
-    clearInterval(warnIv);
-    clearTimeout(warnT);
-    const lines = [
-      { cls: "t", tx: T("🧯 ممر الطفاية مسدود!", "🧯 Extinguisher path blocked!") },
-      { cls: "b", tx: T("حجب الطفاية يؤخّر الإطفاء — اترك ممراً خالياً دائماً أمام معدات الإطفاء.", "A blocked extinguisher delays firefighting — always keep a clear path to it.") },
-      { cls: "f", tx: T("👷 عامل في الطريق لنقلها بعربة المنصات…", "👷 A worker is coming to move it with a pallet truck…") },
-    ].map((l) => {
-      const p = document.createElement("p");
-      p.className = l.cls;
-      el.appendChild(p);
-      return { p, chars: Array.from(l.tx) };
-    });
-    warnTop(el);
-    requestAnimationFrame(() => el.classList.add("on"));
-    // طباعة الأسطر واحداً تلو الآخر
-    let li = 0,
-      n = 0;
-    lines[0].p.classList.add("typing");
-    warnIv = setInterval(() => {
-      const L = lines[li];
-      n += 1;
-      L.p.textContent = L.chars.slice(0, n).join("");
-      if (n >= L.chars.length) {
-        L.p.classList.remove("typing");
-        n = 0;
-        li += 1;
-        if (li >= lines.length) {
-          clearInterval(warnIv);
-          return;
-        }
-        lines[li].p.classList.add("typing");
+    el.innerHTML = `<div class="glow"></div><div class="card">
+<div class="stripe"></div>
+<div class="h"><span class="sir">⚠️</span><h3>${T("تنبيه سلامة عاجل", "URGENT SAFETY ALERT")}</h3>
+<span class="to">${T("إلى جميع الموظفين", "TO ALL STAFF")}</span></div>
+<div class="b">
+  <div class="ref">${T("نشرة سلامة SOP-04 · معدات الإطفاء · المستودع", "Safety bulletin SOP-04 · Firefighting equipment · Warehouse")}</div>
+  <p class="big"></p>
+  <div class="row bad"><i>❌</i><span></span></div>
+  <div class="row warn"><i>⏱️</i><span></span></div>
+  <div class="row good"><i>✅</i><span></span></div>
+</div>
+<div class="f"><span class="hint">${T("اقرأ التنبيه ثم أقِرّ به للمتابعة", "Read the alert, then acknowledge to continue")}</span>
+<button class="ok" type="button">${T("صحيح", "Understood")} <span>👍</span></button></div>
+<div class="stripe"></div>
+</div>`;
+    const rows = [...el.querySelectorAll(".row")];
+    W.seq = [
+      { row: el.querySelector(".big"), node: el.querySelector(".big"), tx: T("ممر الطفاية مسدود!", "The extinguisher path is blocked!") },
+      { row: rows[0], node: rows[0].querySelector("span"), tx: T("الخطأ: صناديق فوق المنطقة المخططة أمام طفاية الحريق.", "The error: boxes on the striped area in front of the fire extinguisher.") },
+      { row: rows[1], node: rows[1].querySelector("span"), tx: T("الخطر: كل ثانية تأخير في الوصول إلى الطفاية تضاعف النار وتعرّض الأرواح للخطر.", "The danger: every second lost reaching the extinguisher doubles the fire and puts lives at risk.") },
+      { row: rows[2], node: rows[2].querySelector("span"), tx: T("الصحيح: أبقِ المنطقة المخططة أمام معدات الإطفاء خالية دائماً — خزّن الطرود خلف الخط الأصفر.", "The right way: always keep the striped area in front of firefighting equipment clear — store parcels behind the yellow line.") },
+    ].map((l) => ({ ...l, chars: Array.from(l.tx) }));
+    W.done = false;
+    W.open = true;
+    rows.forEach((r) => r.classList.remove("show"));
+
+    const ok = el.querySelector(".ok");
+    ok.onclick = (ev) => {
+      ev.stopPropagation();
+      if (!W.done) return finishTyping();
+      try {
+        if (typeof snd === "function") snd("ok", 1.15);
+      } catch (e) {}
+      closeBrief();
+    };
+    el.onclick = () => {
+      if (!W.done) finishTyping();
+    };
+    W.onKey = (ev) => {
+      if (!W.open) return;
+      if (["Enter", "NumpadEnter", "Space", "Escape"].includes(ev.code)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!ev.repeat) ok.click();
+      } else if (!ev.metaKey && !ev.ctrlKey) {
+        ev.preventDefault();
+        ev.stopPropagation();
       }
-    }, 24);
-    warnT = setTimeout(() => {
-      clearInterval(warnIv);
-      lines.forEach((l) => l.p.classList.remove("typing"));
-      el.classList.remove("on");
-    }, 9500);
+    };
+    addEventListener("keydown", W.onKey, true);
+
+    requestAnimationFrame(() => el.classList.add("on"));
     try {
       if (typeof snd === "function") snd("error");
+      if (typeof vib === "function") vib([110, 70, 110]);
     } catch (e) {}
+
+    // الكتابة: سطراً بعد سطر، كل سطر يظهر ثم يُكتب حرفاً حرفاً
+    let li = 0,
+      n = 0,
+      gap = 0;
+    W.seq[0].row.classList.add("show");
+    W.seq[0].node.classList.add("typing");
+    W.iv = setInterval(() => {
+      if (gap > 0) {
+        gap -= 1;
+        return;
+      }
+      const L = W.seq[li];
+      n += 1;
+      L.node.textContent = L.chars.slice(0, n).join("");
+      if (n < L.chars.length) return;
+      L.node.classList.remove("typing");
+      n = 0;
+      li += 1;
+      if (li >= W.seq.length) {
+        clearInterval(W.iv);
+        W.iv = 0;
+        typingDone();
+        return;
+      }
+      gap = 9; // وقفة قصيرة بين الأسطر
+      W.seq[li].row.classList.add("show");
+      W.seq[li].node.classList.add("typing");
+    }, 22);
   }
 
   /* ---------- النموذج والحركات ---------- */
@@ -1158,19 +1276,22 @@
     if (E.padLoad && E.padLoad.parent) E.padLoad.parent.remove(E.padLoad);
     E.padLoad = null;
     vanish();
-    const el = document.getElementById("extw");
-    if (el) el.classList.remove("on");
+    closeBrief();
     placeLessonPallet();
   }
 
   window.ExtClear = {
     reset,
+    // اللعبة كلها متوقفة ما دامت نشرة السلامة مفتوحة (تُقرأ في حلقة game.js)
+    frozen: () => W.open,
     get state() {
       return E;
     },
     // المخالفة العشوائية «طفاية محجوبة» لا تظهر ما دامت المنصة هناك
     blocking: () => !!E.obs,
     moveHazard,
+    // للاختبار اليدوي: ExtClear._brief() يفتح نشرة السلامة فوراً
+    _brief: () => warn(),
     // للاختبار اليدوي: ExtClear._job('deliver' | 'collect' | 'help' | 'lesson')
     _job(k) {
       ({ deliver: deliverJob, collect: collectJob, help: helpJob, lesson: lessonJob })[k]();

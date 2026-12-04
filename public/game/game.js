@@ -4191,6 +4191,7 @@ if(_drvEl) _drvEl.onclick = () => { if(FD.on) stopDrive(I18N.t('🚜 نزلت م
 function act(){
 initAudio();
 if(!run || liftAnim.active || caoQ.active || frzP.active || cardP.active || uldP.active) return;
+if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) return;   // نشرة السلامة مفتوحة: لا تفاعل حتى الإقرار
 if(FD.on){
 if(held) forkUnload();
 else { const it = forkCargo(); if(it) forkLoad(it); else stopDrive(); }
@@ -4269,6 +4270,7 @@ clearTimeout(introT);
 }
 addEventListener('keydown', e => {
 if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyQ','KeyX'].includes(e.code)) e.preventDefault();
+if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) return;   // النشرة تتولى لوحة المفاتيح
 if(introHold){ if(['Space','KeyE','KeyF','Enter','NumpadEnter','Escape','KeyP'].includes(e.code)){ e.preventDefault(); if(!e.repeat) resumeFromIntro(); } return; }
 if(caoQ.active){
   e.preventDefault();
@@ -5776,6 +5778,8 @@ for(const L of FOD_PULSE) L.intensity = 0.8 + 0.5 * Math.sin(now / 260);
 /* نافذة قرار CAO تجمّد الوردية كلها حتى يُحسم القبول أو الرفض */
 if(caoQ.active){ dt = 0; updateCaoScene(Math.min(rawDt, .05)); }
 if(frzP.active || cardP.active || uldP.active) dt = 0;
+/* نشرة سلامة «ممر الطفاية» (ext-clear.js): كل شيء متوقف حتى يُقِرّ اللاعب بها */
+if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) dt = 0;
 /* Hit-stop: تجميد لحظي لكل المحاكاة لإبراز الأثر الكبير */
 if(hitStop > 0){ hitStop = Math.max(0, hitStop - Math.max(rawDt, 0)); dt = 0; }
 /* تباطؤ الزمن لحظة النجاة من الرافعة */
