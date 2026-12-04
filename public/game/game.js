@@ -5770,6 +5770,36 @@ let camTarget = new THREE.Vector3(), camLook = new THREE.Vector3(0,0.9,0.8), cam
 /* أثناء سؤال المفتش: تتحرك الكاميرا نحو الاثنين (الموظف والمفتش) وتُزيحهما إلى جهة الشاشة المقابلة للفقاعة */
 let caoView = 0;
 C.position.set(0, 13.2, 15.4);
+
+/* ===== تباعد الموظفين المتحركين (عامل الشحن · المتجول · عامل النظافة · الفتّان) =====
+   كل وحدة تتفادى اللاعب والرافعة بنفسها، لكن لا أحد منهم كان يعرف مكان الآخر: فيتداخلان
+   أو يقفان في النقطة نفسها. هنا ندفعهما متباعدين كل إطار مع إزاحة جانبية متعاكسة، فيلتفّ
+   كلٌّ حول الآخر ويمر بدل أن يتجمدا. الدفع صغير ومتناسب مع dt، فيختفي تماماً وقت التجميد. */
+const CREW_MIN = 1.45, CREW_K = 3.4;
+function spreadCrew(dt){
+if(!(dt > 0)) return;
+const crew = [];
+for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
+  if(w && w.shown && isFinite(w.x) && isFinite(w.z)) crew.push(w);
+}
+for(let i=0;i<crew.length;i++) for(let j=i+1;j<crew.length;j++){
+  const a = crew[i], b = crew[j];
+  let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+  if(d > CREW_MIN) continue;
+  if(d < 1e-3){ dx = 1; dz = 0; d = 1; }   // متطابقان تماماً: افصلهما بأي اتجاه
+  const ux = dx / d, uz = dz / d;
+  const push = Math.min(CREW_MIN - d, CREW_K * ((CREW_MIN - d) / CREW_MIN) * dt) / 2;
+  const sx = -uz * push * .7, sz = ux * push * .7;   // انزلاق جانبي متعاكس: يمران بدل التجمد
+  a.x -= ux * push + sx; a.z -= uz * push + sz;
+  b.x += ux * push + sx; b.z += uz * push + sz;
+  for(const w of [a, b]){
+    w.x = Math.max(-34, Math.min(34, w.x));
+    w.z = Math.max(-6, Math.min(11, w.z));
+    w.crowdT = .35;   // للوحدات التي تحب أن تعرف أنها أُزيحت
+  }
+}
+}
+
 function loop(now){
 requestAnimationFrame(loop);
 const rawDt = (now - last) / 1000;
@@ -5857,6 +5887,8 @@ if(window.BeltTunnels) BeltTunnels.update(dt);
 if(window.Reporter) Reporter.update(liveDt, { door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(window.Janitor) Janitor.update(liveDt, { door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 if(window.AmbientStaff) AmbientStaff.update(liveDt, { door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+/* تباعد الموظفين: لا يتداخل اثنان في مكان واحد، ومع الانزلاق الجانبي لا يتجمدان وجهاً لوجه */
+spreadCrew(liveDt);
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){

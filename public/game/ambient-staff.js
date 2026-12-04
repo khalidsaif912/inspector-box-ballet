@@ -443,7 +443,7 @@
 
   /* ===== مهمة طارئة: يذهب مسرعاً إلى حريق صغير ويطفئه بطفايته (small-fire.js) =====
      cb('spray') حين يبدأ الرش، cb('abort') إن تعذّر الوصول. يغادر حين تنطفئ النار. */
-  const RUSH = 2.3; // مشي سريع بدل الجري (لا يوجد مقطع جري)
+  const RUSH = 2.95; // مشي سريع بدل الجري (لا يوجد مقطع جري) — يصل إلى المهمة بسرعة
   const STAND = 2.3; // مسافة الرش من مركز النار
   function extProp() {
     if (S.ext || !S.root) return S.ext;
@@ -548,7 +548,7 @@
       S.z += (dz / dist) * step;
       turnTo(Math.atan2(dx, dz), dt, 8);
       play("Walking", FADE);
-      S.actions.Walking.setEffectiveTimeScale(RUSH * 0.85);
+      S.actions.Walking.setEffectiveTimeScale(RUSH * 0.8);
       if (M.t > 30 && M.cb) {
         M.cb("abort");
         M.cb = null;

@@ -18,10 +18,12 @@ describe("ambient clerk", () => {
     expect(prep).toContain("game/ambient-staff.js?v=$V");
   });
 
-  it("hooks into the game only through load, update and reset", () => {
+  // state للقراءة فقط: الرافعة المتهورة وتباعد الموظفين (spreadCrew) يحتاجان موضعه
+  it("hooks into the game only through load, update, reset and the read-only state", () => {
     expect(game.match(/AmbientStaff\.\w+/g)?.sort()).toEqual([
       "AmbientStaff.load",
       "AmbientStaff.reset",
+      "AmbientStaff.state",
       "AmbientStaff.update",
     ]);
     expect(game).toMatch(/clerk(-mobile)?\.glb'\) \+ '\?v=' \+ CLERK_V/);

@@ -677,7 +677,8 @@
     if (!S.task && t && t.kind === "forklift" && S.after !== "resume" && S.state !== "enter" && S.after !== "exit") {
       if (evade(ctx, t)) return;
     }
-    const speed = WALK_SPEED * S.scale * (S.after === "resume" || ctx.fireActive ? 1.35 : S.task ? 1.7 : 1);
+    // المهمة المطلوبة منه (تنظيف أو نقل) يمشي إليها مسرعاً، ولا يتلكأ حين يعود أو حين يشتعل حريق
+    const speed = WALK_SPEED * S.scale * (S.task ? 2.25 : S.after === "resume" || ctx.fireActive ? 1.5 : 1.12);
     const step = Math.min(dist, speed * dt);
     const nx = S.x + (dx / dist) * step,
       nz = S.z + (dz / dist) * step;

@@ -22,6 +22,8 @@
     { sel: "#shift-chip" },
     { sel: "#hazard-chip" },
     { sel: "#smallfire-chip" },
+    // بطاقات رسائل الحريق الصغير: مثبّتة إلى اليمين لا إلى الوسط (تُقاس بلا تمركز)
+    { sel: "#sf-msg" },
     { sel: "#intro" },
     { sel: "#toast" },
     // تكبر حتى 1.15 أثناء حركة الظهور (balletPop): نحجز مساحتها المكبّرة
@@ -71,7 +73,10 @@
       const g = n.grow || 1;
       const w = el.offsetWidth * g,
         h = el.offsetHeight * g;
-      const left = pr.left + el.offsetLeft - w / 2,
+      // إشعارات الوسط تُحدَّد بـ left:50% مع translateX(-50%)، وإشعارات اليمين بـ left:auto:
+      // هذه تُقاس من موضعها كما هو بلا تمركز، وإلا حُسب عرضها في المكان الخطأ فتراكبت.
+      const centered = cs.left !== "auto";
+      const left = pr.left + el.offsetLeft - (centered ? w / 2 : 0),
         right = left + w;
       let y = 0;
       for (const b of blocks) if (overlapsX(b, left, right)) y = Math.max(y, b.bottom + GAP);

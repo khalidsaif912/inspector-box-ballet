@@ -19,8 +19,8 @@
   "use strict";
   const T = (a, e) => (window.I18N ? I18N.T(a, e) : a);
   const H = 3.5; // قامة عامل الشحن: بمقاس عامل المستودع (اللاعب 3.56)
-  const WALK = 2.3; // سرعة المشي
-  const PUSH = 1.8; // مع العربة
+  const WALK = 2.95; // سرعة المشي (أسرع: ينقل الطرود ولا يُبطئ العمل)
+  const PUSH = 2.35; // مع العربة
   const DOOR_L = { x: -38.5, z: 6 }; // خارج باب الرصيف الأيسر (DOCK.z = 6)
   const DOOR_R = { x: 38.5, z: 6 };
   const PAD = { x: -29.2, z: 8.7 }; // منطقة التخزين المؤقت
@@ -895,7 +895,7 @@
     const back = !!s.back;
     const last = s.path.length === 1;
     const fin = s.path[s.path.length - 1];
-    const full = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1) * (E.rush ? 1.65 : 1);
+    const full = (E.jackOn ? PUSH : E.carryItem ? WALK * 0.85 : WALK) * (back ? 0.6 : 1) * (E.rush ? 1.8 : 1);
     // ما حول الهدف الأخير لا يعيقه (يقترب منه عمداً)
     const goal = { x: fin.x, z: fin.z, r: E.jackOn ? 2.6 : 1.1 };
     let want = back ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
@@ -950,7 +950,7 @@
       } else E.v = 0;
     }
     // المشية تتبع السرعة الفعلية: لا انزلاق للقدمين ولا خطوات في الهواء
-    const k = full > 0 ? (E.v / full) * (E.rush ? 1.65 : 1) : 0; // مع الاستعجال تتسارع الخطوات أيضاً
+    const k = full > 0 ? (E.v / full) * (E.rush ? 1.8 : 1) : 0; // مع الاستعجال تتسارع الخطوات أيضاً
     if (busyHands()) play(pushAnim(), Math.max(back ? 0 : 0.12, k) * (back ? -0.8 : 1));
     else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22) && off > 0.35) play("walk", 0.45); // يستدير بخطوات قصيرة
     else if (E.v < (E.cur === E.actions.walk ? 0.12 : 0.22)) play("idle", 1);
@@ -990,6 +990,8 @@
   function startJob(kind, steps) {
     E.job = { kind, steps };
     E.blockedT = 0;
+    // المهام المطلوبة منه (نقل مخالفة أو إخلاء ممر الطفاية) تُنفَّذ مسرعاً، لا بخطو هادئ
+    if (kind === "move" || kind === "lesson") E.rush = true;
   }
   function appear(at, yaw, withJack) {
     E.x = at.x;

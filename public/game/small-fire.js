@@ -537,7 +537,7 @@
     V.scorch.material.opacity = 0;
     if (typeof snd === "function") snd("warn");
     if (typeof vib === "function") vib([120, 80, 120]);
-    say("🔥 " + T("حريق صغير يسارًا — خذ الطفاية!", "Small fire on the left — grab the extinguisher!"), "#ff7043", 4200);
+    // لا رسالة هنا: الشارة نفسها تقول «حريق صغير — خذ الطفاية» فلا نكرّرها بطاقةً على اليمين
     chipUpdate();
     return true;
   }
@@ -721,7 +721,6 @@
           const ok = window.AmbientStaff && AmbientStaff.respond && AmbientStaff.respond(RULES.POS.x, RULES.POS.z, onClerk, { stand: RULES.STAND, via: RULES.VIA });
           F.backup = !ok;
           if (typeof snd === "function") snd("warn");
-          say("📢 " + T("موظف في طريقه لإطفاء الحريق", "A colleague is coming to put it out"), "#ff8a65", 3600);
         } else if (what === "wait-clerk") {
           F.calledT += dt;
           if (F.backup && F.calledT >= RULES.BACKUP_AFTER) {

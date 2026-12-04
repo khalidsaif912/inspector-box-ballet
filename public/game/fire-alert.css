@@ -356,7 +356,10 @@ html[lang="en"] #fire-banner {
 /* بطاقات رسائل الحريق الصغير (small-fire.js) على اليمين، بنفس حجم بطاقات عمود الرسائل */
 #sf-msg {
   position: absolute; z-index: 7; pointer-events: none;
-  right: max(8px, env(safe-area-inset-right, 0px)); top: 78px;
+  /* نفس حافة شارة الحريق تماماً فتبدوان على خط واحد */
+  right: max(12px, env(safe-area-inset-right, 0px));
+  /* مسار الإشعارات (notice-lane.js) ينزلها تحت شارة الحريق وشريط الإنذار حين يظهران */
+  top: max(78px, var(--lane-min, 0px));
   width: clamp(130px, 17vw, 200px);
   display: flex; flex-direction: column; gap: 2px;
 }
