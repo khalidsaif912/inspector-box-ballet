@@ -252,76 +252,106 @@
     E.obs = null;
   }
 
-  /* ---------- نشرة سلامة عاجلة: توقف اللعبة حتى يقرأها اللاعب ويُقِرّ بها ----------
-     كانت بطاقة صغيرة تمر وتختفي فلا ينتبه لها أحد. صارت نشرة «إلى جميع الموظفين» في وسط الشاشة:
-     كل شيء يتجمد (ExtClear.frozen في حلقة game.js تجعل dt = 0)، والنص يُكتب حرفاً حرفاً سطراً
-     بعد سطر (الخطأ ← الخطر ← الصحيح)، ثم يظهر زر «صحيح 👍» وحده ينهيها. النقر أثناء الكتابة
-     يكملها فوراً، وEnter/Space/Escape تُقِرّ بها. */
+  /* ---------- نشرة سلامة عاجلة: شريط سفلي لا يحجب المشهد ----------
+     اللعبة كلها تتجمد (ExtClear.frozen في حلقة game.js تجعل dt = 0) لكن المستودع يبقى مرئياً:
+     النشرة شريط زجاجي منخفض أسفل الشاشة. تُكتب أسطره حرفاً حرفاً مع صوت طباعة، بالترتيب:
+     ❌ الخطأ ← ⏱️ الخطر ← ✅ الصحيح، ثم يظهر زر «صحيح 👍» وحده ينهيها.
+     النقر أثناء الكتابة يكملها فوراً، وEnter/Space/Escape تُقِرّ بها. */
   function css() {
     if (document.getElementById("extw-css")) return;
     const s = document.createElement("style");
     s.id = "extw-css";
     s.textContent = `
-#extw{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:12px;
-  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s;
-  background:radial-gradient(ellipse at center,rgba(10,5,2,.55),rgba(2,2,3,.9));
-  -webkit-backdrop-filter:blur(4px) saturate(.8);backdrop-filter:blur(4px) saturate(.8);
-  font-family:"Cairo","Segoe UI",system-ui,Tahoma,sans-serif;direction:rtl}
+#extw{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:9000;
+  width:min(720px,96vw);transform:translateX(-50%) translateY(26px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .3s,transform .45s cubic-bezier(.2,.9,.3,1.25);
+  font-family:"Cairo","Segoe UI",system-ui,Tahoma,sans-serif;direction:rtl;color:#eef5fa}
 #extw[dir="ltr"]{direction:ltr}
-#extw.on{opacity:1;visibility:visible;pointer-events:auto}
-#extw .glow{position:absolute;inset:0;pointer-events:none;
-  box-shadow:inset 0 0 120px -20px rgba(255,59,48,.55);animation:extwSiren 1.4s ease-in-out infinite alternate}
-@keyframes extwSiren{from{opacity:.35}to{opacity:1}}
-#extw .card{position:relative;width:min(680px,95vw);max-height:92vh;display:flex;flex-direction:column;
-  border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#151c24,#0b1016);color:#eaf2f8;
-  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 2px rgba(255,86,34,.6),0 0 70px rgba(255,86,34,.22);
-  transform:translateY(16px) scale(.95);transition:transform .45s cubic-bezier(.2,.9,.3,1.3)}
-#extw.on .card{transform:none}
-#extw .stripe{height:9px;flex:none;background:repeating-linear-gradient(-45deg,#ffc400 0 14px,#17181a 14px 28px);
-  background-size:39.6px 100%;animation:extwRoll 1.1s linear infinite}
-@keyframes extwRoll{to{background-position:39.6px 0}}
-#extw .h{display:flex;align-items:center;gap:9px;flex:none;padding:9px 14px;
-  background:linear-gradient(90deg,rgba(214,40,30,.96),rgba(126,20,14,.92))}
-#extw .h .sir{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
-  background:#ff3b30;font-size:17px;box-shadow:0 0 0 0 rgba(255,59,48,.75);animation:extwPing 1.3s ease-out infinite}
-@keyframes extwPing{70%{box-shadow:0 0 0 14px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
-#extw .h h3{margin:0;font-weight:900;font-size:clamp(14px,3.4vmin,19px);line-height:1.25;letter-spacing:.2px}
-#extw .h .to{margin-inline-start:auto;flex:none;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.4);
-  font-weight:800;font-size:clamp(9.5px,2.2vmin,11px);line-height:1.5;white-space:nowrap}
-#extw .b{padding:12px 15px 6px;overflow:auto;display:grid;gap:8px}
-#extw .ref{font-weight:800;font-size:clamp(9.5px,2.2vmin,11px);line-height:1.4;color:#8fa6b6;letter-spacing:.4px}
-#extw .big{margin:1px 0 2px;font-weight:900;font-size:clamp(21px,6vmin,34px);line-height:1.2;color:#ffd84d;letter-spacing:.3px;
-  text-shadow:0 0 18px rgba(255,180,0,.45),0 3px 0 rgba(0,0,0,.45)}
-#extw .row{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:12px;
-  background:rgba(255,255,255,.045);border-inline-start:4px solid var(--c,#888);
-  font-weight:700;font-size:clamp(12px,3vmin,14.5px);line-height:1.6;opacity:0;transform:translateY(6px);
-  transition:opacity .3s,transform .3s}
+#extw.on{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%)}
+#extw .card{position:relative;border-radius:16px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(14,19,25,.82),rgba(7,10,14,.88));
+  -webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);
+  box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,120,50,.55),0 0 34px rgba(255,86,34,.18)}
+#extw .stripe{height:6px;background:repeating-linear-gradient(-45deg,#ffc400 0 12px,#15171a 12px 24px);
+  background-size:33.9px 100%;animation:extwRoll 1.2s linear infinite}
+@keyframes extwRoll{to{background-position:33.9px 0}}
+#extw .h{display:flex;align-items:center;gap:8px;padding:7px 12px 6px;
+  background:linear-gradient(90deg,rgba(201,38,28,.55),rgba(201,38,28,0))}
+#extw .h .sir{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+  background:#ff3b30;font-size:14px;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:extwPing 1.4s ease-out infinite}
+@keyframes extwPing{70%{box-shadow:0 0 0 11px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+#extw .h .ttl{font-weight:900;font-size:clamp(12px,2.9vmin,15px);line-height:1.25;letter-spacing:.2px;white-space:nowrap}
+#extw .h .sub{font-weight:900;font-size:clamp(13px,3.2vmin,17px);line-height:1.25;color:#ffd84d;
+  text-shadow:0 0 14px rgba(255,180,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#extw .h .sep{flex:none;width:1px;height:16px;background:rgba(255,255,255,.22)}
+#extw .h .to{margin-inline-start:auto;flex:none;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.14);font-weight:800;font-size:clamp(8.5px,2vmin,10.5px);line-height:1.6;white-space:nowrap}
+#extw .b{padding:6px 12px 2px;display:grid;gap:5px}
+#extw .row{display:none;gap:8px;align-items:flex-start;padding:5px 10px;border-radius:11px;
+  background:rgba(255,255,255,.04);border-inline-start:3px solid var(--c,#888);
+  font-weight:700;font-size:clamp(11.5px,2.8vmin,14px);line-height:1.5;
+  opacity:0;transform:translateY(5px);transition:opacity .25s,transform .25s,box-shadow .3s}
+#extw .row.in{display:flex}
 #extw .row.show{opacity:1;transform:none}
-#extw .row i{flex:none;font-style:normal;font-size:clamp(14px,3.4vmin,17px);line-height:1.35}
+#extw .row.act{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 0 18px -6px var(--c)}
+#extw .row i{flex:none;font-style:normal;font-size:clamp(13px,3.1vmin,16px);line-height:1.35}
 #extw .row b{color:var(--c)}
 #extw .row.bad{--c:#ff5a4e}
 #extw .row.warn{--c:#ffb300}
-#extw .row.good{--c:#32d74b;background:rgba(50,215,75,.09)}
+#extw .row.good{--c:#32d74b;background:rgba(50,215,75,.1)}
 #extw .typing::after{content:"";display:inline-block;width:2px;height:1em;margin-inline-start:3px;
   vertical-align:-.15em;background:currentColor;animation:extwCaret .65s steps(1) infinite}
 @keyframes extwCaret{50%{opacity:0}}
-#extw .f{flex:none;display:flex;align-items:center;gap:10px;padding:9px 15px 13px}
-#extw .f .hint{font-weight:700;font-size:clamp(9.5px,2.3vmin,11px);line-height:1.4;color:#7d94a5}
+#extw .f{display:flex;align-items:center;gap:10px;padding:6px 12px 9px}
+#extw .f .hint{font-weight:700;font-size:clamp(9.5px,2.2vmin,11px);line-height:1.4;color:#8aa0b0}
 #extw .ok{margin-inline-start:auto;display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;
-  padding:11px 24px;border-radius:999px;font-weight:900;font-size:clamp(14px,3.6vmin,18px);line-height:1;color:#06240f;
-  background:linear-gradient(180deg,#5ef08a,#21bf52);box-shadow:0 8px 22px rgba(33,191,82,.4);
+  padding:8px 22px;border-radius:999px;font-weight:900;font-size:clamp(13px,3.2vmin,16px);line-height:1;color:#06240f;
+  background:linear-gradient(180deg,#5ef08a,#21bf52);box-shadow:0 8px 22px rgba(33,191,82,.38);
   opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.5);pointer-events:none}
 #extw .ok.show{opacity:1;transform:none;pointer-events:auto;animation:extwOk 1.6s ease-in-out infinite}
 #extw .ok:hover{filter:brightness(1.07)}
 #extw .ok:active{transform:scale(.96)}
-@keyframes extwOk{50%{box-shadow:0 8px 30px rgba(33,191,82,.75)}}
-@media (max-height:430px){#extw .b{padding:8px 13px 4px;gap:6px}#extw .row{padding:6px 10px}#extw .f{padding:6px 13px 9px}}
+@keyframes extwOk{50%{box-shadow:0 8px 30px rgba(33,191,82,.7)}}
+@media (max-width:520px),(max-height:400px){
+  #extw .h .ttl,#extw .h .sep{display:none}
+  #extw .b{gap:4px;padding:5px 10px 2px}
+  #extw .row{padding:4px 9px}
+  #extw .f{padding:5px 10px 8px}
+}
 @media (prefers-reduced-motion:reduce){
-  #extw .stripe,#extw .h .sir,#extw .ok.show,#extw .glow{animation:none}
-  #extw .card,#extw .row,#extw .ok{transition:none}
+  #extw .stripe,#extw .h .sir,#extw .ok.show{animation:none}
+  #extw,#extw .row,#extw .ok{transition:none}
 }
 `;
     document.head.appendChild(s);
+  }
+
+  /* صوت الطباعة: نقرة قصيرة جداً لكل حرفين، ورنّة خفيفة في نهاية كل سطر */
+  function tick(i, end) {
+    if (typeof actx === "undefined" || !actx) return;
+    if (typeof soundEnabled !== "undefined" && !soundEnabled) return;
+    if (document.hidden) return;
+    try {
+      const t = actx.currentTime;
+      const o = actx.createOscillator(),
+        g = actx.createGain();
+      o.type = end ? "triangle" : "square";
+      o.frequency.setValueAtTime(end ? 760 : 1420 + (i % 3) * 150, t);
+      if (end) o.frequency.exponentialRampToValueAtTime(1180, t + 0.07);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(end ? 0.03 : 0.014, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + (end ? 0.1 : 0.035));
+      o.connect(g);
+      g.connect(typeof sfxOut === "function" ? sfxOut() : actx.destination);
+      o.start(t);
+      o.stop(t + (end ? 0.12 : 0.045));
+      o.onended = () => {
+        o.disconnect();
+        g.disconnect();
+      };
+    } catch (e) {
+      /* الصوت ليس شرطاً */
+    }
   }
 
   /* حالة النشرة: كل شيء متوقف ما دامت مفتوحة */
@@ -344,7 +374,6 @@
       } catch (e) {}
     }
   }
-  /* يكتب كل الأسطر دفعة واحدة (النقر أثناء الكتابة) */
   function finishTyping() {
     if (!W.seq || W.done) return;
     if (W.iv) {
@@ -354,7 +383,8 @@
     W.seq.forEach((l) => {
       l.node.textContent = l.chars.join("");
       l.node.classList.remove("typing");
-      l.row.classList.add("show");
+      l.row.classList.add("in", "show");
+      l.row.classList.remove("act");
     });
     typingDone();
   }
@@ -362,9 +392,7 @@
     W.done = true;
     const b = W.el && W.el.querySelector(".ok");
     if (b) b.classList.add("show");
-    try {
-      if (typeof snd === "function") snd("warn");
-    } catch (e) {}
+    tick(0, true);
   }
 
   function warn() {
@@ -381,31 +409,29 @@
     W.el = el;
     const en = window.I18N && I18N.lang === "en";
     el.dir = en ? "ltr" : "rtl";
-    el.innerHTML = `<div class="glow"></div><div class="card">
+    el.innerHTML = `<div class="card">
 <div class="stripe"></div>
-<div class="h"><span class="sir">⚠️</span><h3>${T("تنبيه سلامة عاجل", "URGENT SAFETY ALERT")}</h3>
-<span class="to">${T("إلى جميع الموظفين", "TO ALL STAFF")}</span></div>
+<div class="h"><span class="sir">⚠️</span>
+  <span class="ttl">${T("تنبيه سلامة", "SAFETY ALERT")}</span><span class="sep"></span>
+  <span class="sub">${T("ممر الطفاية مسدود!", "Extinguisher path blocked!")}</span>
+  <span class="to">${T("إلى جميع الموظفين", "TO ALL STAFF")}</span></div>
 <div class="b">
-  <div class="ref">${T("نشرة سلامة SOP-04 · معدات الإطفاء · المستودع", "Safety bulletin SOP-04 · Firefighting equipment · Warehouse")}</div>
-  <p class="big"></p>
   <div class="row bad"><i>❌</i><span></span></div>
   <div class="row warn"><i>⏱️</i><span></span></div>
   <div class="row good"><i>✅</i><span></span></div>
 </div>
-<div class="f"><span class="hint">${T("اقرأ التنبيه ثم أقِرّ به للمتابعة", "Read the alert, then acknowledge to continue")}</span>
+<div class="f"><span class="hint">${T("نشرة SOP-04 · معدات الإطفاء — أقِرّ بها للمتابعة", "Bulletin SOP-04 · Firefighting equipment — acknowledge to continue")}</span>
 <button class="ok" type="button">${T("صحيح", "Understood")} <span>👍</span></button></div>
-<div class="stripe"></div>
 </div>`;
     const rows = [...el.querySelectorAll(".row")];
     W.seq = [
-      { row: el.querySelector(".big"), node: el.querySelector(".big"), tx: T("ممر الطفاية مسدود!", "The extinguisher path is blocked!") },
-      { row: rows[0], node: rows[0].querySelector("span"), tx: T("الخطأ: صناديق فوق المنطقة المخططة أمام طفاية الحريق.", "The error: boxes on the striped area in front of the fire extinguisher.") },
-      { row: rows[1], node: rows[1].querySelector("span"), tx: T("الخطر: كل ثانية تأخير في الوصول إلى الطفاية تضاعف النار وتعرّض الأرواح للخطر.", "The danger: every second lost reaching the extinguisher doubles the fire and puts lives at risk.") },
-      { row: rows[2], node: rows[2].querySelector("span"), tx: T("الصحيح: أبقِ المنطقة المخططة أمام معدات الإطفاء خالية دائماً — خزّن الطرود خلف الخط الأصفر.", "The right way: always keep the striped area in front of firefighting equipment clear — store parcels behind the yellow line.") },
-    ].map((l) => ({ ...l, chars: Array.from(l.tx) }));
+      { row: rows[0], tx: T("الخطأ: صناديق فوق المنطقة المخططة أمام طفاية الحريق.", "The error: boxes on the striped area in front of the fire extinguisher.") },
+      { row: rows[1], tx: T("الخطر: كل ثانية تأخير في الوصول إلى الطفاية تضاعف النار وتعرّض الأرواح للخطر.", "The danger: every second lost reaching the extinguisher doubles the fire and puts lives at risk.") },
+      { row: rows[2], tx: T("الصحيح: أبقِ المنطقة المخططة خالية دائماً — خزّن الطرود خلف الخط الأصفر.", "The right way: always keep the striped area clear — store parcels behind the yellow line.") },
+    ].map((l) => ({ row: l.row, node: l.row.querySelector("span"), chars: Array.from(l.tx) }));
     W.done = false;
     W.open = true;
-    rows.forEach((r) => r.classList.remove("show"));
+    rows.forEach((r) => r.classList.remove("in", "show", "act"));
 
     const ok = el.querySelector(".ok");
     ok.onclick = (ev) => {
@@ -438,12 +464,17 @@
       if (typeof vib === "function") vib([110, 70, 110]);
     } catch (e) {}
 
-    // الكتابة: سطراً بعد سطر، كل سطر يظهر ثم يُكتب حرفاً حرفاً
+    // الكتابة: سطراً بعد سطر — الخطأ ثم الخطر ثم الصحيح
     let li = 0,
       n = 0,
       gap = 0;
-    W.seq[0].row.classList.add("show");
-    W.seq[0].node.classList.add("typing");
+    const openRow = (k) => {
+      const r = W.seq[k].row;
+      r.classList.add("in"); // الشريط ينمو إلى الأعلى سطراً بعد سطر
+      requestAnimationFrame(() => r.classList.add("show", "act"));
+      W.seq[k].node.classList.add("typing");
+    };
+    openRow(0);
     W.iv = setInterval(() => {
       if (gap > 0) {
         gap -= 1;
@@ -452,19 +483,21 @@
       const L = W.seq[li];
       n += 1;
       L.node.textContent = L.chars.slice(0, n).join("");
+      if (n % 2 === 0) tick(n);
       if (n < L.chars.length) return;
       L.node.classList.remove("typing");
+      L.row.classList.remove("act");
+      tick(n, true);
       n = 0;
       li += 1;
       if (li >= W.seq.length) {
         clearInterval(W.iv);
         W.iv = 0;
-        typingDone();
+        setTimeout(() => W.open && typingDone(), 260);
         return;
       }
-      gap = 9; // وقفة قصيرة بين الأسطر
-      W.seq[li].row.classList.add("show");
-      W.seq[li].node.classList.add("typing");
+      gap = 10; // وقفة قصيرة بين الأسطر
+      openRow(li);
     }, 22);
   }
 
