@@ -83,7 +83,8 @@ function solve(load: Piece[]): (string | null)[] | null {
   return go(0, 9 - load.length) ? board.map((p) => (p ? p.id : null)) : null;
 }
 
-describe("ULD load-plan puzzle (3 levels: 100 / 200 / 300)", () => {
+// بناء اللغز يجرّب عشرات البذور ويعدّ الحلول: أبطأ من مهلة vitest الافتراضية على خوادم CI
+describe("ULD load-plan puzzle (3 levels: 100 / 200 / 300)", { timeout: 25000 }, () => {
   it("pays 100, 200 and 300 and gets harder", () => {
     expect([1, 2, 3].map((l) => u.rewardFor(l))).toEqual([100, 200, 300]);
     expect(u.secondsFor(1)).toBeGreaterThan(u.secondsFor(3));
