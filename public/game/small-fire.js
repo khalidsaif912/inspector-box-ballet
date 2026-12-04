@@ -487,15 +487,19 @@
     sfBox.prepend(el);
     while (sfBox.children.length > 2) sfBox.lastChild.remove();
     requestAnimationFrame(() => el.classList.add("on"));
-    // كتابة حرفاً حرفاً بسرعة
+    // كتابة حرفاً حرفاً بسرعة، مع مؤشر وامض حتى تنتهي الجملة
     const chars = Array.from(t);
     let n = 0;
     tx.textContent = "";
+    el.classList.add("typing");
     iv = setInterval(() => {
       n += 1;
       tx.textContent = chars.slice(0, n).join("");
-      if (n >= chars.length) clearInterval(iv);
-    }, 22);
+      if (n >= chars.length) {
+        clearInterval(iv);
+        el.classList.remove("typing");
+      }
+    }, 26);
     const life = Math.max(ms || 0, Math.min(6500, 2200 + t.length * 40));
     tm = setTimeout(kill, life);
   }
