@@ -2084,3 +2084,15 @@ body.cover-up #hud{visibility:hidden}
 }
 #ov.start .pk-ico{line-height:1}
 #ov.start .char-grid>button.on svg.pk-ic{stroke-width:1.8}
+
+/* بطاقة الاسم بعد تسجيل الدخول: كانت خضراء فاتحة بنصّ داكن، فجعلتها قاعدةُ التفتيح
+   أعلاه نصّاً أبيض على أخضر فاتح — أي اسماً غير مرئي. تُقلب كاملةً إلى الداكن. */
+#ov.start .login-who .login-badge,#ov.start #who-name{
+  background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.5);color:#a7f3d0;
+}
+#ov.start .login-who .login-out,#ov.start #who-out{
+  background:rgba(255,255,255,.07);border:1px solid rgba(120,192,255,.32);color:#e8f2ff;
+}
+#ov.start .login-who .login-out:hover,#ov.start #who-out:hover{
+  background:rgba(255,255,255,.14);border-color:rgba(120,192,255,.7);color:#fff;
+}
