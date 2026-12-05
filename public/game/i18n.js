@@ -10,7 +10,8 @@
     'مستودع الشحن الجوي 3D': 'Air Cargo Warehouse 3D',
     'مستودع الشحن الجوي 3D — IATA DGR': 'Air Cargo Warehouse 3D — IATA DGR',
     'مستودع الشحن الجوي 3D - نظام المواد الخطرة IATA DGR HD': 'Air Cargo Warehouse 3D — IATA DGR HD',
-    'لعبة ثلاثية الأبعاد لفرز شحنات المواد الخطرة وفق IATA DGR: التقط، افحص، افرز، وقُد الرافعة الشوكية.': 'A 3D game about sorting dangerous goods shipments per IATA DGR: pick up, inspect, sort, and drive the forklift.',
+    'لعبة ثلاثية الأبعاد لتدريب موظفي مستودعات الشحن الجوي: فرز المواد الخطرة وفصلها وفق IATA DGR، مناولة الطرود وتحميل الـULD، اكتشاف مخالفات السلامة، الحريق والطوارئ، وقيادة الرافعة الشوكية.':
+      'A 3D training game for air cargo warehouse staff: sorting and segregating dangerous goods to IATA DGR, handling parcels and loading ULDs, spotting safety violations, fire and emergencies, and driving the forklift.',
     'لعبة مستودع الشحن الجوي': 'Air cargo warehouse game',
     'شعار اللعبة': 'Game logo',
     'فرز المواد الخطرة IATA DGR · تدريب تفاعلي': 'Dangerous goods sorting IATA DGR · interactive training',
@@ -117,7 +118,10 @@
     'بناء المستودع': 'Building the warehouse',
     'الرافعة الشوكية': 'Forklift',
     'تعذّر': 'Failed',
-    'تدرّب على فرز المواد الخطرة وفق IATA DGR': 'Practice sorting dangerous goods to IATA DGR',
+    'تدرّب على مناولة الشحن الجوي وسلامة المستودع وفق IATA DGR':
+      'Practice air cargo handling and warehouse safety to IATA DGR',
+    'تدريب شامل على عمل موظف مستودع الشحن الجوي: فرز المواد الخطرة وفصلها وفق IATA DGR، مناولة الطرود وتحميل الـULD، اكتشاف مخالفات السلامة، التعامل مع الحريق والطوارئ، وإدارة الوردية.':
+      'Complete training for an air cargo warehouse employee: sorting and segregating dangerous goods to IATA DGR, handling parcels and loading ULDs, spotting safety violations, fire and emergency response, and running a shift.',
     'على رأس العمل': 'On duty',
     'اضغط داخل اللعبة لتفعيل لوحة المفاتيح': 'Click inside the game to enable the keyboard',
     'كرتوني': 'Cartoon',
