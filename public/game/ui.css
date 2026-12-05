@@ -1938,3 +1938,28 @@ body:has(#ov.start) #hud{visibility:hidden}
 #ov.start .pager>.panel .missions-card .ms-n{color:#9fb6cc}
 #ov.start .pager>.panel .missions-card .ms.done .ms-n{color:#5fd39a}
 #ov.start .pager>.panel .missions-card .ms.done .ms-ck{background:#1f8a52;border-color:#2ea86a}
+
+/* ================================================================
+   تصحيح: الخلفية الداكنة كانت محصورة في @media (min-width:1141px) بينما
+   ألوان النصوص كانت عامة — فظهر على الشاشات الأضيق نصٌّ أبيض على ورق أبيض.
+   السطح الداكن يصير عاماً، فتتّحد اللوحات على كل المقاسات.
+   ================================================================ */
+#ov.start .pager>.panel{
+  background:var(--glass);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  border:1px solid rgba(120,192,255,.22);border-radius:14px;box-shadow:0 14px 38px rgba(0,0,0,.5);
+  color:#cfe2f7;
+}
+/* الأسطح الداخلية التي كانت ترث الورق: صندوق المتصدرين وصفوفه */
+#ov.start .pager>.panel .records-box{background:rgba(255,255,255,.05);border:0;border-radius:10px}
+#ov.start .pager>.panel .lb-title{color:#8fa7c0}
+#ov.start .pager>.panel .lb-row{background:rgba(255,255,255,.05);color:#e2ecf7;border-color:rgba(120,192,255,.18)}
+#ov.start .pager>.panel .lb-row.me{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.5);color:#ffd968}
+#ov.start .pager>.panel .lb-name,#ov.start .pager>.panel .lb-n{color:#f3f8ff}
+#ov.start .pager>.panel .lb-score{color:#ffd968}
+/* زرّ «دليل الفرز الكامل» كان حبراً داكناً على داكن */
+#ov.start .pager>.panel .guide-open{
+  background:rgba(255,255,255,.06);border:1px solid rgba(120,192,255,.3);color:#e2ecf7;
+}
+#ov.start .pager>.panel .guide-open:hover{background:rgba(255,255,255,.12);border-color:rgba(120,192,255,.65);color:#fff}
+/* عدّاد «٠/٣» داخل .mc-head كان يرث --mute الكحلي فيبهت على الزجاج الداكن */
+#ov.start .pager>.panel .missions-card .mc-head span{color:#9fb6cc}
