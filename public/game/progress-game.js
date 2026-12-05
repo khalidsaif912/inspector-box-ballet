@@ -126,10 +126,10 @@
     timmy: {},
   };
   const CHAR_LIST = [
-    { id: 'worker', ico: '👷', ar: 'عامل المستودع', en: 'Warehouse worker', hintAr: 'الأساسية', hintEn: 'Default' },
-    { id: 'timmy', ico: '🧢', ar: 'تيمي المرح', en: 'Timmy', hintAr: 'كرتوني', hintEn: 'Cartoon' },
-    { id: 'robot', ico: '⚽', ar: 'لاعب كرة القدم', en: 'Footballer', hintAr: 'رياضي', hintEn: 'Athlete' },
-    { id: 'vanguard', ico: '🛡️', ar: 'فانغارد المدرّع', en: 'Vanguard', hintAr: 'جندي مدرّع', hintEn: 'Armored' },
+    { id: 'worker', ico: '<svg class="pk-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#c-worker"/></svg>', ar: 'عامل المستودع', en: 'Warehouse worker', hintAr: 'الأساسية', hintEn: 'Default' },
+    { id: 'timmy', ico: '<svg class="pk-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#c-timmy"/></svg>', ar: 'تيمي المرح', en: 'Timmy', hintAr: 'كرتوني', hintEn: 'Cartoon' },
+    { id: 'robot', ico: '<svg class="pk-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#c-robot"/></svg>', ar: 'لاعب كرة القدم', en: 'Footballer', hintAr: 'رياضي', hintEn: 'Athlete' },
+    { id: 'vanguard', ico: '<svg class="pk-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#c-vanguard"/></svg>', ar: 'فانغارد المدرّع', en: 'Vanguard', hintAr: 'جندي مدرّع', hintEn: 'Armored' },
   ];
   const vestOpen = id => WP.isUnlocked('vest', id, xpNow());
   function vestId() {

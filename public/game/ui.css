@@ -2077,3 +2077,10 @@ body.cover-up #hud{visibility:hidden}
 /* قفل بطاقة الشخصية: أيقونة خطّية بدل الإيموجي (عنصر واجهة، لا هوية شخصية) */
 #ov.start svg.pk-lk{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
+/* رموز الشخصيات: أيقونات خطّية بنفس سُمك بقية الواجهة، بحجم يناسب البطاقة */
+#ov.start svg.pk-ic{
+  width:1.45em;height:1.45em;display:block;margin:0 auto;
+  fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+#ov.start .pk-ico{line-height:1}
+#ov.start .char-grid>button.on svg.pk-ic{stroke-width:1.8}
