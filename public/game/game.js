@@ -4506,18 +4506,21 @@ const o = $('ov'); o.style.display = 'flex';
 const dock = $('corner-opts');
 const acc = gameRules.scoreboard.accuracy(sortedCount, totalProcessed);
 const best = bestScore();
-const record = score > best && score > 0;
+/* وردية على كمبيوتر منعته الإدارة: تُلعب لكنها لا تُحتسب — لا رقم قياسي ولا متصدّرين ولا خبرة.
+   الفحص هنا وفي Online معاً، فلا يكفي إخفاء البوابة وحدها لتُسجَّل النتيجة. */
+const counts = !(window.DeskGate && DeskGate.denied());
+const record = counts && score > best && score > 0;
 if(record) saveBest(score);
-const topList = score > 0 ? pushTop(score) : getTop();
-try { if(window.Online) Online.submit(score).then(() => globalTop()).catch(() => {}); } catch(e){}
+const topList = counts && score > 0 ? pushTop(score) : getTop();
+try { if(counts && window.Online) Online.submit(score).then(() => globalTop()).catch(() => {}); } catch(e){}
 /* الخبرة والمهام والترقية: تُحسب مرة واحدة بنهاية الوردية وتُعرض في شاشة النتائج */
-const career = window.Prog ? Prog.roundEnd(score) : '';
+const career = counts && window.Prog ? Prog.roundEnd(score) : '';
 const grade = gameRules.scoreboard.grade(score, acc);
 const titles = { s:I18N.t('خبير DGR معتمد'), a:I18N.t('مشرف فرز متمكن'), b:I18N.t('فني مستودع واعد'), c:I18N.t('متدرب قيد التأهيل') };
 const stars = gameRules.scoreboard.stars(grade);
 const hubStars = gameRules.scoreboard.hubStars(stars);
 let hub = null;
-try { if(window.GameHub) hub = GameHub.saveGameScore('game1', score, hubStars); } catch(e){}
+try { if(counts && window.GameHub) hub = GameHub.saveGameScore('game1', score, hubStars); } catch(e){}
 const totalScore = hub ? hub.totalScore : score;
 const starPath = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
 const starsHTML = Array.from({ length: 5 }, (_, i) => `<svg class="star${i < stars ? ' lit' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${starPath}"/></svg>`).join('');
@@ -5106,7 +5109,7 @@ function loadReporter(){
 function applyGameCfg(c){
   if(!c) return;
   gameCfg = Object.assign({ reporter: true, desktop: true }, c);
-  try { localStorage.setItem(GAME_CFG_KEY, JSON.stringify(gameCfg)); } catch(e){}
+  try { localStorage.setItem(GAME_CFG_KEY, JSON.stringify(Object.assign({}, gameCfg, { at: Date.now() }))); } catch(e){}
   /* مفتاح «فتح اللعبة على الكمبيوتر»: البوابة نفسها في game.html، وهي تتجاهل الهواتف */
   if(window.DeskGate) DeskGate.apply(gameCfg.desktop === false);
   if(window.Reporter && Reporter.setEnabled) Reporter.setEnabled(gameCfg.reporter);
@@ -5644,13 +5647,16 @@ const quizBank = { list: null, recent: [] };
   try { const c = JSON.parse(localStorage.getItem(QUIZ_CACHE) || 'null'); if(c && Array.isArray(c.list)) quizBank.list = c.list; } catch(e){}
   if(!quizBank.list) quizBank.list = InspectorQuiz.defaults();
   try { quizBank.recent = JSON.parse(localStorage.getItem(QUIZ_CACHE + '_recent') || '[]').slice(-InspectorQuiz.recentKeep); } catch(e){}
+  /* بوابة الكمبيوتر تُغلق عند الشك، فكل مسار هنا يبلّغها بنتيجته: نجاح أو فشل أو لا سياسة أصلاً */
   if(window.Online && Online.enabled() && Online.quizList){
     Online.quizList().then(r => {
-      if(!r) return;
+      if(!r) return window.DeskGate && DeskGate.failed();
       quizBank.list = r.seeded ? r.list.map(InspectorQuiz.normalize) : InspectorQuiz.defaults();
       if(r.cfg) applyGameCfg(r.cfg); else applyGameCfg({ reporter: true, desktop: true });
       try { localStorage.setItem(QUIZ_CACHE, JSON.stringify({ list: r.seeded ? quizBank.list : null, at: Date.now() })); } catch(e){}
-    }).catch(() => {});
+    }).catch(() => { if(window.DeskGate) DeskGate.failed(); });
+  } else if(window.DeskGate){
+    DeskGate.noPolicy();   /* نسخة بلا قاعدة بيانات: لا إدارة ولا سياسة تُطبَّق */
   }
 })();
 const quizHasAny = () => !!(window.InspectorQuiz && InspectorQuiz.pick(quizBank.list || [], [], () => 0));

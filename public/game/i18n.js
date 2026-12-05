@@ -125,6 +125,7 @@
     'صوّب كاميرا هاتفك نحو المربّع، وستفتح أبواب المستودع قبل أن تُنهي قراءة هذا السطر.':
       'Point your phone camera at the square and the warehouse doors will open before you finish reading this line.',
     'باركود رابط اللعبة': 'Game link QR code',
+    'لحظة… نتحقق من إعدادات الوردية': 'One moment — checking the shift settings',
     'تدرّب على مناولة الشحن الجوي وسلامة المستودع وفق IATA DGR':
       'Practice air cargo handling and warehouse safety to IATA DGR',
     'تدريب شامل على عمل موظف مستودع الشحن الجوي: فرز المواد الخطرة وفصلها وفق IATA DGR، مناولة الطرود وتحميل الـULD، اكتشاف مخالفات السلامة، التعامل مع الحريق والطوارئ، وإدارة الوردية.':

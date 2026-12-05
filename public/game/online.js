@@ -62,6 +62,9 @@ const dec = d => { const o = {}; for(const k in (d.fields || {})){ const v = d.f
 const hexOk = h => (/^#[0-9a-f]{6}$/i.test(h || '') ? h.toLowerCase() : '');
 /* a2En = فتح اللعبة على الكمبيوتر: 'blocked' يمنعه، وأي قيمة أخرى (ومنها الفراغ في المستندات القديمة) تسمح به */
 const cfgOf = d => ({ reporter: d.on !== 0, shirt: hexOk(d.a3), skin: hexOk(d.a1En), desktop: d.a2En !== 'blocked' });
+/* السياسة: وردية لُعبت على كمبيوتر منعته الإدارة لا تُحتسب — لا نتيجة ولا متصدّرين ولا خبرة.
+   أقوى عملياً من المنع وحده لأن المتجاوِز لا يجني شيئاً، وإن بقي كوداً في متصفحه. */
+const denied = () => !!(typeof window !== 'undefined' && window.DeskGate && window.DeskGate.denied());
 const url = (p, q) => `${base()}/${p}${q || ''}${(q || '').indexOf('?') < 0 ? '?' : '&'}key=${CFG.apiKey}`;
 /* تحديث جزئي: يكتب الحقول المرسلة فقط ويُبقي غيرها (الخبرة والرتبة لا تُمسح عند تسجيل الدخول أو رفع النتيجة) */
 const mask = o => '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
@@ -121,7 +124,7 @@ const Online = {
   /* يسجل نتيجة اللعبة ويرفع الرقم القياسي إن تجاوزه */
   async submit(score){
     const p = this.player();
-    if(!on() || !p || typeof score !== 'number' || score !== score) return;
+    if(denied() || !on() || !p || typeof score !== 'number' || score !== score) return;
     score = Math.max(0, Math.round(score));   // لغز ULD قد يُنزل النتيجة تحت الصفر، وقواعد Firestore لا تقبل السالب
     if(!p.guest && !(score > 0)) return;   // الضيف تُسجَّل نتيجته حتى لو صفراً ليظهر أنه لعب
     const now = new Date(), u = url('players/' + p.id); let cur = null;
@@ -134,7 +137,7 @@ const Online = {
   /* تقدّم الموظف (الخبرة، الرتبة، شهادة DGR) لعرض اللقب في صفحة الإدارة والغلاف. الخبرة لا تنقص أبداً عن المحفوظ. */
   async saveProgress(prog){
     const p = this.player();
-    if(!on() || !p || !prog) return;
+    if(denied() || !on() || !p || !prog) return;
     const u = url('players/' + p.id); let cur = null;
     try { cur = dec(await send('GET', u)); } catch(e){}
     if(!cur) return;   // لا سجل بعد (يُنشأ عند الدخول أو رفع النتيجة مع best): لا ننشئ سجلاً ناقصاً

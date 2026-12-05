@@ -794,6 +794,16 @@ html[lang="en"] .top-btns .rbtn,html[lang="en"] .pill b{font-family:inherit}
 }
 #desk-gate[hidden]{display:none}
 html.desk-blocked body{overflow:hidden}
+/* حجاب التحقق: محايد وقصير، يسبق الحكم فلا يُتَّهم موظف مسموح له بسبب بطء الشبكة */
+#desk-gate .dg-wait{display:none;flex-direction:column;align-items:center;gap:15px;text-align:center}
+#desk-gate.checking .dg-wait{display:flex}
+#desk-gate.checking .dg-card{display:none}
+#desk-gate .dg-ring{
+  width:40px;height:40px;border-radius:50%;
+  border:3px solid rgba(140,200,255,.2);border-top-color:#7cc4ff;animation:dgSpin .9s linear infinite;
+}
+#desk-gate .dg-wt{margin:0;font-size:13.5px;font-weight:700;color:#a9bed4}
+@keyframes dgSpin{to{transform:rotate(360deg)}}
 #desk-gate .dg-card{
   width:min(560px,100%);max-height:100%;overflow:auto;text-align:center;
   padding:clamp(20px,4vmin,34px);border-radius:22px;

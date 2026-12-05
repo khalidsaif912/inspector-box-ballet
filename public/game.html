@@ -392,6 +392,10 @@
   <div class="pw-label">✈️ إلى المرحلة التالية...</div>
 </div>
 <div id="desk-gate" role="dialog" aria-modal="true" aria-labelledby="dg-t" hidden>
+  <div class="dg-wait" role="status">
+    <div class="dg-ring" aria-hidden="true"></div>
+    <p class="dg-wt">لحظة… نتحقق من إعدادات الوردية</p>
+  </div>
   <div class="dg-card">
     <div class="dg-badge" aria-hidden="true">📱</div>
     <h2 class="dg-t" id="dg-t">هذه الوردية تبدأ من جيبك</h2>
@@ -435,12 +439,18 @@
   sync();
 })();
 /* ===== بوابة الكمبيوتر: مفتاح «فتح اللعبة على الكمبيوتر» في صفحة الإدارة =====
-   آخر قيمة معروفة محفوظة في acg_cfg تُطبَّق فوراً كي لا تومض اللعبة قبل الدعوة،
-   ثم يستدعي applyGameCfg في game.js هذه الدالة بالقيمة الطازجة من قاعدة البيانات. */
+   تُغلق عند الشك: على الكمبيوتر لا تُفتح اللعبة إلا بإعداد يقول «مسموح» صراحةً،
+   فانقطاع قاعدة البيانات أو حجبها يمنع الكمبيوتر بدل أن يسمح له. الهواتف لا تتأثر أبداً.
+
+   الحالات: unknown (حجاب تحقق محايد) ← allowed | blocked.
+   • الذاكرة المحلية تُصدَّق يوماً واحداً فقط، كي لا يُبقي كمبيوترٌ قديمٌ «مسموح» بعد تغيير الإدارة.
+   • بلا قاعدة بيانات أصلاً (Online.enabled() = false) فلا سياسة تُطبَّق ← مسموح. */
 (function(){
   var gate = document.getElementById('desk-gate');
   var URL_MAIN = 'https://transom-cargo-game.web.app';
-  var drawn = false;
+  var TRUST_MS = 24 * 60 * 60 * 1000;    /* عمر أقصى لقيمة «مسموح» المخزّنة محلياً */
+  var WAIT_MS = 7000;                    /* بعده يُعتبر الصمت منعاً */
+  var drawn = false, settled = false, timer = 0;
   function isPhone(){
     return window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
   }
@@ -460,20 +470,36 @@
     s.src = 'vendor/qrcode.js'; s.onload = paint; s.onerror = function(){ box.hidden = true; };
     document.head.appendChild(s);
   }
+  function show(state){
+    if(!gate) return;
+    DG.state = state;
+    var open = state !== 'allowed';
+    gate.hidden = !open;
+    gate.classList.toggle('checking', state === 'unknown');
+    document.documentElement.classList.toggle('desk-blocked', open);
+    if(state === 'blocked') drawQr();
+  }
   var DG = {
-    blocked: false,
-    /* blocked = منعت الإدارة الكمبيوتر. الهواتف واللوحيات لا تتأثر مهما كانت القيمة. */
+    state: 'allowed',
+    /* denied() = السياسة تمنع هذا الجهاز. تقرؤها نقاط التسجيل كي لا تُحتسب وردية متجاوِزة. */
+    denied: function(){ return DG.state !== 'allowed'; },
+    /* النتيجة القاطعة من قاعدة البيانات */
     apply: function(blocked){
-      DG.blocked = !!blocked;
-      var show = DG.blocked && !isPhone();
-      if(!gate) return;
-      gate.hidden = !show;
-      document.documentElement.classList.toggle('desk-blocked', show);
-      if(show) drawQr();
-    }
+      settled = true; clearTimeout(timer);
+      show(isPhone() || !blocked ? 'allowed' : 'blocked');
+    },
+    /* تعذّر الوصول إلى الإعداد: نُغلق، إلا على الهاتف */
+    failed: function(){ if(!settled) show(isPhone() ? 'allowed' : 'blocked'); },
+    /* لا قاعدة بيانات في هذه النسخة أصلاً، فلا سياسة */
+    noPolicy: function(){ DG.apply(false); }
   };
   window.DeskGate = DG;
-  try { DG.apply(JSON.parse(localStorage.getItem('acg_cfg') || '{}').desktop === false); } catch(e){}
+  if(isPhone()) { show('allowed'); return; }
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem('acg_cfg') || 'null'); } catch(e){}
+  if(cached && cached.desktop === false) show('blocked');
+  else if(cached && cached.desktop === true && Date.now() - (cached.at || 0) < TRUST_MS) show('allowed');
+  else { show('unknown'); timer = setTimeout(DG.failed, WAIT_MS); }
 })();
 </script>
 <script src="vendor/three.min.js"></script>
