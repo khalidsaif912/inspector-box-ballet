@@ -1971,13 +1971,17 @@ body.cover-up #hud{visibility:hidden}
    ويُرفع وضوح نصوص كل اللوحات رفعاً ملموساً. شريط الخطر الأحمر يبقى — هو هوية اللعبة.
    ================================================================ */
 #ov.start .start-card{
-  /* الخلفية طبقتان: padding-box هو سطح البطاقة، وborder-box هو شريط الخطر.
-     استبدالها بلون واحد يمحو الشريط — لذا يُحفظ التركيب ويُستبدل السطح وحده. */
-  background:
-    linear-gradient(#0c1624,#0c1624) padding-box,
-    repeating-linear-gradient(-45deg,var(--red) 0 7px,#f2f5f7 7px 14px) border-box;
+  /* بطلب المستخدم: لا شريط خطر حول بطاقة الدخول. حافة واحدة هادئة تناسب الزجاج الداكن،
+     وخطّ ذهبي رفيع أعلاها يحمل الهوية بلا ضجيج. */
+  background:rgba(10,18,30,.86);
   -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  border:1px solid rgba(120,192,255,.26);border-radius:18px;
+  box-shadow:0 30px 72px rgba(0,0,0,.66),inset 0 1px 0 rgba(255,255,255,.07);
   color:#eef5fd;
+}
+#ov.start .start-card::before{
+  display:block;content:"";position:absolute;top:0;left:24%;right:24%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.85;
 }
 #ov.start .game-title{color:#fff;-webkit-text-fill-color:#fff;background:none}
 #ov.start .tagline-pill{color:#cfe2f7;background:rgba(255,255,255,.06);border-color:rgba(120,192,255,.26)}
