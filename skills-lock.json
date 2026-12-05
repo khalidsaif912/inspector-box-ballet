@@ -1,32 +1,39 @@
 {
-  "version": 2,
   "skills": {
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "106acf230014cbb43ca34e6410371321b56ca742f9ee0442e8ec05bf02eb0384",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "106acf230014cbb43ca34e6410371321b56ca742f9ee0442e8ec05bf02eb0384"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "game-ui-ux": {
+      "commit": "523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10",
+      "computedHash": "8c45b9607f5ce39f72171bee18b8ce6de73849e6e69dd96e6e4aa4975aded93f",
+      "skillPath": "skills/disciplines/game-ui-ux/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
     },
     "threejs-debug-profiler": {
-      "source": "majidmanzarpour/threejs-game-skills",
       "commit": "8cbda8bbfeb9b47b4c683bc32edb9bf04e3e16e2",
-      "sourceType": "github",
+      "computedHash": "d863b17a70b0fe25a314b123439c854d4c6a0e8fdb2bfeb9a8e85dd4175f255a",
       "skillPath": "skills/threejs-debug-profiler/SKILL.md",
-      "computedHash": "d863b17a70b0fe25a314b123439c854d4c6a0e8fdb2bfeb9a8e85dd4175f255a"
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
     },
     "threejs-game-ui-designer": {
-      "source": "majidmanzarpour/threejs-game-skills",
       "commit": "8cbda8bbfeb9b47b4c683bc32edb9bf04e3e16e2",
-      "sourceType": "github",
+      "computedHash": "23a738e4a17426f9010de7922b926403e3de3c85dbecd21068d6637e5c08548a",
       "skillPath": "skills/threejs-game-ui-designer/SKILL.md",
-      "computedHash": "23a738e4a17426f9010de7922b926403e3de3c85dbecd21068d6637e5c08548a"
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
     },
     "threejs-qa-release": {
-      "source": "majidmanzarpour/threejs-game-skills",
       "commit": "8cbda8bbfeb9b47b4c683bc32edb9bf04e3e16e2",
-      "sourceType": "github",
+      "computedHash": "1bb58c2292f2ae4e5a3f0551296fd08f1c032aa6c5089a8a5167c7b51ceb414c",
       "skillPath": "skills/threejs-qa-release/SKILL.md",
-      "computedHash": "1bb58c2292f2ae4e5a3f0551296fd08f1c032aa6c5089a8a5167c7b51ceb414c"
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

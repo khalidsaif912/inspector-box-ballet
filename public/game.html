@@ -265,6 +265,15 @@
 </div>
 </aside>
 </div>
+<!-- رفّ الغلاف: يفتح لوحة واحدة كدرَج على الشاشات العريضة. مخفي دون 1141px حيث الـpager يكفي. -->
+<nav class="cover-rail" id="cover-rail" aria-label="نوافذ الغلاف">
+<button type="button" data-dk="p-missions" aria-haspopup="dialog" aria-expanded="false"><span class="ri" aria-hidden="true">🎯</span>مهام اليوم</button>
+<button type="button" data-dk="rec-dock" aria-haspopup="dialog" aria-expanded="false"><span class="ri" aria-hidden="true">🏆</span>المتصدرون</button>
+<button type="button" data-dk="corner-opts" aria-haspopup="dialog" aria-expanded="false"><span class="ri" aria-hidden="true">⚙️</span>الإعدادات</button>
+<button type="button" data-dk="p-guide" aria-haspopup="dialog" aria-expanded="false"><span class="ri" aria-hidden="true">📖</span>الدليل</button>
+<button type="button" data-dk="p-about" aria-haspopup="dialog" aria-expanded="false"><span class="ri" aria-hidden="true">🏷️</span>بطاقة اللعبة</button>
+</nav>
+<div class="dk-scrim" id="dk-scrim" hidden></div>
 <div class="pager-dots" id="pager-dots" role="tablist" aria-label="النوافذ"><button type="button" class="pd on" data-i="0" aria-label="الدخول والشخصية"></button><button type="button" class="pd" data-i="1" aria-label="مهام اليوم"></button><button type="button" class="pd" data-i="2" aria-label="المتصدرون"></button><button type="button" class="pd" data-i="3" aria-label="الإعدادات"></button><button type="button" class="pd" data-i="4" aria-label="الدليل"></button><button type="button" class="pd" data-i="5" aria-label="بطاقة اللعبة"></button></div>
 </div>
 <div id="share-dlg" class="share-dlg" role="dialog" aria-modal="true" aria-labelledby="share-t" hidden>
@@ -500,6 +509,92 @@
   if(cached && cached.desktop === false) show('blocked');
   else if(cached && cached.desktop === true && Date.now() - (cached.at || 0) < TRUST_MS) show('allowed');
   else { show('unknown'); timer = setTimeout(DG.failed, WAIT_MS); }
+})();
+</script>
+<script>
+/* ===== رفّ الغلاف ودرَجه (المرحلة ٢) =====
+   لا يلمس أي منطق لعب: يُظهر لوحة موجودة ويخفيها. يعمل فوق 1141px فقط،
+   ودونها يبقى الـpager كما هو. إدارة التركيز بقواعد game-ui-ux:
+   عنصر واحد يتلقّى التركيز عند الفتح، والتركيز محبوس داخل الدرَج، ويعود إلى زرّه عند الإغلاق. */
+(function(){
+  var rail = document.getElementById('cover-rail');
+  var scrim = document.getElementById('dk-scrim');
+  var ov = document.getElementById('ov');
+  if(!rail || !scrim || !ov) return;
+  var wide = window.matchMedia('(min-width:1141px)');
+  var openId = null, lastBtn = null;
+  var FOCUSABLE = 'button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])';
+
+  function btnFor(id){ return rail.querySelector('[data-dk="' + id + '"]'); }
+
+  function close(back){
+    if(!openId) return;
+    var panel = document.getElementById(openId);
+    if(panel){
+      panel.classList.remove('dk-on');
+      panel.removeAttribute('role'); panel.removeAttribute('aria-modal');
+      var x = panel.querySelector('.dk-x');
+      if(x) x.remove();
+    }
+    var b = btnFor(openId);
+    if(b) b.setAttribute('aria-expanded', 'false');
+    scrim.hidden = true;
+    ov.classList.remove('dk-open');
+    openId = null;
+    if(back !== false && lastBtn) lastBtn.focus();
+    lastBtn = null;
+  }
+
+  function open(id, btn){
+    if(!wide.matches) return;
+    if(openId === id) return close();
+    close(false);
+    var panel = document.getElementById(id);
+    if(!panel) return;
+    lastBtn = btn || null;
+    openId = id;
+    panel.classList.add('dk-on');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    if(!panel.querySelector('.dk-x')){
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'dk-x'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'إغلاق');
+      x.addEventListener('click', function(){ close(); });
+      panel.appendChild(x);
+    }
+    scrim.hidden = false;
+    ov.classList.add('dk-open');
+    if(btn) btn.setAttribute('aria-expanded', 'true');
+    var first = panel.querySelector(FOCUSABLE);
+    (first || panel).focus({ preventScroll: true });
+  }
+
+  rail.addEventListener('click', function(e){
+    var b = e.target.closest('[data-dk]');
+    if(b) open(b.dataset.dk, b);
+  });
+  scrim.addEventListener('click', function(){ close(); });
+
+  document.addEventListener('keydown', function(e){
+    if(!openId) return;
+    if(e.key === 'Escape'){ e.stopPropagation(); close(); return; }
+    if(e.key !== 'Tab') return;
+    var panel = document.getElementById(openId);
+    if(!panel) return;
+    var items = Array.prototype.filter.call(panel.querySelectorAll(FOCUSABLE), function(el){
+      return el.offsetParent !== null && !el.disabled;
+    });
+    if(!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }, true);
+
+  /* تصغير النافذة تحت الحد يعيد اللوحات إلى الـpager، فلا يبقى درَج معلّق */
+  function sync(){ if(!wide.matches) close(); ov.classList.toggle('rail-on', wide.matches); }
+  if(wide.addEventListener) wide.addEventListener('change', sync); else if(wide.addListener) wide.addListener(sync);
+  sync();
 })();
 </script>
 <script src="vendor/three.min.js"></script>

@@ -107,9 +107,9 @@
   font-family:'Cairo',system-ui,"Segoe UI",Tahoma,sans-serif;
   justify-content:safe center;align-items:center;gap:16px;padding:24px;
   backdrop-filter:none;-webkit-backdrop-filter:none;
-  background:
-    linear-gradient(180deg,rgba(6,11,20,.35) 0%,rgba(6,11,20,.5) 45%,rgba(6,11,20,.7) 100%),
-    url(images/start-bg.jpg) center/cover no-repeat #060b14;
+  /* مشهد Three.js الحيّ يعمل خلف الغلاف: تعتيم متدرّج فقط، بلا صورة تحجبه.
+     التعتيم يثقل أسفل الشاشة حيث النص، ويخفّ في الأعلى حيث الرفوف واللافتات. */
+  background:linear-gradient(180deg,rgba(5,10,18,.62) 0%,rgba(5,10,18,.46) 38%,rgba(5,10,18,.86) 100%);
 }
 
 /* ---------- بطاقة البداية ---------- */
@@ -1322,9 +1322,12 @@ html[lang="en"] #ov .ep-new{transform:translateX(-50%) rotate(-4deg)}
   #ov.start #p-missions{grid-area:mis;align-self:end}
   #ov.start #p-guide{grid-area:gui;align-self:start}
   #ov.start #p-about{grid-area:abt;align-self:stretch}
+  /* اللوحات الجانبية سطح ثانوي: زجاج تكتيكي داكن يتنحّى للبطاقة الوسطى ويُبقي المشهد مرئياً.
+     الورق والحبر يبقيان للمستندات وحدها (بطاقة البداية ودليل الفرز)، فيصير الورق معنى لا خلفية. */
   #ov.start .pager>.panel{
-    background:rgba(233,237,239,.82);-webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15);
-    border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+    background:var(--glass);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+    border:1px solid rgba(120,192,255,.22);border-radius:14px;box-shadow:0 14px 38px rgba(0,0,0,.5);
+    color:#cfe2f7;
   }
 }
 @media (min-width:1141px) and (max-height:820px){
@@ -1748,3 +1751,190 @@ html[dir="rtl"] .mf-card,html:not([lang="en"]) .mf-card{direction:rtl}
   #ov.start .about-dock .ab-v{flex:0 1 auto}
   #ov.start .about-dock .ab-note{display:none}
 }
+
+/* ================================================================
+   المرحلة ١ من إعادة تصميم الغلاف (game-ui-ux): بؤرة واحدة فوق المشهد الحيّ.
+   لم تتغيّر آلية ولا محتوى: اللوحات نفسها بمعرّفاتها ومعالِجاتها، والتغيير في السطح البصري
+   وترتيب الأولوية فقط. الورق والحبر يبقيان للمستندات (بطاقة البداية · دليل الفرز).
+   ================================================================ */
+/* نصوص اللوحات الداكنة: الحبر الكحلي يختفي على زجاج داكن، فتُقلب أدوارُ اللون */
+#ov.start .pager>.panel .panel-t{color:#f3f8ff;border-bottom-color:rgba(120,192,255,.22)}
+#ov.start .pager>.panel .ab-k,#ov.start .pager>.panel .lb-title,
+#ov.start .pager>.panel .guide-note,#ov.start .pager>.panel .ab-note{color:#8fa7c0}
+#ov.start .pager>.panel .ab-v,#ov.start .pager>.panel .guide-keys li{color:#e2ecf7}
+#ov.start .pager>.panel .ab-row,#ov.start .pager>.panel .guide-keys li{background:rgba(255,255,255,.05)}
+#ov.start .pager>.panel kbd{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);color:#fff;box-shadow:none}
+#ov.start .pager>.panel .records-box{background:rgba(255,255,255,.05)}
+#ov.start .pager>.panel .best-row{background:rgba(251,191,36,.14);color:#ffd968}
+#ov.start .pager>.panel .score-chip{background:rgba(255,255,255,.08);border-color:rgba(120,192,255,.3);color:#e2ecf7}
+#ov.start .pager>.panel .lb-empty,#ov.start .pager>.panel .setting-item.off{color:#7d93aa}
+#ov.start .pager>.panel .setting-item{color:#cfe2f7;border-bottom-color:rgba(120,192,255,.14)}
+#ov.start .pager>.panel .setting-item:hover{color:#fff}
+#ov.start .pager>.panel .setting-label svg{color:var(--cyan)}
+#ov.start .settings-dock{background:transparent;border:0;box-shadow:none;color:#cfe2f7}
+#ov.start .pager>.panel .mi-row,#ov.start .pager>.panel .mi-t{color:#e2ecf7}
+#ov.start .pager>.panel .mi-sub,#ov.start .pager>.panel .xp-line{color:#8fa7c0}
+
+/* البطاقة الوسطى هي البؤرة: أكبر، وأعلى تباينًا، وبظلّ يفصلها عن المشهد */
+#ov.start .start-card{box-shadow:0 34px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.06)}
+#ov.start .game-title{font-size:clamp(30px,6.8vmin,44px);margin-bottom:6px}
+
+/* الفعل الأساسي يجب ألّا ينافسه شيء: ذهبي بظلّ سفلي صلب بحسّ أزرار الألعاب */
+#ov .btn-play{
+  background:linear-gradient(180deg,#ffd968,#f0a200);color:#241802;border-radius:12px;
+  box-shadow:0 0 0 1px rgba(255,213,74,.85),0 7px 0 #9a6400,0 16px 32px rgba(240,162,0,.38);
+}
+#ov .btn-play:hover{filter:none;transform:translateY(-2px);
+  box-shadow:0 0 0 1px rgba(255,213,74,.95),0 9px 0 #9a6400,0 20px 40px rgba(240,162,0,.46)}
+#ov .btn-play:active{transform:translateY(5px);
+  box-shadow:0 0 0 1px rgba(255,213,74,.85),0 2px 0 #9a6400,0 6px 14px rgba(240,162,0,.3)}
+/* إتاحة: حلقة تركيز ظاهرة على الزجاج الداكن أيضاً (game-ui-ux: لوحة المفاتيح ويد التحكم) */
+#ov .btn-play:focus-visible{outline:3px solid #7cc4ff;outline-offset:4px}
+#ov.start .pager>.panel :focus-visible{outline:3px solid #7cc4ff;outline-offset:3px}
+
+/* تصحيحات تباين بعد قلب اللوحات إلى الزجاج الداكن (game-ui-ux: 4.5:1 للنص) */
+#ov.start .pager>.panel .ab-row{background:rgba(255,255,255,.06)}
+#ov.start .pager>.panel .ab-v{color:#f3f8ff}
+#ov.start .pager>.panel .ab-ver{
+  background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.55);color:#ffd968;
+}
+#ov.start .pager>.panel .ab-by{color:#cfe2f7}
+/* سطر الإرشاد تحت زر اللعب كان يُقصّ خلف شريط «بطاقة اللعبة» ويختفي على الداكن */
+#ov .play-hint{color:#cfe2f7;text-shadow:0 1px 6px rgba(0,0,0,.85);position:relative;z-index:3}
+
+/* ================================================================
+   المرحلة ٢ من الغلاف (game-ui-ux · «الشاشات كـstack لا أعلام منطقية»):
+   على الشاشات العريضة تتحوّل اللوحات الأربع من أربع كتل دائمة إلى رفّ أزرار
+   يفتح لوحة واحدة كدرَج فوق المشهد. اللوحات نفسها بمعرّفاتها ومحتواها
+   ومعالِجاتها — تغيّر مكان ظهورها ووقته فقط، فلا تُمَسّ أي آلية.
+   الشاشات الضيقة تبقى على الـpager كما هي.
+   ================================================================ */
+@media (min-width:1141px){
+  #ov.start{
+    grid-template-columns:minmax(0,560px);
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"main" "rail";
+    align-content:center;gap:18px;
+  }
+  /* اللوحات تخرج من التخطيط وتنتظر نداء الرفّ.
+     :not(.dk-on) ضروري: الإخفاء بالمعرّف أعلى تخصيصاً من الفتح بالفئة، فلولاه لما انفتح الدرَج. */
+  #ov.start #rec-dock:not(.dk-on),#ov.start #corner-opts:not(.dk-on),#ov.start #p-missions:not(.dk-on),
+  #ov.start #p-guide:not(.dk-on),#ov.start #p-about:not(.dk-on){display:none}
+
+  #ov.start .cover-rail{
+    grid-area:rail;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;
+    z-index:4;
+  }
+  #ov.start .cover-rail button{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    padding:11px 17px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:800;
+    color:#cfe2f7;background:var(--glass);border:1px solid rgba(120,192,255,.24);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    transition:border-color .15s,color .15s,transform .15s;
+  }
+  #ov.start .cover-rail button:hover{border-color:rgba(120,192,255,.65);color:#fff;transform:translateY(-2px)}
+  #ov.start .cover-rail button:focus-visible{outline:3px solid #7cc4ff;outline-offset:3px}
+  #ov.start .cover-rail button[aria-expanded="true"]{
+    background:linear-gradient(180deg,#ffd968,#f0a200);color:#241802;border-color:rgba(255,213,74,.85);
+  }
+  #ov.start .cover-rail .ri{font-size:15px;line-height:1}
+
+  /* الدرَج: لوحة واحدة فوق كل شيء، والمشهد يبقى خلفها */
+  #ov.start .dk-scrim{
+    position:fixed;inset:0;z-index:28;background:rgba(3,8,14,.62);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  }
+  #ov.start .dk-scrim[hidden]{display:none}
+  #ov.start .panel.dk-on{
+    display:flex;position:fixed;z-index:30;inset:0;margin:auto;
+    width:min(560px,92vw);max-height:min(78vh,720px);height:max-content;overflow:auto;
+    padding:18px 20px;border-radius:16px;
+    animation:dkIn .22s ease;
+  }
+  @keyframes dkIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+  @media (prefers-reduced-motion:reduce){#ov.start .panel.dk-on{animation:none}}
+  /* شريط «بطاقة اللعبة» الأفقي يعود لوحة عادية داخل الدرَج */
+  #ov.start .about-dock.dk-on{max-height:min(78vh,720px);height:max-content}
+  #ov.start .about-dock.dk-on .ab-body{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}
+  #ov.start .about-dock.dk-on .panel-t{border-bottom:1px solid rgba(120,192,255,.22);border-inline-end:0;
+    padding-inline-end:0;padding-bottom:9px;margin-bottom:4px}
+  #ov.start .about-dock.dk-on .ab-row{justify-content:space-between}
+  #ov.start .about-dock.dk-on .ab-note{display:block}
+  /* الإعدادات داخل الدرَج تستعيد خلفيتها */
+  #ov.start .settings-dock.dk-on{background:var(--glass);border:1px solid rgba(120,192,255,.22);
+    box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  #ov.start .panel.dk-on .dk-x{
+    all:unset;box-sizing:border-box;cursor:pointer;position:absolute;inset-block-start:14px;inset-inline-end:16px;
+    width:32px;height:32px;display:grid;place-items:center;border-radius:8px;font-size:14px;font-weight:900;
+    color:#cfe2f7;border:1px solid rgba(120,192,255,.3);background:rgba(255,255,255,.05);
+  }
+  #ov.start .panel.dk-on .dk-x:hover{color:#fff;border-color:rgba(120,192,255,.7)}
+  #ov.start .panel.dk-on .dk-x:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+  #ov.start .panel .dk-x{display:none}
+  /* البطاقة الوسطى تكبر قليلاً بعد أن خلا لها المسرح */
+  #ov.start.rail-on .start-card{max-width:560px}
+}
+/* دون 1141px يبقى الـpager وحده: لا رفّ ولا درَج */
+@media (max-width:1140px){
+  #ov.start .cover-rail,#ov.start .dk-scrim,#ov.start .panel .dk-x{display:none!important}
+}
+
+/* بعد خلوّ المسرح للبطاقة الوسطى ظهر أمران: */
+@media (min-width:1141px){
+  /* ١) البطاقة أطول من صفّها فكان زرّ اللعب يُقصّ خلف الرفّ — تمرير داخلي بدل القصّ */
+  #ov.start.rail-on .start-card{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+  #ov.start .cover-rail{gap:8px}
+  #ov.start .cover-rail button{padding:10px 15px;font-size:12.5px}
+}
+/* ٢) HUD اللعب كان مختبئاً خلف اللوحات، وبانكشاف المشهد صار يظهر في الغلاف.
+   visibility لا display: لا نغيّر التخطيط كي لا تتأثر أي قياسات في منطق اللعبة. */
+body:has(#ov.start) #hud{visibility:hidden}
+
+@media (min-width:1141px){
+  /* الرفّ كان محصوراً في عرض عمود الشبكة (560px) فالتفّ سطرين وسرق ارتفاعاً من البطاقة.
+     width:max-content يسمح له بتجاوز عمودِه فيبقى سطراً واحداً. */
+  #ov.start .cover-rail{width:max-content;max-width:96vw;justify-self:center;flex-wrap:nowrap}
+  /* ضغط رأسي خفيف كي يظهر زرّ «العب الآن» كاملاً بلا تمرير داخل البطاقة */
+  #ov.start{gap:12px}
+  #ov.start.rail-on .start-card{padding:20px 26px 16px}
+  #ov.start.rail-on .emblem-wrap{margin-bottom:6px}
+  #ov.start.rail-on .game-title{font-size:clamp(26px,5vmin,34px);margin-bottom:4px}
+  #ov.start.rail-on .tagline-pill{margin-bottom:12px}
+}
+
+/* شاشات الكمبيوتر القصيرة (1280×720 وما شابهها): هامش زرّ اللعب وحده يكفي ليظهر كاملاً */
+@media (min-width:1141px) and (max-height:780px){
+  #ov.start.rail-on .btn-play{margin-bottom:8px}
+  #ov.start.rail-on .start-card{padding:16px 26px 12px}
+}
+
+/* ضمان قاطع بدل ملاحقة البكسلات: الفعل الأساسي ملتصق بأسفل البطاقة.
+   مهما قصُرت الشاشة أو طال المحتوى، يبقى «العب الآن» ظاهراً ويمرّر ما فوقه. */
+@media (min-width:1141px){
+  #ov.start.rail-on .start-card{display:flex;flex-direction:column}
+  #ov.start.rail-on .btn-play{
+    position:sticky;bottom:0;z-index:2;flex:0 0 auto;
+    margin-bottom:0;box-shadow:0 0 0 1px rgba(255,213,74,.85),0 7px 0 #9a6400,0 -10px 22px 10px var(--paper);
+  }
+  #ov.start.rail-on .play-hint{position:sticky;bottom:0;background:var(--paper);padding-top:4px;z-index:2}
+}
+/* عنوان اللوحة يفسح مكاناً لزرّ الإغلاق فلا يتراكبان */
+@media (min-width:1141px){ #ov.start .panel.dk-on .panel-t{padding-inline-end:44px} }
+
+/* توحيد: صندوق المهام كان يرث خلفية الورق الفاتحة (--field) داخل لوحة زجاجية داكنة.
+   يصير سطحاً داكناً مثل محيطه، وتُقلب ألوان نصّه ومساراتِ أشرطته تبعاً لذلك. */
+#ov.start .pager>.panel .missions-card{
+  background:rgba(255,255,255,.055);
+  border-inline-start:4px solid var(--gold);
+  border-radius:10px;color:#e2ecf7;
+}
+#ov.start .pager>.panel .missions-card .mc-head,
+#ov.start .pager>.panel .missions-card .mc-xp{color:#cfe2f7}
+#ov.start .pager>.panel .missions-card .mc-dgr{color:#8fa7c0}
+#ov.start .pager>.panel .missions-card .mc-bar,
+#ov.start .pager>.panel .missions-card .ms-bar{background:rgba(255,255,255,.16)}
+#ov.start .pager>.panel .missions-card .ms-ck{opacity:.9}
+#ov.start .pager>.panel .missions-card .ms.done .ms-t{opacity:.55}
+#ov.start .pager>.panel .missions-card .ms-n{color:#9fb6cc}
+#ov.start .pager>.panel .missions-card .ms.done .ms-n{color:#5fd39a}
+#ov.start .pager>.panel .missions-card .ms.done .ms-ck{background:#1f8a52;border-color:#2ea86a}
