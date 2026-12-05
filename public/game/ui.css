@@ -1887,8 +1887,10 @@ html[dir="rtl"] .mf-card,html:not([lang="en"]) .mf-card{direction:rtl}
   #ov.start .cover-rail button{padding:10px 15px;font-size:12.5px}
 }
 /* ٢) HUD اللعب كان مختبئاً خلف اللوحات، وبانكشاف المشهد صار يظهر في الغلاف.
+   لا يصلح `body:has(#ov.start)`: اللعبة تخفي الغلاف بـstyle.display وتُبقي صنف start،
+   فتبقى القاعدة فاعلة أثناء اللعب ويختفي الشريط. body.cover-up يضبطها مراقبٌ في game.html.
    visibility لا display: لا نغيّر التخطيط كي لا تتأثر أي قياسات في منطق اللعبة. */
-body:has(#ov.start) #hud{visibility:hidden}
+body.cover-up #hud{visibility:hidden}
 
 @media (min-width:1141px){
   /* الرفّ كان محصوراً في عرض عمود الشبكة (560px) فالتفّ سطرين وسرق ارتفاعاً من البطاقة.
@@ -1963,3 +1965,79 @@ body:has(#ov.start) #hud{visibility:hidden}
 #ov.start .pager>.panel .guide-open:hover{background:rgba(255,255,255,.12);border-color:rgba(120,192,255,.65);color:#fff}
 /* عدّاد «٠/٣» داخل .mc-head كان يرث --mute الكحلي فيبهت على الزجاج الداكن */
 #ov.start .pager>.panel .missions-card .mc-head span{color:#9fb6cc}
+
+/* ================================================================
+   بطلب المستخدم: بطاقة البداية (الشخصيات وزرّ اللعب) تترك الورق وتلتحق بالزجاج الداكن،
+   ويُرفع وضوح نصوص كل اللوحات رفعاً ملموساً. شريط الخطر الأحمر يبقى — هو هوية اللعبة.
+   ================================================================ */
+#ov.start .start-card{
+  /* الخلفية طبقتان: padding-box هو سطح البطاقة، وborder-box هو شريط الخطر.
+     استبدالها بلون واحد يمحو الشريط — لذا يُحفظ التركيب ويُستبدل السطح وحده. */
+  background:
+    linear-gradient(#0c1624,#0c1624) padding-box,
+    repeating-linear-gradient(-45deg,var(--red) 0 7px,#f2f5f7 7px 14px) border-box;
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  color:#eef5fd;
+}
+#ov.start .game-title{color:#fff;-webkit-text-fill-color:#fff;background:none}
+#ov.start .tagline-pill{color:#cfe2f7;background:rgba(255,255,255,.06);border-color:rgba(120,192,255,.26)}
+#ov.start .emblem-ring{border-color:var(--gold);background:rgba(251,191,36,.12)}
+/* مسرح اختيار الشخصية */
+#ov.start .pick-stage,#ov.start .pick-wrap,#ov.start .char-stage{background:rgba(255,255,255,.05);border-color:rgba(120,192,255,.2)}
+#ov.start .pick-stage h3,#ov.start .pick-title{color:#eef5fd}
+#ov.start .char-row button{background:rgba(255,255,255,.06);border-color:rgba(120,192,255,.24);color:#e8f2ff}
+#ov.start .char-row button small,#ov.start .char-row button span{color:#a9bed4}
+#ov.start .char-row button.on{background:rgba(251,191,36,.16);border-color:var(--gold);color:#fff}
+#ov.start .char-row button.on small,#ov.start .char-row button.on span{color:#ffd968}
+#ov.start .char-row button:disabled,#ov.start .char-row button.lock{color:#8fa7c0}
+/* صندوق الرقم الوظيفي: حقل داكن ونصّ فاتح */
+#ov.start .login-box,#ov.start .idbox{background:rgba(255,255,255,.05);border-color:rgba(120,192,255,.26);color:#eef5fd}
+#ov.start .login-box label,#ov.start .idbox label,#ov.start .id-lbl{color:#eef5fd}
+#ov.start input[type="text"],#ov.start input[type="number"],#ov.start input[type="tel"]{
+  background:rgba(255,255,255,.08);border:1px solid rgba(120,192,255,.35);color:#fff;
+}
+#ov.start input::placeholder{color:#8fa7c0;opacity:1}
+#ov.start input:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+#ov.start .btn-secondary,#ov.start .btn-guest{background:rgba(255,255,255,.07);border-color:rgba(120,192,255,.3);color:#e8f2ff}
+#ov.start .btn-secondary:hover,#ov.start .btn-guest:hover{background:rgba(255,255,255,.14);color:#fff}
+#ov.start .or-sep,#ov.start .sep{color:#8fa7c0}
+#ov.start .play-hint{color:#cfe2f7}
+@media (min-width:1141px){ #ov.start.rail-on .play-hint{background:rgba(10,18,30,.92)} }
+#ov.start.rail-on .btn-play{box-shadow:0 0 0 1px rgba(255,213,74,.85),0 7px 0 #9a6400,0 -10px 22px 10px rgba(10,18,30,.92)}
+
+/* ---- رفع وضوح نصوص كل اللوحات: نصّ أساسي أنصع ورماديّ أفتح ---- */
+#ov.start .pager>.panel{color:#eef5fd}
+#ov.start .pager>.panel .panel-t{color:#fff}
+#ov.start .pager>.panel .ab-k,#ov.start .pager>.panel .lb-title,
+#ov.start .pager>.panel .guide-note,#ov.start .pager>.panel .ab-note,
+#ov.start .pager>.panel .mi-sub,#ov.start .pager>.panel .xp-line,
+#ov.start .pager>.panel .missions-card .mc-dgr,
+#ov.start .pager>.panel .missions-card .mc-head span,
+#ov.start .pager>.panel .missions-card .ms-n{color:#a9c2da}
+#ov.start .pager>.panel .ab-v,#ov.start .pager>.panel .guide-keys li,
+#ov.start .pager>.panel .setting-item,#ov.start .pager>.panel .lb-row,
+#ov.start .pager>.panel .missions-card{color:#eef5fd}
+#ov.start .pager>.panel .lb-empty,#ov.start .pager>.panel .setting-item.off{color:#92a9c0}
+#ov.start .pager>.panel kbd{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38);color:#fff}
+#ov.start .pager>.panel .guide-open{color:#f3f8ff}
+
+/* الأسماء الفعلية: .login و.char-grid و.pick-stage — لا ما خُمِّن سابقاً */
+#ov.start .login{background:rgba(255,255,255,.055);border:1px solid rgba(120,192,255,.3);box-shadow:none;color:#eef5fd}
+#ov.start .login .login-badge,#ov.start .login label,#ov.start .login-who{color:#eef5fd}
+#ov.start .login .login-or,#ov.start .login-msg{color:#a9c2da}
+#ov.start .login .login-guest{
+  background:rgba(255,255,255,.08);border:1px solid rgba(120,192,255,.3);color:#e8f2ff;text-decoration:none;
+}
+#ov.start .login .login-guest:hover{background:rgba(255,255,255,.16);border-color:rgba(120,192,255,.7);color:#fff}
+#ov.start .login .login-ok{background:linear-gradient(180deg,#ffd968,#f0a200);color:#241802;border:0}
+#ov.start .char-grid>button{background:rgba(255,255,255,.07);border:2px solid rgba(120,192,255,.26);color:#eef5fd}
+#ov.start .char-grid>button:hover{border-color:rgba(120,192,255,.75)}
+#ov.start .char-grid>button.on{background:rgba(251,191,36,.18);border-color:var(--gold);color:#fff}
+#ov.start .char-grid>button small,#ov.start .char-grid>button span{color:#a9c2da}
+#ov.start .char-grid>button.on small,#ov.start .char-grid>button.on span{color:#ffd968}
+#ov.start .char-grid>button.lock{background:rgba(255,255,255,.04);border:2px dashed rgba(120,192,255,.3)}
+#ov.start .char-grid>.char-soon{background:transparent;border:2px dashed rgba(120,192,255,.26);color:#9db4cb}
+#ov.start .pick-stage{background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(120,192,255,.26)}
+#ov.start .pick-title{color:#eef5fd}
+/* الحاوية `.pick` كانت --field معتمة، فبقيت المنطقة فاتحة رغم تفتيح نصّها */
+#ov.start .pick{background:rgba(255,255,255,.05);border-color:rgba(120,192,255,.22);color:#eef5fd}

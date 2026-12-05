@@ -593,6 +593,14 @@
 
   /* تصغير النافذة تحت الحد يعيد اللوحات إلى الـpager، فلا يبقى درَج معلّق */
   function sync(){ if(!wide.matches) close(); ov.classList.toggle('rail-on', wide.matches); }
+
+  /* الغلاف ظاهر؟ اللعبة تخفيه بـstyle.display دون أن تزيل صنف start، فلا يكفي CSS وحده.
+     body.cover-up تسمح بإخفاء HUD اللعب أثناء الغلاف وإعادته فور بدء الوردية. */
+  function coverState(){
+    document.body.classList.toggle('cover-up', getComputedStyle(ov).display !== 'none');
+  }
+  new MutationObserver(coverState).observe(ov, { attributes: true, attributeFilter: ['style', 'class'] });
+  coverState();
   if(wide.addEventListener) wide.addEventListener('change', sync); else if(wide.addListener) wide.addListener(sync);
   sync();
 })();
