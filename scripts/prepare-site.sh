@@ -25,6 +25,10 @@ for f in _site/game.html _site/index.html _site/m1/pairs.html _site/admin.html; 
     exit 1
   fi
 done
+# حارس: تعبير شارة رقم النسخة في الصفحات يجب أن يطابق VERSION بعد إضافة لاحقة البناء أعلاه،
+# وإلا ظهرت خانة «الإصدار» فارغة في بطاقة اللعبة واختفت الشارة من الغلاف (حدث في v242).
+node scripts/check-version-badge.mjs _site
+
 test -f _site/index.html
 test -f _site/m1/pairs.html
 grep -o 'game/game\.\(css\|js\)?v=[a-f0-9]*' _site/game.html

@@ -6463,12 +6463,14 @@ new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['st
 })();
 
 /* ===== رقم الإصدار في لوحة «بطاقة اللعبة» بالغلاف =====
-   يُقرأ من VERSION في sw.js نفسه، فلا يحتاج تحديثاً يدوياً في مكانين. */
+   يُقرأ من VERSION في sw.js نفسه، فلا يحتاج تحديثاً يدوياً في مكانين.
+   التعبير يقبل لاحقة البناء: prepare-site.sh يحوّل "v242" إلى "v242-<sha8>" في النسخة المنشورة،
+   وعند الفشل يبقى الشرطة «—» بدل خلية فارغة. */
 (function(){
 const el = document.getElementById('ab-ver');
 if(!el || typeof fetch !== 'function') return;
 fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
-  const m = /VERSION\s*=\s*"(v[\d.]+)"/.exec(t || '');
-  el.textContent = m ? m[1] : '';
-}).catch(() => { el.textContent = ''; });
+  const m = /VERSION\s*=\s*"(v[^"]+)"/.exec(t || '');
+  if (m) el.textContent = m[1];
+}).catch(() => {});
 })();
