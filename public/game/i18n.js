@@ -124,8 +124,6 @@
       'Air Cargo Warehouse was built for your thumbs first: the forklift answers to a touch, parcels lift at a fingertip, and the whole warehouse fits in your palm. On a phone the camera leans with your body and sorting becomes a feel rather than a series of clicks — something a fixed screen and a mouse cannot give you.',
     'صوّب كاميرا هاتفك نحو المربّع، وستفتح أبواب المستودع قبل أن تُنهي قراءة هذا السطر.':
       'Point your phone camera at the square and the warehouse doors will open before you finish reading this line.',
-    'الدخول من الكمبيوتر مغلق حالياً بقرار من الإدارة — نراك على الهاتف.':
-      'Computer access is closed for now by management — see you on the phone.',
     'باركود رابط اللعبة': 'Game link QR code',
     'تدرّب على مناولة الشحن الجوي وسلامة المستودع وفق IATA DGR':
       'Practice air cargo handling and warehouse safety to IATA DGR',

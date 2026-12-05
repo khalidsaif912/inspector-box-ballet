@@ -814,11 +814,7 @@ html.desk-blocked body{overflow:hidden}
 #desk-gate .dg-qr[hidden]{display:none}
 #desk-gate .dg-qr svg{width:100%;height:100%;display:block}
 #desk-gate .dg-cta{margin:0 0 8px;font-size:clamp(12.5px,1.3vw,14px);font-weight:800;color:#ffd968}
-#desk-gate .dg-link{margin:0 0 16px;font-size:12px;font-weight:700;color:#7cc4ff;word-break:break-all}
-#desk-gate .dg-note{
-  margin:0;padding-top:13px;border-top:1px solid rgba(140,200,255,.14);
-  font-size:11.5px;font-weight:700;color:#7d93aa;
-}
+#desk-gate .dg-link{margin:0;font-size:12px;font-weight:700;color:#7cc4ff;word-break:break-all}
 @keyframes dgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 /* ================================================================
    طبقة لمس الموبايل (Touch UI) — تُضبط القيم من game/touch-ui.js
