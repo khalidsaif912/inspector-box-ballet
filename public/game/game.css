@@ -787,6 +787,39 @@ html[lang="en"] .top-btns .rbtn,html[lang="en"] .pill b{font-family:inherit}
 #rotate-gate .rg-t{font-size:clamp(17px,4.6vmin,22px);font-weight:900}
 #rotate-gate .rg-s{font-size:clamp(12px,3vmin,14px);color:#8fa7c0;direction:ltr}
 @keyframes rgTilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-90deg)}}
+/* ===== بوابة الكمبيوتر: دعوة لفتح اللعبة على الهاتف (مفتاح الإدارة «فتح اللعبة على الكمبيوتر») ===== */
+#desk-gate{
+  position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;
+  padding:24px;color:#dbe7f5;background:radial-gradient(ellipse at 50% 18%,#10243a,#070d16 62%,#05080e);
+}
+#desk-gate[hidden]{display:none}
+html.desk-blocked body{overflow:hidden}
+#desk-gate .dg-card{
+  width:min(560px,100%);max-height:100%;overflow:auto;text-align:center;
+  padding:clamp(20px,4vmin,34px);border-radius:22px;
+  border:1px solid rgba(140,200,255,.2);background:rgba(10,20,33,.82);
+  box-shadow:0 26px 70px rgba(0,0,0,.6);
+}
+#desk-gate .dg-badge{
+  width:62px;height:62px;margin:0 auto 14px;border-radius:19px;font-size:30px;line-height:62px;
+  border:1px solid rgba(140,200,255,.3);background:rgba(58,160,255,.1);
+  box-shadow:0 10px 32px rgba(58,160,255,.16);animation:dgFloat 3.4s ease-in-out infinite;
+}
+#desk-gate .dg-t{margin:0 0 10px;font-size:clamp(19px,2.6vw,25px);font-weight:900;color:#f3f8ff}
+#desk-gate .dg-s{margin:0 0 18px;font-size:clamp(13px,1.4vw,15px);font-weight:600;line-height:1.75;color:#a9bed4}
+#desk-gate .dg-qr{
+  width:170px;height:170px;margin:0 auto 14px;padding:9px;border-radius:14px;background:#fff;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+}
+#desk-gate .dg-qr[hidden]{display:none}
+#desk-gate .dg-qr svg{width:100%;height:100%;display:block}
+#desk-gate .dg-cta{margin:0 0 8px;font-size:clamp(12.5px,1.3vw,14px);font-weight:800;color:#ffd968}
+#desk-gate .dg-link{margin:0 0 16px;font-size:12px;font-weight:700;color:#7cc4ff;word-break:break-all}
+#desk-gate .dg-note{
+  margin:0;padding-top:13px;border-top:1px solid rgba(140,200,255,.14);
+  font-size:11.5px;font-weight:700;color:#7d93aa;
+}
+@keyframes dgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 /* ================================================================
    طبقة لمس الموبايل (Touch UI) — تُضبط القيم من game/touch-ui.js
    الجويستيك أسفل اليسار • الإجراءات في قوس أسفل اليمين •

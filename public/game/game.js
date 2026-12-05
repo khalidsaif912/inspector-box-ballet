@@ -5095,7 +5095,7 @@ const REPORTER_V = 1;
 /* إعدادات صفحة الإدارة (Online.cfgGet ← questions/_cfg): إظهار «الفتّان» أو إخفاؤه.
    آخر قيمة معروفة محفوظة محلياً تُطبَّق فوراً، ثم تُحدَّث من الشبكة مع قائمة الأسئلة. المخفي لا يُحمَّل نموذجه أصلاً. */
 const GAME_CFG_KEY = 'acg_cfg';
-let gameCfg = { reporter: true }, reporterLoad = 'no';   // no · wait · busy · done
+let gameCfg = { reporter: true, desktop: true }, reporterLoad = 'no';   // no · wait · busy · done
 try { gameCfg = Object.assign(gameCfg, JSON.parse(localStorage.getItem(GAME_CFG_KEY) || '{}')); } catch(e){}
 function loadReporter(){
   if(!window.Reporter || reporterLoad === 'busy' || reporterLoad === 'done' || !gameCfg.reporter) return;
@@ -5105,8 +5105,10 @@ function loadReporter(){
 }
 function applyGameCfg(c){
   if(!c) return;
-  gameCfg = Object.assign({ reporter: true }, c);
+  gameCfg = Object.assign({ reporter: true, desktop: true }, c);
   try { localStorage.setItem(GAME_CFG_KEY, JSON.stringify(gameCfg)); } catch(e){}
+  /* مفتاح «فتح اللعبة على الكمبيوتر»: البوابة نفسها في game.html، وهي تتجاهل الهواتف */
+  if(window.DeskGate) DeskGate.apply(gameCfg.desktop === false);
   if(window.Reporter && Reporter.setEnabled) Reporter.setEnabled(gameCfg.reporter);
   if(window.Reporter && Reporter.setLook) Reporter.setLook(gameCfg);
   if(gameCfg.reporter && reporterLoad === 'wait') loadReporter();
@@ -5646,7 +5648,7 @@ const quizBank = { list: null, recent: [] };
     Online.quizList().then(r => {
       if(!r) return;
       quizBank.list = r.seeded ? r.list.map(InspectorQuiz.normalize) : InspectorQuiz.defaults();
-      if(r.cfg) applyGameCfg(r.cfg); else applyGameCfg({ reporter: true });
+      if(r.cfg) applyGameCfg(r.cfg); else applyGameCfg({ reporter: true, desktop: true });
       try { localStorage.setItem(QUIZ_CACHE, JSON.stringify({ list: r.seeded ? quizBank.list : null, at: Date.now() })); } catch(e){}
     }).catch(() => {});
   }
