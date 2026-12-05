@@ -2045,3 +2045,35 @@ body.cover-up #hud{visibility:hidden}
 #ov.start .pick-title{color:#eef5fd}
 /* الحاوية `.pick` كانت --field معتمة، فبقيت المنطقة فاتحة رغم تفتيح نصّها */
 #ov.start .pick{background:rgba(255,255,255,.05);border-color:rgba(120,192,255,.22);color:#eef5fd}
+
+/* ================================================================
+   الأيقونات الخطّية بديلاً عن الإيموجي + لوحة الشعار.
+   سُمك موحّد 1.7 وأطراف دائرية، وترث لون النص فتتبع حالات التركيز والتمرير.
+   ================================================================ */
+#ov.start svg.ri,#ov.start svg.ti{
+  width:1.15em;height:1.15em;flex:0 0 auto;
+  fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  vertical-align:-.18em;
+}
+#ov.start .panel-t svg.ti{width:17px;height:17px;color:var(--cyan)}
+#ov.start .cover-rail svg.ri{width:16px;height:16px}
+@media (min-width:1141px){
+  #ov.start .cover-rail button[aria-expanded="true"] svg.ri{color:#241802}
+}
+/* لوحة الشعار: الشارة والعنوان وخطّ ذهبي وسطر لاتيني — تُقرأ كعلامة لا كعنوان صفحة */
+#ov.start .game-title{
+  letter-spacing:-.6px;line-height:1.06;
+  text-shadow:0 2px 18px rgba(0,0,0,.7),0 0 46px rgba(56,189,248,.14);
+}
+#ov.start .game-title::after{
+  content:"AIR CARGO WAREHOUSE";display:block;direction:ltr;
+  margin:7px auto 0;padding-top:7px;max-width:min(300px,78%);
+  border-top:1px solid rgba(251,191,36,.45);
+  font-size:9.5px;font-weight:800;letter-spacing:.42em;color:#c8a14a;
+  text-shadow:none;
+}
+#ov.start .emblem-ring{box-shadow:0 0 30px rgba(251,191,36,.3),inset 0 0 16px rgba(251,191,36,.12)}
+#ov.start .emblem-plane{color:var(--gold);filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+/* قفل بطاقة الشخصية: أيقونة خطّية بدل الإيموجي (عنصر واجهة، لا هوية شخصية) */
+#ov.start svg.pk-lk{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}

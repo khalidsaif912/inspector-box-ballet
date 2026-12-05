@@ -180,7 +180,7 @@
         b.title = nm(u) + (open ? '' : ' — ' + lockText(u));
         b.setAttribute('aria-label', b.title);
         b.setAttribute('aria-pressed', u.id === cur ? 'true' : 'false');
-        if (!open) b.innerHTML = '<i aria-hidden="true">🔒</i>';
+        if (!open) b.innerHTML = '<i aria-hidden="true"><svg class="pk-lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></i>';
         b.onclick = e => {
           e.stopPropagation();
           if (!open) { toast(lockText(u), '#ffd54a'); return; }
@@ -197,7 +197,7 @@
         const u = WP.unlock('char', c.id), open = charOpen(c.id, xp);
         const b = el('button', open ? '' : 'lock'); b.type = 'button'; b.dataset.char = c.id; b.setAttribute('role', 'radio');
         /* المقفلة تظهر خافتة خلف القفل مع اسمها والرتبة المطلوبة */
-        b.innerHTML = '<span class="pk-ph" aria-hidden="true"><span class="pk-ico">' + c.ico + '</span>' + (open ? '' : '<i class="pk-lock">🔒</i>') + '</span><span class="pk-tx"><b>' + esc(en() ? c.en : c.ar) + '</b><small>' + esc(open ? (en() ? c.hintEn : c.hintAr) : WP.rankOf(u.rank).icon + ' ' + nm(WP.rankOf(u.rank))) + '</small></span>';
+        b.innerHTML = '<span class="pk-ph" aria-hidden="true"><span class="pk-ico">' + c.ico + '</span>' + (open ? '' : '<i class="pk-lock"><svg class="pk-lk" viewBox="0 0 24 24"><use href="#i-lock"/></svg></i>') + '</span><span class="pk-tx"><b>' + esc(en() ? c.en : c.ar) + '</b><small>' + esc(open ? (en() ? c.hintEn : c.hintAr) : WP.rankOf(u.rank).icon + ' ' + nm(WP.rankOf(u.rank))) + '</small></span>';
         if (!open) { b.title = lockText(u); b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-label', (en() ? c.en : c.ar) + ' — ' + lockText(u)); }
         b.onclick = e => { e.stopPropagation(); if (!open) { const msg = charLockMsg(c, u); try { charStatus(msg); const st = document.getElementById('char-status'); if (st) st.classList.add('char-lock-msg'); } catch (err) {} toast(msg, '#ffd54a', 5000); return; } const st = document.getElementById('char-status'); if (st) st.classList.remove('char-lock-msg'); window.__setCharacter(c.id); };
         chars.appendChild(b);
