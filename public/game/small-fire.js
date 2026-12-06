@@ -286,6 +286,72 @@
     }
   }
 
+  /* جرس إنذار الحريق الصغير (طلب المستخدم 06/12): جرس كهربائي متقطع — طرقات معدنية سريعة (~18/ث)
+     لمدة 1.6 ث ثم سكون 1 ث، ما دامت النار مشتعلة. مختلف عمداً عن صفارة الإخلاء snd('fire') في الحريق الكبير
+     كي لا يتعلم الموظف أن «الصفارة لا تعني الإخلاء». بلا رسالة منطقة التجمع، ويتوقف فور الإخماد أياً كان المُطفئ. */
+  const BELL = { ON: 1.6, GAP: 1.0, RATE: 18, VOL: 0.07 };
+  let bellNodes = null,
+    bellT = 0;
+  function bellBurst() {
+    if (!audioOk()) return;
+    const at = actx.currentTime + 0.02,
+      gn = actx.createGain(),
+      oscs = [
+        [1040, 1],
+        [2870, 0.45],
+        [5620, 0.2],
+      ].map(([f, a]) => {
+        const o = actx.createOscillator(),
+          g = actx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        g.gain.value = a;
+        o.connect(g);
+        g.connect(gn);
+        o.start(at);
+        o.stop(at + BELL.ON + 0.1);
+        return { o, g };
+      });
+    gn.gain.setValueAtTime(0.0001, at);
+    const step = 1 / BELL.RATE;
+    for (let k = 0, t = at; t < at + BELL.ON; k++, t = at + k * step) {
+      gn.gain.setValueAtTime(BELL.VOL, t);
+      gn.gain.exponentialRampToValueAtTime(BELL.VOL * 0.18, t + step * 0.92);
+    }
+    gn.gain.setValueAtTime(BELL.VOL * 0.18, at + BELL.ON);
+    gn.gain.exponentialRampToValueAtTime(0.0001, at + BELL.ON + 0.08);
+    gn.connect(sfxOut());
+    const n = { gn, oscs };
+    bellNodes = n;
+    oscs[0].o.onended = () => {
+      oscs.forEach((x) => (x.o.disconnect(), x.g.disconnect()));
+      gn.disconnect();
+      if (bellNodes === n) bellNodes = null;
+    };
+  }
+  function bell(on, dt) {
+    if (!on) {
+      bellT = 0;
+      if (bellNodes) {
+        const n = bellNodes;
+        bellNodes = null;
+        try {
+          n.gn.gain.cancelScheduledValues(actx.currentTime);
+          n.gn.gain.setValueAtTime(0.0001, actx.currentTime);
+          n.oscs.forEach((x) => x.o.stop());
+        } catch (e) {
+          /* انتهى أصلاً */
+        }
+      }
+      return;
+    }
+    bellT -= dt;
+    if (bellT <= 0) {
+      bellT = BELL.ON + BELL.GAP;
+      bellBurst();
+    }
+  }
+
   /* ---------- الواجهة ---------- */
   function chip(on, txt, tm) {
     if (!F.chip) {
@@ -551,6 +617,7 @@
     F.outT = 0;
     F.spraying = false;
     sprayAudio(false);
+    bell(false); // الإنذار يتوقف فور الإخماد
     if (by === "player") {
       addScore(RULES.PUT_OUT_PTS, "🧯", "#69f0ae");
       if (typeof snd === "function") snd("ok", 1.2);
@@ -596,6 +663,12 @@
         return true;
       }
       if (distWall() < RULES.TAKE_R) {
+        // لا تُعاد الطفاية والنار ما زالت مشتعلة (طلب المستخدم 06/12)
+        if (F.on && !F.out) {
+          if (typeof snd === "function") snd("error");
+          say("🔥 " + T("لا تُعِد الطفاية والنار مشتعلة — أطفئها أولاً", "Don't return the extinguisher while the fire burns — put it out first"), "#ff7043", 2800);
+          return true;
+        }
         returnExt(false);
         return true;
       }
@@ -679,6 +752,7 @@
     if (V && F.on && !F.out) V.smoke.material.opacity = 0.8;
     if (dt <= 0) return;
     F.clock += dt;
+    bell(F.on && !F.out, dt);
 
     // الموعد: مرة واحدة في الوردية باحتمال CHANCE
     if (!F.on && !F.done && F.at !== null && F.clock >= F.at) {
@@ -826,6 +900,7 @@
 
   function reset() {
     sprayAudio(false);
+    bell(false);
     if (F.holding) {
       F.holding = false;
       wallExt(true);

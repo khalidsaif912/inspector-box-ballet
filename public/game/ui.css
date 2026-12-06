@@ -2229,11 +2229,13 @@ html[data-cover="day"] #ov.start [class*="rk-"]:not([class*="rk-chief"]){color:#
 html[data-cover="day"] #ov.start .pager>.panel #cover-theme.off{color:#13233a}
 html[data-cover="day"] #ov.start .pager>.panel .ab-ver{color:#4d2f00}#ov.start .start-card{scrollbar-width:thin;scrollbar-color:rgba(120,192,255,.35) transparent}
 html[data-cover="day"] #ov.start .start-card{scrollbar-color:rgba(18,33,46,.3) transparent}
-/* ---- صفّ «الوضع الليلي» + شريط الشفافية بجواره ---- */
-#ov.start .cover-row{display:flex;align-items:center;gap:10px}
-#ov.start .cover-row>.setting-item{flex:1 1 auto;min-width:0}
+/* ---- صفّ «الوضع الليلي» + شريط الشفافية في وسطه (بين الاسم والمفتاح) ----
+   الزر والشريط في خلية شبكة واحدة: الزر يملأ الصف والشريط فوقه في المنتصف، فالنقر عليه لا يبدّل الوضع */
+#ov.start .cover-row{display:grid;align-items:center}
+#ov.start .cover-row>*{grid-area:1/1}
+#ov.start .cover-row>.setting-item{min-width:0}
 #ov.start .cover-op{
-  flex:0 0 auto;width:clamp(64px,22%,110px);height:28px;margin:0;cursor:pointer;
+  position:relative;z-index:1;justify-self:center;width:clamp(56px,26%,110px);height:28px;margin:0;cursor:pointer;
   accent-color:var(--gold);background:transparent;touch-action:pan-y;
 }
 #ov.start .cover-op:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px;border-radius:6px}

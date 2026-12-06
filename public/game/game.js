@@ -4263,6 +4263,7 @@ return;
 if(window.SmallFire && SmallFire.act()) return;
 /* مخالفة سلامة قريبة: ضغط ✋ يبلّغ العمال (نظافة أو نقل) */
 if(window.Hazards && Hazards.act()) return;
+if(window.ExtClear && ExtClear.act && ExtClear.act()) return;   // بلاغ مبكر: صناديق أمام الطفاية (+50)
 /* الحيوان الأليف: الإمساك به ووضعه في القفص له الأولوية حين يكون قريباً */
 if(window.Prog && Prog.act()) return;
 if(!held && FD.near && FD.left > 0){ mountDrive(); return; }

@@ -1197,6 +1197,57 @@
     return true;
   }
 
+  /* بلاغ مبكر (طلب المستخدم 06/12): الموظف يكتشف المنصة أمام الطفاية قبل أي حريق ويطلب نقلها —
+     ✋ بقربها أو النقر على الصناديق. +50 مرة واحدة في الوردية، ونفس نشرة «ممر الطفاية مسدود»، ثم يأتي
+     عامل الشحن وينقلها كما في الدرس. بعد اندلاع الحريق لا نقاط: يبقى السلوك القديم (النشرة عند الاتجاه للطفاية).
+     بلا تلميح وبلا خصم إن لم يُبلَّغ عنها: الحريق لا يقع في كل وردية. */
+  const REPORT_PTS = 50,
+    REPORT_R = 3.2;
+  function canReport() {
+    if (E.warned || !E.obs || !E.boxes || E.fireSeen || W.open) return false;
+    if (typeof run === "undefined" || !run) return false;
+    if (window.SmallFire && (SmallFire.active || SmallFire.holding())) return false;
+    if (typeof fire !== "undefined" && fire && (fire.active || fire.keypad)) return false;
+    return true;
+  }
+  function report() {
+    E.warned = true;
+    E.reported = true;
+    if (typeof score !== "undefined") score += REPORT_PTS;
+    try {
+      if (typeof snd === "function") snd("ship");
+      if (typeof spawnFloatTag === "function") spawnFloatTag("+" + REPORT_PTS + " 🧯", "#ffd54a", "big");
+      if (typeof hud === "function") hud();
+    } catch (e) {}
+    warn();
+    E.queue.push("lesson");
+  }
+  function act() {
+    if (!canReport() || typeof px === "undefined") return false;
+    if (typeof held !== "undefined" && held) return false;
+    const s = spot();
+    if (Math.hypot(px.x - s.x, px.z - s.z) > REPORT_R) return false;
+    report();
+    return true;
+  }
+  let ray = null,
+    ndc = null;
+  function onPointer(e) {
+    if (!canReport() || typeof R === "undefined" || typeof C === "undefined" || e.target !== R.domElement) return;
+    if (!ray) {
+      ray = new THREE.Raycaster();
+      ndc = new THREE.Vector2();
+    }
+    const r = R.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, C);
+    if (!ray.intersectObject(E.boxes, true).length) return;
+    e.stopPropagation();
+    e.preventDefault();
+    report();
+  }
+  if (typeof window !== "undefined") window.addEventListener("pointerdown", onPointer, true);
+
   // ٢) مساعد الحزام: يلتقط بيديه من آخر الحزام حتى 3 طرود ويضعها على منصة الانتظار
   const beltItems = () => (typeof items !== "undefined" ? items.filter((i) => i.st === "belt" && !i.data.isMys && !i.data.cao) : []);
   function nextBeltItem() {
@@ -1381,6 +1432,7 @@
 
   function reset() {
     E.warned = false;
+    E.reported = false;
     E.lessonDone = false;
     E.fireSeen = false;
     E.lastD = 99;
@@ -1408,6 +1460,8 @@
     // المخالفة العشوائية «طفاية محجوبة» لا تظهر ما دامت المنصة هناك
     blocking: () => !!E.obs,
     moveHazard,
+    // ✋ قرب المنصة أمام الطفاية قبل الحريق = بلاغ (+50) — يُستدعى من act() في game.js
+    act,
     // للاختبار اليدوي: ExtClear._brief() يفتح نشرة السلامة فوراً
     _brief: () => warn(),
     // للاختبار اليدوي: ExtClear._job('deliver' | 'collect' | 'help' | 'lesson')
