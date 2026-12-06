@@ -9,6 +9,23 @@
 
 ---
 
+## 2026-12-06 · استبدال كلاب مطاردة الحيوان بستّ سلالات من vinish.dev (v264)
+
+**الطلب:** استبدال الكلاب الثلاثة (Quaternius: dog وshiba وshepherd) بكلاب https://vinish.dev/free-3d-models/dogs، ستة أنواع.
+
+**العلاج:** `public/game/models/dogs/`: german-shepherd وgolden-retriever وsiberian-husky وdalmatian وcorgi وpug
+(CC BY 4.0، الإسناد في `dogs/CREDITS.txt` و`models/CREDITS.md`). كلها بهيكل واحد (عظمة `Spine`) ومقاطع
+Idle/Walk/Trot/Run/Sit/Bark، فحُذفت خريطة أسماء المقاطع من `DOGS` في `progress-game.js`؛ عظمة الظهر للإمساك
+صارت `Spine` للجميع، والكلب المحمول يشغّل `Bark` مكان `Meow`، وصار للكلب `Sit` حقيقي داخل القفص.
+الارتفاع في اللعبة يحفظ فرق الحجم بين السلالات (الراعي 1.4 … البغ 0.85).
+
+**الضغط:** الأصول 2.7–4.6 م.ب (62–98 ألف مثلث، مجموعها ≈23 م.ب) ← 400–615 ك.ب (مجموعها ≈3.1 م.ب) بـ
+`@gltf-transform/cli@4`: `simplify --ratio 0.25 --error 0.001` ← `resample` ← `resize 1024` ← `webp` ← `draco`
+(يُفكّ بـ `vendor/gltf-draco.js`). المقاطع الستة وعظمة `Spine` باقية، والشكل سليم عن قرب.
+تُنزَّل واحدة فقط عند بدء حدث الحيوان ولا تدخل في ذاكرة sw.js المسبقة. **الملفات المعدّلة:** "simplified, webp, draco" في `CREDITS.txt`.
+
+---
+
 ## 2026-12-06 · ثِقل اللعبة على الهواتف المتوسطة والضعيفة — فئات جودة حسب الجهاز (v263)
 
 **البلاغ:** «بعض الهواتف المتوسطة أو الأقل تعاني ثقلاً في تشغيل اللعبة.»

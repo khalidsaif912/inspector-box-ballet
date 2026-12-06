@@ -418,14 +418,18 @@
     ['ragdoll', 'قطة الراغدول', 'The Ragdoll cat'], ['calico', 'قطة الكاليكو', 'The calico cat'],
     ['tuxedo', 'قطة التكسيدو', 'The tuxedo cat'], ['scottish-fold', 'القطة الاسكتلندية', 'The Scottish Fold'],
   ];
-  /* كلاب Quaternius (Dog وShiba Inu بترخيص CC0، والراعي الألماني CC BY): أصعب إمساكاً من القطط (WP.petChase).
-     [ملف، اسم عربي، اسم إنجليزي، الارتفاع في اللعبة، أسماء المقاطع {مشي، جري}] */
+  /* كلاب vinish.dev (CC BY 4.0، انظر models/dogs/CREDITS.txt): أصعب إمساكاً من القطط (WP.petChase).
+     كلها بهيكل عظمي واحد (Spine…) ومقاطع واحدة: Idle وWalk وTrot وRun وSit وBark.
+     [ملف، اسم عربي، اسم إنجليزي، الارتفاع في اللعبة] — الأحجام تحفظ الفرق الحقيقي بين السلالات */
   const DOGS = [
-    ['dog', 'الكلب البني', 'The brown dog', 1.25, { Walk: 'Walk', Run: 'Run' }],
-    ['shiba', 'كلب الشيبا', 'The Shiba Inu', 1.05, { Walk: 'Walk', Run: 'Gallop' }],
-    ['shepherd', 'كلب الراعي الألماني', 'The German Shepherd', 1.4, { Walk: 'Walk', Run: 'Run' }],
+    ['german-shepherd', 'كلب الراعي الألماني', 'The German Shepherd', 1.4],
+    ['golden-retriever', 'كلب الجولدن ريتريفر', 'The Golden Retriever', 1.25],
+    ['siberian-husky', 'كلب الهاسكي', 'The Siberian Husky', 1.3],
+    ['dalmatian', 'كلب الدالماسي', 'The Dalmatian', 1.3],
+    ['corgi', 'كلب الكورجي', 'The Corgi', 0.95],
+    ['pug', 'كلب البغ', 'The Pug', 0.85],
   ];
-  const DOG_NAT = { Walk: 2.2, Run: 8 };
+  const DOG_NAT = { Walk: 2.2, Trot: 3.4, Run: 8 };
   const isDog = def => !!def && DOGS.indexOf(def) >= 0;
   const petKind = () => (pet && isDog(pet.def) ? 'dog' : 'cat');
   /* أيقونة الحيوان واسمه الحالي في الرسائل */
@@ -473,11 +477,11 @@
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     const mixer = new THREE.AnimationMixer(m), acts = {};
     (gltf.animations || []).forEach(c => { acts[c.name.replace(/^.*\|/, '')] = mixer.clipAction(c); });   // "AnimalArmature|Run" → "Run"
-    if (dog) { const cm = def[4]; acts.Walk = acts[cm.Walk] || acts.Walk; acts.Trot = acts[cm.Run]; acts.Run = acts[cm.Run]; }
+    if (dog) acts.Meow = acts.Bark;   // الكلب المحمول ينبح بدل المواء
     const old = pet.g;
     g.position.copy(old.position); g.rotation.copy(old.rotation);
     S.remove(old); disposeObj(old); S.add(g);
-    Object.assign(pet, { g, legs: [], tail: new THREE.Object3D(), head: new THREE.Object3D(), mixer, acts, clip: null, def, spine: m.getObjectByName(dog ? 'Torso' : 'Spine') || m.getObjectByName('Body') || null, backDy: 0 });
+    Object.assign(pet, { g, legs: [], tail: new THREE.Object3D(), head: new THREE.Object3D(), mixer, acts, clip: null, def, spine: m.getObjectByName('Spine') || m.getObjectByName('Body') || null, backDy: 0 });
     try { localStorage.setItem(CAT_LAST, def[0]); } catch (e) {}
   }
   function catClip(name, speed) {
