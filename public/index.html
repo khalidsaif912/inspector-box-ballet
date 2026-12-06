@@ -6,7 +6,7 @@
 <title>مستودع الشحن</title>
 <meta name="description" content="لعبة ثلاثية الأبعاد لتدريب موظفي مستودعات الشحن الجوي: فرز المواد الخطرة وفصلها وفق IATA DGR، مناولة الطرود وتحميل الـULD، اكتشاف مخالفات السلامة، الحريق والطوارئ، وقيادة الرافعة الشوكية.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#e9edef">
+<meta name="theme-color" content="#060b13">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -259,6 +259,120 @@ header{width:100%;flex:0 0 auto;padding:12px clamp(14px,2.6vw,32px) 8px;backgrou
 .help-credit{margin:16px 0 0;font-size:11.5px;line-height:1.6;color:var(--mute)}
 .help-credit a{color:var(--blue);font-weight:700}
 @media (prefers-reduced-motion:reduce){.char-opt,.btn{transition:none}}
+
+/* ================================================================
+   «برج المراقبة» (2026-12-06): القشرة تنتقل من ورق «إقرار الشحن» الفاتح إلى
+   كحليّ المستودع ليلاً وذهب الإشارات — نفس لوحة بطاقة البداية داخل اللعبة
+   (--glass/--gold في ui.css)، فلا يعود إطار فاتح يلتفّ حول بطاقة داكنة.
+   ألوان وحدود فقط: مقاسات .frame/.frame-wrap وقواعد playing والاتجاه أعلاه كما هي.
+   للتراجع: احذف هذه الكتلة وحدها وأعد theme-color إلى #e9edef.
+   ================================================================ */
+:root{
+  --night:#060b13;--deck:#0b1522;--line:rgba(120,192,255,.16);--line2:rgba(120,192,255,.34);
+  --sky:#e8f2ff;--dim:#93a9c0;--amber:#fbbf24;--amber2:#f0a200;--focus:#7cc4ff;
+}
+body{
+  color:var(--sky);
+  background:
+    radial-gradient(900px 420px at 50% -120px,rgba(251,191,36,.10),transparent 70%),
+    radial-gradient(1200px 700px at 50% 0,#10233a 0%,rgba(6,11,19,0) 65%),
+    var(--night);
+}
+/* شبكة مخطّط خفيفة كأرضية حظيرة الطائرات، تتلاشى نحو الأطراف */
+body::before{
+  display:block;
+  background-image:linear-gradient(rgba(120,180,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(120,180,255,.035) 1px,transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(ellipse at 50% 30%,#000 15%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 15%,transparent 75%);
+}
+header{background:transparent;position:relative;z-index:2}
+.brand{gap:14px}
+.brand img{border-radius:11px;outline:0;box-shadow:0 0 0 1px rgba(251,191,36,.55),0 0 22px rgba(251,191,36,.18),0 8px 20px rgba(0,0,0,.5)}
+.brand h1{color:#fff;letter-spacing:-.3px;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.brand p{color:var(--dim)}
+.brand p.ver{
+  background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.42);color:#fcd77a;border-radius:6px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.04em;
+}
+.brand .profile{color:var(--sky)}
+.brand .profile .dgr{background:rgba(251,191,36,.12);color:#fcd77a;border-color:rgba(251,191,36,.5)}
+/* أزرار القشرة: زجاج داكن بحدّ رفيع، والذهب للفعل الوحيد المهم (التثبيت) */
+.btn{
+  border-radius:10px;border:1px solid var(--line2);color:var(--sky);
+  background:rgba(255,255,255,.04);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  font-weight:800;min-height:42px;transition:border-color .15s ease,background .15s ease,color .15s ease;
+}
+.btn:hover{background:rgba(255,255,255,.08);border-color:rgba(251,191,36,.7);color:#fff}
+.btn:active{background:rgba(255,255,255,.12)}
+.btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.btn.gold{background:linear-gradient(180deg,#ffd968,var(--amber2));border-color:rgba(255,213,74,.85);color:#241802}
+.btn.gold:hover{filter:brightness(1.06);color:#241802}
+/* شريط إشارات أرضية المطار (كهرماني/أسود) بين الرأس والإطار */
+.tape{
+  display:block;position:relative;z-index:1;flex:0 0 auto;height:4px;
+  width:calc(100% - 2*clamp(14px,2.6vw,32px));margin:0 auto;border-radius:2px;opacity:.85;
+  background:repeating-linear-gradient(-45deg,var(--amber) 0 10px,#0b1118 10px 20px);
+}
+/* الإطار: شاشة غرفة المراقبة — حافة داكنة، خطّ رفيع، وزوايا ذهبية كمحدِّد كاميرا */
+.frame{
+  background:linear-gradient(160deg,#16263a,#0a1220 55%,#070d17);
+  border:1px solid var(--line2);border-radius:14px;
+  box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.6),0 0 60px rgba(56,189,248,.08);
+}
+.frame::after{
+  display:block;mix-blend-mode:normal;opacity:1;inset:-1px;border-radius:14px;
+  background:
+    linear-gradient(var(--amber),var(--amber)) top left/26px 2px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) top left/2px 26px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) top right/26px 2px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) top right/2px 26px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) bottom left/26px 2px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) bottom left/2px 26px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) bottom right/26px 2px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) bottom right/2px 26px no-repeat;
+}
+.frame iframe{border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.8),inset 0 0 40px rgba(0,0,0,.6);background:#0a121c}
+/* نافذة تعليمات التحكم: نفس الزجاج الداكن */
+.help-modal{background:rgba(3,8,14,.74)}
+.help-card{
+  background:linear-gradient(165deg,#17283c,#0d1826 55%,#09121c);color:var(--sky);
+  border:1px solid var(--line2);border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06);
+  scrollbar-color:rgba(120,192,255,.35) transparent;scrollbar-width:thin;
+}
+.help-card h2{color:#fff}
+.help-card h2 svg{stroke:var(--amber)}
+.help-card .sub{color:var(--dim)}
+.help-hd{color:var(--amber)}
+.help-list li{background:rgba(255,255,255,.045);border:1px solid var(--line);color:#d6e4f3;border-radius:10px}
+.help-keys kbd{background:linear-gradient(180deg,#eaf3ff,#c3d6ea);color:#0b1521;border:0;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.help-close{background:rgba(255,255,255,.06);color:var(--sky);border:1px solid var(--line2);border-radius:9px;min-width:44px;min-height:44px}
+.help-close:hover{background:rgba(255,255,255,.12)}
+.help-close:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.help-credit{color:var(--dim)}
+.help-credit a{color:#8fd0ff}
+/* هاتف/شاشة ضيقة: الإطار حتى الحواف، والزوايا والشريط أصغر */
+@media (max-width:900px){
+  .tape{height:3px;width:100%;border-radius:0}
+  .frame{border-radius:0;border-inline:0}
+  .frame::after,.frame iframe{border-radius:0}
+  .frame::after{background-size:16px 2px,2px 16px,16px 2px,2px 16px,16px 2px,2px 16px,16px 2px,2px 16px}
+}
+/* اللمس: 44px على الأقل لكل زرّ (game-ui-ux) */
+@media (pointer:coarse){.actions .btn{min-height:44px;min-width:44px;justify-content:center}}
+@media (max-height:560px) and (orientation:landscape){
+  .tape{display:none}
+  .frame{border-radius:0;border:0}
+  .frame::after,.frame iframe{border-radius:0}
+}
+/* أثناء اللعب: لا زوايا ولا شريط ولا ظلال — الملعب وحده */
+body.playing .tape{display:none}
+@media (max-width:900px),(max-height:560px) and (orientation:landscape){
+  body.playing .frame{border:0;box-shadow:none}
+  body.playing .frame::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
 </head>
 <body>

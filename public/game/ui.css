@@ -2096,3 +2096,30 @@ body.cover-up #hud{visibility:hidden}
 #ov.start .login-who .login-out:hover,#ov.start #who-out:hover{
   background:rgba(255,255,255,.14);border-color:rgba(120,192,255,.7);color:#fff;
 }
+
+/* ================================================================
+   شاشة التحميل بطابع «برج المراقبة» (2026-12-06): كانت ورقاً فاتحاً من غلاف «إقرار الشحن»
+   بين قشرة داكنة وبطاقة بداية داكنة، فتومض بياضاً عند كل فتح. ألوان فقط — المقاسات
+   والمعرّفات وسلوك الشريط كما هي. للتراجع: احذف هذه الكتلة وحدها.
+   ================================================================ */
+.loading-screen{
+  background:
+    radial-gradient(700px 360px at 50% -80px,rgba(251,191,36,.10),transparent 70%),
+    radial-gradient(1100px 640px at 50% 0,#10233a 0%,rgba(6,11,19,0) 65%),
+    #060b13!important;
+  color:#e8f2ff;
+}
+.loading-title{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.6)!important}
+.loading-title::after{
+  content:"AIR CARGO WAREHOUSE";display:block;unicode-bidi:isolate;
+  margin-top:6px;font-size:10px;font-weight:800;letter-spacing:.42em;color:#c8a14a;
+}
+.loading-subtitle,.loading-meta,.loading-tip{color:#93a9c0!important}
+.loading-bar-wrapper{background:rgba(255,255,255,.05)!important;border:1px solid rgba(120,192,255,.34)!important;border-radius:6px!important}
+.loading-bar-fill{background:repeating-linear-gradient(-45deg,#fbbf24 0 8px,#f0a200 8px 16px)!important;border-radius:3px!important}
+#loading-percent{color:#fcd77a!important}
+.loading-list li{background:rgba(255,255,255,.045);border:1px solid rgba(120,192,255,.16);border-radius:8px;color:#d6e4f3}
+.loading-list .ld-st{color:#93a9c0}
+.loading-list li.ok .ld-st{color:#062b19;background:#34d399;border-radius:4px}
+.loading-list li.bad{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.45)}
+.loading-list li.bad .ld-st{color:#fca5a5}
