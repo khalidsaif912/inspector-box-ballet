@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="مستودع الشحن">
+<script>/* نمط الغلاف (نهار/ليل) قبل أول رسم — يختاره اللاعب من «الإعدادات» داخل اللعبة */try{if(localStorage.getItem('acg_cover')==='day'){document.documentElement.dataset.cover='day';document.querySelector('meta[name="theme-color"]').content='#e6edf4'}}catch(e){}</script>
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -373,6 +374,39 @@ body.playing .tape{display:none}
   body.playing .frame::after{display:none}
 }
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
+/* ---- نمط النهار (html[data-cover="day"]): يتبع الزرّ الوحيد في «الإعدادات» داخل اللعبة ---- */
+html[data-cover="day"] body{
+  color:#13233a;
+  background:
+    radial-gradient(900px 420px at 50% -120px,rgba(251,191,36,.18),transparent 70%),
+    linear-gradient(180deg,#eef3f8 0%,#dfe7f0 100%);
+}
+html[data-cover="day"] body::before{
+  background-image:linear-gradient(rgba(18,33,46,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(18,33,46,.05) 1px,transparent 1px);
+}
+html[data-cover="day"] .brand h1{color:#0d1b2c;text-shadow:none}
+html[data-cover="day"] .brand p{color:#475b70}
+html[data-cover="day"] .brand p.ver{background:rgba(251,191,36,.18);border-color:#c98a00;color:#6b4100}
+html[data-cover="day"] .brand .profile{color:#13233a}
+html[data-cover="day"] .brand .profile .dgr{color:#6b4100;border-color:#c98a00}
+html[data-cover="day"] .btn{background:rgba(255,255,255,.6);border-color:rgba(18,33,46,.22);color:#13233a}
+html[data-cover="day"] .btn:hover{background:#fff;border-color:#c98a00;color:#0d1b2c}
+html[data-cover="day"] .btn.gold{background:linear-gradient(180deg,#ffd968,var(--amber2));color:#241802}
+html[data-cover="day"] .tape{background:repeating-linear-gradient(-45deg,var(--amber) 0 10px,#1d2733 10px 20px)}
+html[data-cover="day"] .frame{
+  background:linear-gradient(160deg,#ffffff,#e8eef5 55%,#dbe4ee);border-color:rgba(18,33,46,.2);
+  box-shadow:0 26px 60px rgba(20,40,70,.22),0 0 0 1px rgba(255,255,255,.6);
+}
+html[data-cover="day"] .frame::after{--amber:#d99a00}
+html[data-cover="day"] .help-modal{background:rgba(220,230,240,.6)}
+html[data-cover="day"] .help-card{background:linear-gradient(165deg,#fbfdff,#eef3f8);color:#13233a;border-color:rgba(18,33,46,.16);box-shadow:0 30px 70px rgba(20,40,70,.3)}
+html[data-cover="day"] .help-card h2{color:#0d1b2c}
+html[data-cover="day"] .help-card .sub,html[data-cover="day"] .help-credit{color:#475b70}
+html[data-cover="day"] .help-hd{color:#8a5a00}
+html[data-cover="day"] .help-card h2 svg{stroke:#b77900}
+html[data-cover="day"] .help-list li{background:#fff;border-color:rgba(18,33,46,.12);color:#13233a}
+html[data-cover="day"] .help-close{background:#fff;color:#13233a;border-color:rgba(18,33,46,.25)}
+html[data-cover="day"] .help-credit a{color:#0b6aa8}
 </style>
 </head>
 <body>
@@ -543,6 +577,14 @@ addEventListener('message', (e) => {
 addEventListener('message', (e) => {
   const d = e.data;
   if (e.origin === location.origin && d && d.type === 'acg-state') document.body.classList.toggle('playing', !!d.playing);
+});
+/* نمط الغلاف: اللعبة تُبلغ عند التبديل (وعند فتحها) فتتبعها القشرة */
+addEventListener('message', (e) => {
+  const d = e.data;
+  if (e.origin !== location.origin || !d || d.type !== 'acg-theme') return;
+  const day = d.mode === 'day';
+  if (day) document.documentElement.dataset.cover = 'day'; else delete document.documentElement.dataset.cover;
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = day ? '#e6edf4' : '#060b13';
 });
 function pickChar(id){
   charNow = CHARS.some((c) => c.id === id) ? id : 'worker';

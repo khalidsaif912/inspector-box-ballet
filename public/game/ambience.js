@@ -23,7 +23,17 @@
     { t: 180, sun: [0.75, 0.45, 0.42], sky: [0.7, 0.62, 0.8], ground: [0.85, 0.78, 0.8], fill: [1.3, 1.15, 1], bg: [0.8, 0.6, 0.75] },
     { t: 230, sun: [0.32, 0.4, 0.62], sky: [0.45, 0.52, 0.78], ground: [0.7, 0.68, 0.75], fill: [1.45, 1.25, 1.05], bg: [0.42, 0.48, 0.7] },
   ];
-  const L = { base: null, clock: 0, night: 0, dip: 0 };
+  const L = { base: null, clock: 0, night: 0, dip: 0, cover: null, coverSet: false };
+  /* نمط الغلاف (نهار/ليل): قبل بدء الوردية تنجرف ساعة الإضاءة نحو هدف الغلاف (0 نهار، 230 ليل)
+     فيمرّ المشهد بالغروب بدل القفز. Ambience.reset() عند بدء الوردية يعيد الساعة إلى 0 كالمعتاد. */
+  const COVER_T = { day: 0, night: 230 };
+  try {
+    L.cover = document.documentElement.dataset.cover === "day" ? COVER_T.day : COVER_T.night;
+  } catch (e) {
+    L.cover = COVER_T.night;
+  }
+  const onCover = () =>
+    typeof run !== "undefined" && !run && !(document.body && document.body.classList.contains("ingame"));
   function captureBase() {
     if (L.base || typeof sun === "undefined") return !!L.base;
     L.base = {
@@ -312,6 +322,13 @@
   function update(dt) {
     if (!captureBase()) return;
     if (run && dt > 0) L.clock += dt;
+    else if (L.cover !== null && onCover()) {
+      // أول إطار: نبدأ من نمط الغلاف مباشرة · بعده: انتقال ناعم (~3 ث) عند التبديل
+      if (!L.coverSet) {
+        L.clock = L.cover;
+        L.coverSet = true;
+      } else if (dt > 0) L.clock += (L.cover - L.clock) * Math.min(1, dt * 1.1);
+    }
     updatePlane(dt);
     applyLight();
     updateAudio(dt);
@@ -330,6 +347,10 @@
     reset,
     pressure,
     state: { L, A, P },
+    // نمط الغلاف: "day" | "night" — يغيّر إضاءة المشهد خلف الغلاف فقط (لا الوردية)
+    cover(mode) {
+      L.cover = mode === "day" ? COVER_T.day : COVER_T.night;
+    },
     // للاختبار اليدوي: Ambience._at(200) يقفز إلى ساعة الوردية · Ambience._plane() يُمرّ طائرة الآن
     _at(t) {
       L.clock = t;

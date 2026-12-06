@@ -308,6 +308,28 @@ document.querySelectorAll('[data-tips-toggle]').forEach(b => { b.classList.toggl
 const t = document.getElementById('tips'); if(t) { t.classList.toggle('off', !tipsEnabled); pressed(t, tipsEnabled); }
 }
 document.querySelectorAll('[data-tips-toggle]').forEach(b => b.onclick = () => setTips(!tipsEnabled));
+/* ===== نمط الغلاف: زرّ واحد في الإعدادات يبدّل بين الليل والنهار =====
+   يغيّر ألوان لوحات الغلاف (html[data-cover]) وإضاءة المستودع خلفه (Ambience.cover)، ويُبلغ القشرة
+   (index.html) لتتبعه. القيمة في localStorage (acg_cover) ويقرؤها سكربت صغير في <head> قبل أول رسم. */
+(() => {
+const btn = document.getElementById('cover-theme'); if(!btn) return;
+const mode = () => document.documentElement.dataset.cover === 'day' ? 'day' : 'night';
+const paint = () => {
+  const night = mode() === 'night';
+  btn.classList.toggle('off', !night); btn.setAttribute('aria-pressed', night ? 'true' : 'false');
+  const lbl = I18N.T(night ? 'الوضع الليلي — مفعّل' : 'الوضع الليلي — النهار الآن', night ? 'Night mode — on' : 'Night mode — daytime now');
+  btn.setAttribute('aria-label', lbl); btn.title = lbl;
+};
+const tell = () => { try { if(parent !== window) parent.postMessage({ type: 'acg-theme', mode: mode() }, location.origin); } catch(e){} };
+btn.onclick = () => {
+  const next = mode() === 'night' ? 'day' : 'night';
+  document.documentElement.dataset.cover = next;
+  try { localStorage.setItem('acg_cover', next); } catch(e){}
+  if(window.Ambience && Ambience.cover) Ambience.cover(next);
+  paint(); tell();
+};
+paint(); tell();
+})();
 (() => {
 syncAudioUI();
 })();
@@ -2372,6 +2394,31 @@ function resetCaoRun(){
 }
 /* مسافة دنيا بين صندوقين على الحزام: لا يتداخلان أبداً (الصندوق الخلفي ينتظر خلف الأمامي حين يبطؤ الحزام أو يتوقف) */
 const BELT_GAP = 1.6;
+/* ===== حياة الغلاف (قبل «العب الآن»): كاميرا تنساب + طرود تمرّ على الحزام + موظفون يمرّون =====
+   الطرود زينة فقط: خارج items فلا نقاط ولا خصم ولا أصوات ولا رسائل، وتُزال كلها لحظة بدء الوردية.
+   الصفحة لا تعود إلى الغلاف إلا بإعادة تحميل (acg-exit)، فـ«ingame» علامة كافية. */
+const onCover = () => !run && !document.body.classList.contains('ingame');
+const coverCalm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let coverK = 0, coverSpawnT = 0.4;
+const coverParcels = [];
+function coverDrop(m){ S.remove(m); m.material.dispose(); }   // النسيج من ذاكرة tex() المشتركة: لا يُتلف
+function coverBelt(dt){
+if(!onCover() || softwareGL){ if(coverParcels.length){ coverParcels.forEach(coverDrop); coverParcels.length = 0; } return; }
+const bs = gameRules.layout.beltSpawn(), v = gameRules.layout.beltSpeed(1, false);
+for(let k = coverParcels.length - 1; k >= 0; k--){
+  const m = coverParcels[k]; m.position.x += v * dt;
+  if(m.position.x > 23.5){ coverDrop(m); coverParcels.splice(k, 1); }
+}
+coverSpawnT -= dt;
+if(coverSpawnT <= 0 && coverParcels.length < 9 && !coverParcels.some(m => m.position.x < bs.x + BELT_GAP * 1.4)){
+  const list = Math.random() < .45 ? HZ : I, raw = list[Math.random() * list.length | 0];
+  const m = new THREE.Mesh(BOXG, new THREE.MeshStandardMaterial({map:tex(raw, false), roughness:0.5, metalness:0.05}));
+  m.castShadow = true; m.receiveShadow = true; m.position.set(bs.x, bs.y, bs.z);
+  m.add(new THREE.LineSegments(EDGEG, EDGEM));
+  S.add(m); coverParcels.push(m);
+  coverSpawnT = 1.4 + Math.random() * 2.2;
+}
+}
 function spawn(){
 const bsp = gameRules.layout.beltSpawn();
 if(items.some(i => i.st === 'belt' && i.m.position.x < bsp.x + BELT_GAP)) return false;   // نقطة الدخول مشغولة: انتظر
@@ -6039,8 +6086,12 @@ const briefOn = !!(window.ExtClear && ExtClear.frozen && ExtClear.frozen());
 if(window.DockDoors) DockDoors.update(liveDt);
 if(window.BeltTunnels) BeltTunnels.update(dt);
 if(window.Reporter) Reporter.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+coverBelt(dt);
+/* على الغلاف يمرّ الموظف المتجول كما في الوردية (وحدته بلا رسائل ولا أصوات). عامل النظافة يبقى للوردية:
+   زياراته مرتبطة بمهامها ولا يبدأ على الغلاف أصلاً. */
+const npcRun = run || onCover();
 if(window.Janitor) Janitor.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
-if(window.AmbientStaff) AmbientStaff.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.AmbientStaff) AmbientStaff.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run: npcRun, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
 /* تباعد الموظفين: لا يتداخل اثنان في مكان واحد، ومع الانزلاق الجانبي لا يتجمدان وجهاً لوجه */
 spreadCrew(liveDt);
 /* حارس أخير: من لم يتقدم نحو هدفه يُمرَّر عبر ما يعترضه حتى يتحرك فعلاً */
@@ -6297,8 +6348,12 @@ const camX = Math.max(-camMaxX, Math.min(camMaxX, midX));
 const wide = innerWidth >= innerHeight;
 const cine = caoQ.mode === 'quiz' ? 1 : 0;   // لقطة سينمائية لسؤال المفتش: أقرب وأخفض على مستوى الصدر
 const sideShift = (wide ? 4.6 - 2.7 * cine : 0) * caoView, upShift = (wide ? 0 : 8.5 - 2.5 * cine) * caoView;   // عرضي: الفقاعة يميناً · طولي: الفقاعة أسفل الشاشة
-C.position.lerp(camTarget.set(camX + evacView + sideShift, 9.6 - (1.9 + 2.6 * cine) * caoView, midZ + upShift + 11.0 - (2.6 + 2.2 * cine) * caoView), 1 - Math.exp(-cdt*(cine ? 6 : 9)));
-camLook.lerp(camLookT.set(midX + evacView + sideShift, 1.15 + (0.5 + 0.45 * cine) * caoView, midZ + upShift - 2.0 + (1.4 + 0.6 * cine) * caoView), 1 - Math.exp(-cdt*(cine ? 7 : 10)));
+/* حياة الغلاف: قبل الوردية تنساب الكاميرا ببطء فوق المستودع (يمين/يسار وارتفاع خفيف) فيبدو حيّاً خلف البطاقة.
+   coverK يتلاشى بنعومة عند «العب الآن» فتهبط الكاميرا إلى الموظف بدل القفز. */
+coverK += ((onCover() && !coverCalm ? 1 : 0) - coverK) * Math.min(1, cdt * 1.4);
+const ct = now * 0.001, cvx = Math.sin(ct * 0.11) * 7 * coverK, cvy = (1.3 + Math.sin(ct * 0.07) * 0.9) * coverK, cvz = Math.cos(ct * 0.083) * 2.2 * coverK;
+C.position.lerp(camTarget.set(camX + evacView + sideShift + cvx, 9.6 - (1.9 + 2.6 * cine) * caoView + cvy, midZ + upShift + 11.0 - (2.6 + 2.2 * cine) * caoView + cvz), 1 - Math.exp(-cdt*(cine ? 6 : 9)));
+camLook.lerp(camLookT.set(midX + evacView + sideShift + cvx * 0.55, 1.15 + (0.5 + 0.45 * cine) * caoView, midZ + upShift - 2.0 + (1.4 + 0.6 * cine) * caoView - 2.5 * coverK), 1 - Math.exp(-cdt*(cine ? 7 : 10)));
 C.lookAt(camLook);
 if(!FD.on && !EXIT_GATE.active && !STUDY.on) pl.visible = true;
 }

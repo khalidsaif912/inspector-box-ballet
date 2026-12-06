@@ -86,6 +86,11 @@ describe("wiring", () => {
       "Hazards.reset",
       "Hazards.update",
     ]);
-    expect(game.match(/Ambience\.\w+/g)?.sort()).toEqual(["Ambience.reset", "Ambience.update"]);
+    // Ambience.cover: day/night of the warehouse behind the cover only (never during a shift)
+    expect([...new Set(game.match(/Ambience\.\w+/g))].sort()).toEqual([
+      "Ambience.cover",
+      "Ambience.reset",
+      "Ambience.update",
+    ]);
   });
 });
