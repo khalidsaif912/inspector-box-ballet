@@ -390,14 +390,19 @@ const HZ = [
 ];
 I.forEach(r => { r[2] = I18N.t(r[2]); });
 HZ.forEach(r => { r[2] = I18N.t(r[2]); });
-const R = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance', alpha:false});
+/* فئة الجهاز (device-tier.js): تُقرَّر قبل إنشاء المُصيّر لأن تنعيم الحواف لا يتغيّر بعده */
+const DT = window.DeviceTier || null;
+let QT = DT ? DT.tier : 'high';
+let QS = DT ? DT.settings(QT) : { dprCap: 2, antialias: true, shadows: true, shadowRes: 2048, softShadows: true, shadowEvery: 1, zoneLights: 2, anisotropy: 16, frameMinMs: 0, coverMinMs: 0, previewMs: 33, previewDpr: 1.5, minScale: .5 };
+const R = new THREE.WebGLRenderer({antialias:QS.antialias, powerPreference:'high-performance', alpha:false});
 /* نسبة البكسل الهدف: كثافة الشاشة الفعلية بحد أقصى 2.
    غطاء 2 يعطي حدة كاملة على Retina و4K ويمنع انهيار الأداء على شاشات 3x/4x. */
 function targetPixelRatio(dpr){
 const d = Number(dpr) || 1;
-return Math.max(1, Math.min(d, 2));
+const cap = typeof QS !== "undefined" && QS ? QS.dprCap : 2; // الفئة: 2 عالية، 1.5 متوسطة، 1 ضعيفة
+return Math.max(1, Math.min(d, cap));
 }
-const maxAnisotropy = R.capabilities.getMaxAnisotropy();
+const maxAnisotropy = Math.min(R.capabilities.getMaxAnisotropy(), QS.anisotropy);
 /* ترشيح موحّد لكل الخامات: أعلى ترشيح مائل + mipmaps يمنع ضبابية الأرضية واللافتات في الزوايا البعيدة */
 function applyTextureFiltering(t){
 if(!t) return t;
@@ -409,7 +414,7 @@ t.needsUpdate = true;
 return t;
 }
 let renderScale = 1, scaleCeil = 1, renderReady = false;
-let perfWarm = 0, perfWin = 0, perfFrames = 0, slowStreak = 0, fastStreak = 0;
+let perfWarm = 0, perfWin = 0, perfSq = 0, perfFrames = 0, slowStreak = 0, fastStreak = 0, floorStreak = 0, shadowTick = 0;
 const lastSize = { w: 0, h: 0, dpr: 0 };
 /* كشف العرض البرمجي (بلا GPU): هذه البيئات لا تتحمل مخزن دقة أصلية 4K وتُسقط الصفحة */
 const softwareGL = (() => {
@@ -422,8 +427,10 @@ return /swiftshader|llvmpipe|software|basic render/i.test(name);
 const stageEl = document.getElementById('stage');
 R.setPixelRatio(targetPixelRatio(devicePixelRatio));
 loading.phase(28, I18N.t('تهيئة محرّك الرسم ثلاثي الأبعاد...'));
-R.shadowMap.enabled = true;
-R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.shadowMap.enabled = QS.shadows;
+R.shadowMap.type = QS.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+/* الفئة المتوسطة: خريطة الظل تُعاد كل إطارين بدل كل إطار (الحلقة تضبط needsUpdate) */
+R.shadowMap.autoUpdate = QS.shadowEvery === 1;
 R.outputEncoding = THREE.sRGBEncoding;
 R.toneMapping = THREE.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.15;
@@ -442,9 +449,9 @@ if(!renderReady || w !== lastSize.w || h !== lastSize.h || dpr !== lastSize.dpr)
 renderReady = true; lastSize.w = w; lastSize.h = h; lastSize.dpr = dpr;
 const nativePx = w * h * dpr * dpr;
 const budget = softwareGL ? 2.0e6 : (((navigator.hardwareConcurrency || 4) >= 8) ? 9.0e6 : 6.0e6);
-renderScale = nativePx > budget ? Math.max(.5, Math.sqrt(budget / nativePx)) : 1;
+renderScale = nativePx > budget ? Math.max(QS.minScale, Math.sqrt(budget / nativePx)) : 1;
 if(softwareGL) scaleCeil = renderScale;
-perfWarm = 0; perfWin = 0; perfFrames = 0; slowStreak = 0; fastStreak = 0;
+perfWarm = 0; perfWin = 0; perfSq = 0; perfFrames = 0; slowStreak = 0; fastStreak = 0; floorStreak = 0;
 }
 R.setPixelRatio(dpr * renderScale);
 // false: لا نترك Three.js يكتب أبعاد CSS على الكانفاس — التنسيق من CSS وحده فلا تمطيط ثنائي الخطية
@@ -490,14 +497,78 @@ sun.position.set(-14, 34, 18);
 sun.castShadow = true;
 // 2048: أسرع بنحو 14% من 3072 بنفس الكادر (انظر docs/perf/shadow-steps.md).
 // 1536 جُرّب ورُفض: كسبه على GPU داخل الضجيج مقابل تنعيم ظاهر لنصف الظل على أرضية المستودع.
-const shadowRes = 2048;
+const shadowRes = QS.shadowRes; // 2048 للفئة العليا، 1024 للمتوسطة (الضعيفة بلا ظل)
 sun.shadow.mapSize.set(shadowRes, shadowRes);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, {left:-38, right:38, top:26, bottom:-26, near:5, far:90});
 S.add(sun);
-Z.forEach(z=>{ if(z.k==='fod') return; const sp=new THREE.SpotLight(z.hz?0xffe0b0:0xfff4e0,0.9,22,0.85,0.7,1.2); sp.position.set(z.x,9,-4); sp.target.position.set(z.x,0,-8.6); S.add(sp); S.add(sp.target); });
+/* تغيير الفئة أثناء اللعب (نزول تلقائي أو اختيار اللاعب): الظل والأضواء والكثافة تتبدّل فوراً؛
+   تنعيم الحواف وحده يحتاج إعادة فتح اللعبة. عدد الأضواء/حالة الظل يغيّر برامج التظليل فنُعيد بناءها
+   مرة واحدة (تقطيع لحظي واحد بدل بطء دائم). */
+function applyQuality(t){
+if(!DT || DT.ORDER.indexOf(t) < 0 || t === QT) return false;
+const prev = QS; QT = t; QS = DT.settings(t);
+let relink = dropZoneLights(QS.zoneLights) > 0;
+if(prev.shadows !== QS.shadows || prev.softShadows !== QS.softShadows){
+  R.shadowMap.enabled = QS.shadows;
+  R.shadowMap.type = QS.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  relink = true;
+}
+R.shadowMap.autoUpdate = QS.shadowEvery === 1; R.shadowMap.needsUpdate = true;
+if(sun.shadow.mapSize.x !== QS.shadowRes){
+  if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
+  sun.shadow.mapSize.set(QS.shadowRes, QS.shadowRes);
+}
+if(relink) S.traverse(o => { const m = o.material; if(!m) return; (Array.isArray(m) ? m : [m]).forEach(x => { x.needsUpdate = true; }); });
+scaleCeil = softwareGL ? scaleCeil : 1; renderReady = false; rs();
+document.documentElement.dataset.quality = QT;
+return true;
+}
+document.documentElement.dataset.quality = QT;
+/* ===== جودة الرسوم: تلقائي ← عالية ← متوسطة ← منخفضة =====
+   «تلقائي» يترك device-tier.js يختار بحسب الجهاز (ويخفّض أثناء اللعب إن لزم). الاختيار يُطبَّق فوراً
+   (الظل والأضواء والكثافة) ويُحفظ في acg_q؛ تنعيم الحواف وحده يتبع في التشغيل القادم. */
+window.QualityUI = (() => {
+const btn = document.getElementById('gfx-q');
+const NAMES = { auto: ['تلقائي', 'Auto'], high: ['عالية', 'High'], mid: ['متوسطة', 'Medium'], low: ['منخفضة', 'Low'] };
+const CYCLE = ['auto', 'high', 'mid', 'low'];
+const nm = k => I18N.T(NAMES[k][0], NAMES[k][1]);
+function paint(){
+  if(!btn || !DT) { if(btn) btn.hidden = true; return; }
+  const v = btn.querySelector('.q-val'), ch = DT.choice;
+  if(v){ v.textContent = nm(ch); if(ch === 'auto') v.dataset.auto = '· ' + nm(QT); else delete v.dataset.auto; }
+  const lbl = I18N.T('جودة الرسوم', 'Graphics quality') + ' — ' + nm(ch) + (ch === 'auto' ? ' (' + nm(QT) + ')' : '');
+  btn.setAttribute('aria-label', lbl); btn.title = lbl;
+}
+if(btn && DT) btn.onclick = () => {
+  const next = CYCLE[(CYCLE.indexOf(DT.choice) + 1) % CYCLE.length];
+  DT.setChoice(next); DT.choice = next;
+  const t = next === 'auto' ? DT.detect().tier : next;
+  const aaWas = QS.antialias;
+  applyQuality(t); paint();
+  if(QS.antialias !== aaWas) try { toast(I18N.T('تنعيم الحواف يتغيّر عند فتح اللعبة من جديد', 'Edge smoothing changes next time the game opens'), '#9fd8ff'); } catch(e){}
+};
+paint();
+return { paint };
+})();
+/* أضواء المناطق: كل ضوء إضافي يُحسب في كل بكسل من كل مادة — أغلى شيء على معالج رسوميات الهاتف.
+   ZONE_SPOTS[2] زخرفية فوق مناطق الفرز (الفئة العليا فقط)، ZONE_SPOTS[1] الخمسة العامة (تسقط في الضعيفة).
+   تعويضها برفع الضوء السماوي (dropZoneLights) كي لا يعتم المستودع. */
+const ZONE_SPOTS = { 1: [], 2: [] };
+const HEMI_BASE = hemiLight.intensity, AMB_BASE = amb.intensity;
+function dropZoneLights(keep){
+let changed = 0;
+[1, 2].forEach(k => ZONE_SPOTS[k].forEach(sp => {
+  if(k > keep && sp.parent){ sp.parent.remove(sp); changed++; }
+  else if(k <= keep && !sp.parent){ S.add(sp); changed++; }
+}));
+const gone = (keep < 2 ? ZONE_SPOTS[2].length : 0) + (keep < 1 ? ZONE_SPOTS[1].length : 0);
+hemiLight.intensity = HEMI_BASE + gone * 0.035; amb.intensity = AMB_BASE + gone * 0.02;
+return changed;
+}
+Z.forEach(z=>{ if(z.k==='fod') return; const sp=new THREE.SpotLight(z.hz?0xffe0b0:0xfff4e0,0.9,22,0.85,0.7,1.2); sp.position.set(z.x,9,-4); sp.target.position.set(z.x,0,-8.6); S.add(sp); S.add(sp.target); ZONE_SPOTS[2].push(sp); });
 const fill = new THREE.DirectionalLight(0xffd7a8, 0.35);
 fill.position.set(20, 14, 30); S.add(fill);
 const M = (g, c, r=0.55, m=0.15) => {
@@ -691,8 +762,9 @@ B(1.05, 1.0, 1.05, 0xf5c400, x, 0.5, z, S, 0.5, 0.1);
 const spotTargets = [];
 [[-14.3,-8.6],[-0.7,-8.6],[14.1,-8.6],[-12,11],[12,11]].forEach(([x,z],i) => {
 const sp = new THREE.SpotLight(i<3 ? 0xffe4b8 : 0xfff0d8, i<3 ? 1.25 : 0.9, 22, Math.PI*0.27, 0.55, 1.4);
-sp.position.set(x, 7.9, z); sp.target.position.set(x, 0, z); S.add(sp); S.add(sp.target);
+sp.position.set(x, 7.9, z); sp.target.position.set(x, 0, z); S.add(sp); S.add(sp.target); ZONE_SPOTS[1].push(sp);
 });
+dropZoneLights(QS.zoneLights);
 // ===== رفوف تخزين عالية محمّلة بمنصات وطرود مغلفة
 const boxTex = canvasTex(128,128,(g,w,h)=>{ g.fillStyle='#a37a4f'; g.fillRect(0,0,w,h); g.fillStyle='#c9a676'; g.fillRect(56,0,16,h); g.strokeStyle='rgba(60,35,15,.5)'; g.lineWidth=4; g.strokeRect(2,2,w-4,h-4); g.fillStyle='#f2efe6'; g.fillRect(14,80,34,26); });
 const boxMat = new THREE.MeshStandardMaterial({map:boxTex, roughness:0.85});
@@ -6015,6 +6087,11 @@ for(const e of list){
 
 function loop(now){
 requestAnimationFrame(loop);
+/* سقف الإطارات للهواتف المتوسطة والضعيفة: شاشة 120Hz لا تفرض 120 رسمة/ث (تكفي 60 وتبرد البطارية)،
+   والغلاف (المستودع خلفه زخرفي) يُرسم بنحو 25–30 إطاراً. 10ms يُبقي شاشات 60/90Hz كما هي. */
+const capMs = run ? QS.frameMinMs : QS.coverMinMs;
+if(capMs && now > last && now - last < capMs) return;
+if(QS.shadowEvery > 1 && (++shadowTick % QS.shadowEvery) === 0) R.shadowMap.needsUpdate = true;
 const rawDt = (now - last) / 1000;
 let dt = document.hidden || rawDt > 1 ? 0 : Math.min(rawDt, .5); last = now;
 for(const L of FOD_PULSE) L.intensity = 0.8 + 0.5 * Math.sin(now / 260);
@@ -6027,22 +6104,33 @@ if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) dt = 0;
 if(hitStop > 0){ hitStop = Math.max(0, hitStop - Math.max(rawDt, 0)); dt = 0; }
 /* تباطؤ الزمن لحظة النجاة من الرافعة */
 if(window.Prog) dt = Prog.timeScale(dt, rawDt);
-if(!document.hidden && rawDt > 0 && rawDt < 1){
-// حماية الأداء: أقل من 35 إطاراً/ث لعدّتين متتاليتين ⇒ خفض مؤقت للنسبة؛ وعند الاستقرار نعود للنسبة الهدف
+if(run && !document.hidden && rawDt > 0 && rawDt < 1){
+// حماية الأداء: أقل من 35 إطاراً/ث لعدّتين متتاليتين ⇒ خفض مؤقت للنسبة؛ وعند الاستقرار نعود للنسبة الهدف.
+// يُقاس أثناء الوردية فقط (الغلاف مسقوف عمداً). سقف 30 إطاراً ثابت من النظام (iOS توفير الطاقة) لا يُعدّ بطئاً.
 if(perfWarm < 2.5) perfWarm += rawDt;
 else {
-perfWin += rawDt; perfFrames++;
+perfWin += rawDt; perfSq += rawDt * rawDt; perfFrames++;
 if(perfFrames >= 30 || (perfFrames >= 10 && perfWin >= 1.4)){
-const avg = perfWin / perfFrames; perfWin = 0; perfFrames = 0;
-if(avg > 1/35){ slowStreak++; fastStreak = 0; }
-else if(avg < 1/52){ fastStreak++; slowStreak = 0; }
-else { slowStreak = 0; fastStreak = 0; }
+const avg = perfWin / perfFrames, jitter = Math.sqrt(Math.max(0, perfSq / perfFrames - avg * avg));
+perfWin = 0; perfSq = 0; perfFrames = 0;
+const v = DT ? DT.verdict(avg, jitter) : (avg > 1/35 ? 'slow' : avg < 1/52 ? 'fast' : 'ok');
+if(v === 'slow'){ slowStreak++; fastStreak = 0; }
+else if(v === 'fast'){ fastStreak++; slowStreak = 0; }
+else { slowStreak = 0; fastStreak = 0; floorStreak = 0; }
+const floor = QS.minScale;
 let next = renderScale;
-if(slowStreak >= 2) next = Math.max(.5, renderScale - .25);
+if(slowStreak >= 2) next = Math.max(floor, renderScale - .25);
 else if(fastStreak >= 3) next = Math.min(scaleCeil, renderScale + .25);
-next = Math.max(.5, Math.min(scaleCeil, next));
+next = Math.max(floor, Math.min(scaleCeil, next));
 if(Math.abs(next - renderScale) > .001){
 renderScale = next; slowStreak = 0; fastStreak = 0; rs();
+} else if(v === 'slow' && renderScale <= floor + .001 && DT && DT.choice === 'auto' && DT.lower(QT)){
+/* الدقة في أدناها والجهاز ما زال مُثقلاً: ننزل فئة كاملة (ظل ثم أضواء) — نزولاً فقط في الجلسة */
+if(++floorStreak >= 3){
+  const t = DT.lower(QT); DT.rememberAuto(t); applyQuality(t);
+  try { toast(I18N.T('⚙️ خُفّفت الرسوم لتناسب جهازك', '⚙️ Graphics lowered to suit your device'), '#9fd8ff'); } catch(e){}
+  if(window.QualityUI) QualityUI.paint();
+}
 }
 }
 }
@@ -6099,13 +6187,13 @@ if(caoQ.active && window.Prog && Prog.petLive) Prog.petLive(liveDt);
 const briefOn = !!(window.ExtClear && ExtClear.frozen && ExtClear.frozen());
 if(window.DockDoors) DockDoors.update(liveDt);
 if(window.BeltTunnels) BeltTunnels.update(dt);
-if(window.Reporter) Reporter.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.Reporter) Reporter.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, held: !!held, fk, driving: FD.on, inspector, jam: jam.active, safe: INSP_SAFE, fireActive: fire.active || fire.keypad, busy: caoQ.active || STUDY.on || introHold, camera: C, camPos: C.position, lowPerf: softwareGL || (renderScale <= QS.minScale && scaleCeil > QS.minScale) });
 coverBelt(dt);
 /* على الغلاف يمرّ الموظف المتجول كما في الوردية (وحدته بلا رسائل ولا أصوات). عامل النظافة يبقى للوردية:
    زياراته مرتبطة بمهامها ولا يبدأ على الغلاف أصلاً. */
 const npcRun = run || onCover();
-if(window.Janitor) Janitor.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
-if(window.AmbientStaff) AmbientStaff.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run: npcRun, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= .5 && scaleCeil > .5) });
+if(window.Janitor) Janitor.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run, px, fk, fkHalf: fkHalf(), driving: FD.on, inspector, safe: INSP_SAFE, blockedAt: npcBlockedAt, fireActive: fire.active || fire.keypad, lowPerf: softwareGL || (renderScale <= QS.minScale && scaleCeil > QS.minScale) });
+if(window.AmbientStaff) AmbientStaff.update(liveDt, { brief: briefOn, animDt: Math.min(rawDt, .05), door: DOCK.z, run: npcRun, evtT: evt.t, px, fk, driving: FD.on, inspector, zones: Z, safe: INSP_SAFE, fireActive: fire.active, lowPerf: softwareGL || (renderScale <= QS.minScale && scaleCeil > QS.minScale) });
 /* تباعد الموظفين: لا يتداخل اثنان في مكان واحد، ومع الانزلاق الجانبي لا يتجمدان وجهاً لوجه */
 spreadCrew(liveDt);
 /* حارس أخير: من لم يتقدم نحو هدفه يُمرَّر عبر ما يعترضه حتى يتحرك فعلاً */
@@ -6446,8 +6534,11 @@ requestAnimationFrame(loop);
 const cv = document.getElementById('pick-cv'), ov = document.getElementById('ov');
 if(!cv || !ov) return;
 let PR;
-try { PR = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch(e){ cv.style.display = 'none'; return; }
-PR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); PR.setSize(cv.width, cv.height, false);
+/* المعاينة ترسم المشهد كله مرة ثانية فوق المستودع الحي خلف الغلاف: على الهواتف الضعيفة/المتوسطة
+   بلا تنعيم، بكثافة 1، وبمعدل أبطأ (QS.previewMs) كي لا تُثقل الشاشة الأولى. */
+try { PR = new THREE.WebGLRenderer({ canvas: cv, antialias: QS.antialias && QT === 'high', alpha: true }); } catch(e){ cv.style.display = 'none'; return; }
+PR.shadowMap.enabled = false;
+PR.setPixelRatio(Math.min(window.devicePixelRatio || 1, QS.previewDpr)); PR.setSize(cv.width, cv.height, false);
 PR.outputEncoding = R.outputEncoding; PR.toneMapping = R.toneMapping; PR.toneMappingExposure = R.toneMappingExposure;
 const cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 140);
 /* مستطيل المعاينة بطول صفّي أزرار الشخصيات بجواره تماماً: العرض يبقى من CSS، والارتفاع من الشبكة،
@@ -6471,7 +6562,7 @@ if(window.ResizeObserver && grid){ const ro = new ResizeObserver(fitPick); ro.ob
 function pv(now){
   requestAnimationFrame(pv);
   if(ov.style.display === 'none' || ov.classList.contains('hidden') || document.hidden || !cv.offsetParent) return;
-  if(now - t0 < 33) return; t0 = now;
+  if(now - t0 < QS.previewMs) return; t0 = now;
   const a = Math.sin(now / 1800) * 0.35, ry = (activeCharRig() && activeCharRig().root.rotation.y) || 0;
   const fx = Math.sin(ry + a), fz = Math.cos(ry + a);
   cam.position.set(px.x + fx * 10.5, 2.6, px.z + fz * 10.5);

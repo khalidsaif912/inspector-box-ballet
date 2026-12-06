@@ -256,6 +256,10 @@
 </button>
 <input type="range" id="cover-op" class="cover-op" min="0" max="80" step="5" value="50" title="شفافية الغلاف" aria-label="شفافية الغلاف">
 </div>
+<button class="setting-item" type="button" id="gfx-q" title="جودة الرسوم" aria-label="جودة الرسوم">
+<span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 13l3-3 2 2 4-4 3 3"/></svg>جودة الرسوم</span>
+<b class="q-val" aria-hidden="true">تلقائي</b>
+</button>
 <button class="setting-item" type="button" data-tips-toggle title="الرسائل التعليمة" aria-label="الرسائل التعليمة" aria-pressed="true">
 <span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>التعليمات</span>
 <i class="toggle" aria-hidden="true"></i>
@@ -629,6 +633,7 @@
   sync();
 })();
 </script>
+<script src="game/device-tier.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/DRACOLoader.js"></script>

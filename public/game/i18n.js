@@ -83,6 +83,8 @@
     'الرسائل التعليمة': 'Tips',
     'الوضع الليلي': 'Night mode',
     'شفافية الغلاف': 'Cover transparency',
+    'جودة الرسوم': 'Graphics quality',
+    'تلقائي': 'Auto',
     'التعليمات': 'Tips',
     'دليل سريع': 'Quick guide',
     'المهام': 'Missions',

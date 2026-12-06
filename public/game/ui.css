@@ -253,6 +253,8 @@
 /* مستوى الصوت: ثلاثة أشرطة متصاعدة، كل ضغطة تطفئ شريطاً */
 #ov.start .vol-bars{display:inline-flex;align-items:flex-end;gap:3px;height:16px;flex:0 0 auto;direction:ltr}
 #ov.start .vol-bars::before{content:attr(data-t);align-self:center;margin-inline-end:6px;font:800 11px/1 ui-monospace,Consolas,monospace;opacity:.75}
+#ov.start .q-val{font-size:11px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;background:rgba(143,208,255,.18);color:inherit;white-space:nowrap}
+#ov.start .q-val[data-auto]::after{content:attr(data-auto);opacity:.7;margin-inline-start:4px;font-weight:600}
 #ov.start .vol-bars b{width:5px;border-radius:1px;background:currentColor;opacity:.22;transition:opacity .15s}
 #ov.start .vol-bars b:nth-child(1){height:6px}
 #ov.start .vol-bars b:nth-child(2){height:11px}

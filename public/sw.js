@@ -1,5 +1,5 @@
 /* Service worker: يجعل اللعبة قابلة للتثبيت من المتصفح ويعمل دون اتصال. */
-const VERSION = "v262";
+const VERSION = "v263";
 const CACHE = "air-cargo-" + VERSION;
 const SHELL = [
   "./",
@@ -14,6 +14,7 @@ const SHELL = [
   "./game/code-pad.js",
   "./game/small-fire.js",
   "./game/game.js",
+  "./game/device-tier.js",
   "./game/crew-rig.js",
   "./game/character-rig.js",
   "./game/mixamo-rig.js",
