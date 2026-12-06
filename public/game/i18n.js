@@ -82,6 +82,7 @@
     'المؤثرات': 'Effects',
     'الرسائل التعليمة': 'Tips',
     'الوضع الليلي': 'Night mode',
+    'شفافية الغلاف': 'Cover transparency',
     'التعليمات': 'Tips',
     'دليل سريع': 'Quick guide',
     'المهام': 'Missions',

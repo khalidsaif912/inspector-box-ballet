@@ -329,6 +329,18 @@ btn.onclick = () => {
   paint(); tell();
 };
 paint(); tell();
+/* شريط الشفافية بجوار الزرّ: 0% = لوحات معتمة تقريباً · 80% = شفافة جداً. يُحفظ في acg_cover_op */
+const op = document.getElementById('cover-op');
+if(op){
+  let v = 50; try { const s = localStorage.getItem('acg_cover_op'); if(s !== null && +s >= 0 && +s <= 80) v = +s; } catch(e){}
+  const label = () => I18N.T('شفافية الغلاف', 'Cover transparency') + ' — ' + op.value + '%';
+  op.value = String(v); op.setAttribute('aria-valuetext', op.value + '%'); op.title = label(); op.setAttribute('aria-label', I18N.T('شفافية الغلاف', 'Cover transparency'));
+  op.addEventListener('input', () => {
+    document.documentElement.style.setProperty('--cover-ga', (1 - op.value / 100).toFixed(2));
+    op.setAttribute('aria-valuetext', op.value + '%'); op.title = label();
+    try { localStorage.setItem('acg_cover_op', op.value); } catch(e){}
+  });
+}
 })();
 (() => {
 syncAudioUI();
@@ -6436,7 +6448,24 @@ try { PR = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true })
 PR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); PR.setSize(cv.width, cv.height, false);
 PR.outputEncoding = R.outputEncoding; PR.toneMapping = R.toneMapping; PR.toneMappingExposure = R.toneMappingExposure;
 const cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 140);
-let t0 = 0;
+/* مستطيل المعاينة بطول صفّي أزرار الشخصيات بجواره تماماً: العرض يبقى من CSS، والارتفاع من الشبكة،
+   والرسم بمقاس المستطيل نفسه (والكاميرا بنسبته) فلا تُمطّ الصورة أبداً. */
+const stage = cv.parentElement, grid = document.getElementById('chars');
+let t0 = 0, pickW = 0, pickH = 0;
+function fitPick(){
+  if(!stage || !grid || !grid.offsetParent) return;
+  const h = Math.round(grid.getBoundingClientRect().height);
+  if(h < 40) return;
+  stage.style.aspectRatio = 'auto'; stage.style.alignSelf = 'flex-start'; stage.style.height = h + 'px';
+  /* حافته العليا عند حافة الشبكة العليا (العنوان فوق الشبكة لا بجانب المستطيل) */
+  stage.style.marginTop = '0px';
+  const dy = Math.round(grid.getBoundingClientRect().top - stage.getBoundingClientRect().top);
+  stage.style.marginTop = Math.max(0, dy) + 'px';
+  const w = Math.round(stage.clientWidth), ch = Math.round(stage.clientHeight);
+  if(w < 10 || ch < 10) return;
+  if(w !== pickW || ch !== pickH){ pickW = w; pickH = ch; PR.setSize(w, ch, false); cam.aspect = w / ch; cam.updateProjectionMatrix(); t0 = 0; }
+}
+if(window.ResizeObserver && grid){ const ro = new ResizeObserver(fitPick); ro.observe(grid); if(stage) ro.observe(stage); }
 function pv(now){
   requestAnimationFrame(pv);
   if(ov.style.display === 'none' || ov.classList.contains('hidden') || document.hidden || !cv.offsetParent) return;

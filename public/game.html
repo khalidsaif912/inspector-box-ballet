@@ -35,7 +35,8 @@
   });
 } catch(e){} })();
 </script>
-<script>/* نمط الغلاف قبل أول رسم (لا وميض): night افتراضي، day إن اختاره اللاعب */try{document.documentElement.dataset.cover=localStorage.getItem('acg_cover')==='day'?'day':'night'}catch(e){document.documentElement.dataset.cover='night'}</script>
+<script>/* نمط الغلاف قبل أول رسم (لا وميض): night افتراضي، day إن اختاره اللاعب */try{document.documentElement.dataset.cover=localStorage.getItem('acg_cover')==='day'?'day':'night'}catch(e){document.documentElement.dataset.cover='night'}
+/* شفافية لوحات الغلاف (0–80%): --cover-ga = عتامة اللوحات */try{var t=+localStorage.getItem('acg_cover_op');if(localStorage.getItem('acg_cover_op')!==null&&t>=0&&t<=80)document.documentElement.style.setProperty('--cover-ga',(1-t/100).toFixed(2))}catch(e){}</script>
 <link rel="stylesheet" href="game/game.css">
 <link rel="stylesheet" href="game/ui.css">
 <link rel="stylesheet" href="game/hud-dock.css">
@@ -248,10 +249,13 @@
 <span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>المؤثرات</span>
 <i class="vol-bars" aria-hidden="true"><b></b><b></b><b></b></i>
 </button>
+<div class="cover-row">
 <button class="setting-item" type="button" id="cover-theme" title="الوضع الليلي" aria-label="الوضع الليلي" aria-pressed="true">
 <span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>الوضع الليلي</span>
 <i class="toggle" aria-hidden="true"></i>
 </button>
+<input type="range" id="cover-op" class="cover-op" min="0" max="80" step="5" value="50" title="شفافية الغلاف" aria-label="شفافية الغلاف">
+</div>
 <button class="setting-item" type="button" data-tips-toggle title="الرسائل التعليمة" aria-label="الرسائل التعليمة" aria-pressed="true">
 <span class="setting-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>التعليمات</span>
 <i class="toggle" aria-hidden="true"></i>
