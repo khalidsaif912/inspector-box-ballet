@@ -274,8 +274,7 @@
     const I = ctx.inspector;
     if (I && I.active && d(I.x, I.z) < YIELD.inspector && front(I.x, I.z)) return { x: I.x, z: I.z };
     // عامل نقل البضائع (ext-clear.js) وعربته
-    const W = window.ExtClear && ExtClear.state;
-    if (W && W.shown && d(W.x, W.z) < 2.4 && front(W.x, W.z)) return { x: W.x, z: W.z };
+    for (const W of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state]) if (W && W.shown && d(W.x, W.z) < 2.4 && front(W.x, W.z)) return { x: W.x, z: W.z };
     // طرد ظهر على الأرض أمامه: يقف ثم يلتف حوله (كما يتفاداه اللاعب)
     if (typeof floorItemNear === "function") {
       const fx = Math.sin(S.yaw),

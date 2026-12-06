@@ -183,8 +183,7 @@
     if (st && st.shown && near(st.x, st.z)) return true;
     const rp = window.Reporter && Reporter.state; // «الفتّان» يدخل ويخرج من الباب نفسه
     if (rp && rp.shown && near(rp.x, rp.z)) return true;
-    const ec = window.ExtClear && ExtClear.state; // عامل إخلاء ممر الطفاية
-    if (ec && ec.shown && near(ec.x, ec.z)) return true;
+    for (const ec of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state]) if (ec && ec.shown && near(ec.x, ec.z)) return true; // عاملا الشحن
     return false;
   }
 

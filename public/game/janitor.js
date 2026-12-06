@@ -200,8 +200,7 @@
     if (c && c.shown) out.push({ x: c.x, z: c.z, r: 0.6, kind: "staff", moving: true });
     const r = window.Reporter && Reporter.state;
     if (r && r.shown) out.push({ x: r.x, z: r.z, r: 0.55, kind: "staff", moving: true });
-    const w = window.ExtClear && ExtClear.state; // عامل نقل البضائع وعربته
-    if (w && w.shown) out.push({ x: w.x, z: w.z, r: 1.1, kind: "staff", moving: true });
+    for (const w of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state]) if (w && w.shown) out.push({ x: w.x, z: w.z, r: 1.1, kind: "staff", moving: true }); // عاملا نقل البضائع وعربتاهما
     const hz = window.Hazards && Hazards.active;
     if (hz && hz.g) out.push({ x: hz.g.position.x, z: hz.g.position.z, r: 1.4, kind: "hazard", moving: false });
     const f = window.SmallFire && SmallFire.active && SmallFire.state && SmallFire.state.g;

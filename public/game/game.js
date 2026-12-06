@@ -2605,10 +2605,10 @@ if(inspector.active && inspector.g.visible) obs.push({x:inspector.g.position.x,z
 if(!FD.on) obs.push(gameRules.playerObstacle(px.x, px.z));
 /* وتتفادى أيضاً الموظفين (عامل الشحن وعربته، عامل النظافة، الموظف المتجول، الفتّان) والطرود الثقيلة على الأرض */
 const clerkMod = window.AmbientStaff;
-for(const w of [window.ExtClear && ExtClear.state, clerkMod && clerkMod.state, window.Reporter && Reporter.state, window.Janitor && Janitor.state]){
+for(const w of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state, clerkMod && clerkMod.state, window.Reporter && Reporter.state, window.Janitor && Janitor.state]){
   if(w && w.shown && isFinite(w.x) && isFinite(w.z)) obs.push({x:w.x, z:w.z, r:.75});
 }
-{ const ec = window.ExtClear && ExtClear.state;
+for(const ec of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state]){   // عاملا الشحن وعربتاهما
   if(ec && ec.shown && ec.jackOn && ec.jack){ const jp = ec.jack.getWorldPosition(new THREE.Vector3()); obs.push({x:jp.x, z:jp.z, r:1.3}); } }
 for(const it of items){
   if(!it.m || !it.data || !it.data.isHeavy || it.st==='held' || it.st==='lifting' || it.st==='belt' || it.m.position.y>1.6) continue;
@@ -5861,7 +5861,7 @@ return null;
 /* ما يظهر فجأة على الأرض (طرد ثقيل أو جسم غريب) لا يظهر فوق اللاعب أو فوق موظف: يُزاح جانباً */
 function awayFromCrew(x, z, r = 1.1){
 const people = [{x: px.x, z: px.z}];
-for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
+for(const w of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
   if(w && w.shown && isFinite(w.x) && isFinite(w.z)) people.push(w);
 }
 if(inspector.active && inspector.g.visible) people.push({x: inspector.g.position.x, z: inspector.g.position.z});
@@ -5885,7 +5885,7 @@ const CREW_MIN = 1.45, CREW_K = 3.4;
 function spreadCrew(dt){
 if(!(dt > 0)) return;
 const crew = [];
-for(const w of [window.ExtClear && ExtClear.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
+for(const w of [window.ExtClear && ExtClear.state, window.ExtClear2 && ExtClear2.state, window.AmbientStaff && AmbientStaff.state, window.Janitor && Janitor.state, window.Reporter && Reporter.state]){
   if(w && w.shown && isFinite(w.x) && isFinite(w.z)) crew.push(w);
 }
 /* لا يقف موظف داخل طرد: يُدفع خارجه، والطرد الخفيف يُزاح قليلاً كما يفعل اللاعب */
@@ -5940,6 +5940,7 @@ const CREW_STAND = new Set(['sweep', 'pick', 'wave', 'wait', 'pause', 'react', '
 function crewList(){
 return [
   { w: window.ExtClear && ExtClear.state, m: window.ExtClear, p: 3 },
+  { w: window.ExtClear2 && ExtClear2.state, m: window.ExtClear2, p: 2.5 },   // العامل الثاني يفسح للأول
   { w: window.AmbientStaff && AmbientStaff.state, m: window.AmbientStaff, p: 2 },
   { w: window.Janitor && Janitor.state, m: window.Janitor, p: 1 },
   { w: window.Reporter && Reporter.state, m: window.Reporter, p: 0 },
