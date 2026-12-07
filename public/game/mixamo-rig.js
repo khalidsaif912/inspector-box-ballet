@@ -186,9 +186,9 @@
               e.b.quaternion.multiply(fgQ);
             });
           }
-          function applyCarryIK(k) {
+          function applyCarryIK(k, T) {
             ikSetup(); if (!ikR || k < 0.01) return;
-            var T = ikTargets();
+            T = T || ikTargets();
             var saved = [ikR.L.up, ikR.L.fo, ikR.R.up, ikR.R.fo].map(function (b) { return b.quaternion.clone(); });
             root.updateMatrixWorld(true);
             [[ikR.L, 1], [ikR.R, -1]].forEach(function (e) {
@@ -289,6 +289,12 @@
               if (cIK) {
                 ikK += ((p.held && !p.sit ? 1 : 0) - ikK) * Math.min(1, dt * 10);
                 applyCarryIK(ikK);
+                /* الجلوس في الرافعة (opts.sitIK): الكفّان على المقود بـ IK بدل زوايا sitCfg الثابتة، التي تفرد ذراعي
+                   مجسّم Meshy (لاعب كرة القدم) إلى الجانبين «كأنه يطير» لأن محاور عظامه تختلف عن Mixamo */
+                if (p.sit && opts.sitIK) {
+                  ikSetup();
+                  if (ikR) applyCarryIK(1, { y: ikR.sy - opts.sitIK.drop * ikR.len, f: opts.sitIK.fwd * ikR.len, hw: opts.sitIK.half });
+                }
               }
               if (carryB.length) {
                 carryK += ((p.held && !p.sit && !(cA.idleOnly && cur === 'carry_jog') ? 1 : 0) - carryK) * Math.min(1, dt * 10);

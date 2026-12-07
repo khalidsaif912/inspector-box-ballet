@@ -329,3 +329,14 @@ describe("Game assets and shared rules", () => {
     expect(act).toBeGreaterThan(hint);
   });
 });
+
+describe("footballer drives with his hands on the wheel", () => {
+  const rig = readFileSync("public/game/mixamo-rig.js", "utf8");
+  it("uses IK to put both hands on the steering wheel while seated (not the fixed sitCfg angles)", () => {
+    expect(game).toContain("sitIK: { drop: 0.55, fwd: 0.6, half: 0.2 }");
+    expect(rig).toContain("if (p.sit && opts.sitIK) {");
+    expect(rig).toContain(
+      "applyCarryIK(1, { y: ikR.sy - opts.sitIK.drop * ikR.len, f: opts.sitIK.fwd * ikR.len, hw: opts.sitIK.half });",
+    );
+  });
+});
