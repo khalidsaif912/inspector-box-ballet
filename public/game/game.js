@@ -2198,7 +2198,9 @@ demo.truck=true;truckState=gameRules.reset();truckState.trips=1;truckState.elaps
 /* جولة حية دون إيقاف سير اللعبة */
 showIntro(I18N.T('<b class="t">🚜 الرافعة الشوكية</b>تُسقط أجساماً غريبة (FOD)؛ اجمعها وضعها في الصندوق الأحمر.<small>جولة تدريبية مباشرة — انتبه أثناء العمل!</small>', '<b class="t">🚜 Forklift Operating</b>Drops foreign objects (FOD); collect them and put them in the red bin.<small>Live training round — stay alert!</small>'), 4500, false);
 }
-const beltSpeed=()=> gameRules.layout.beltSpeed(stage, feverT > 0) * (window.Prog ? Prog.beltK() : 1) * (OVL() ? gameRules.economy.overload.belt : 1);
+/* جولة التفتيش قبل الوردية (hazards.js): الحزام متوقف، لا طرود، والساعة والأحداث متجمدة */
+const sweepOn = () => !!(window.Hazards && Hazards.sweeping);
+const beltSpeed=()=> sweepOn() ? 0 : gameRules.layout.beltSpeed(stage, feverT > 0) * (window.Prog ? Prog.beltK() : 1) * (OVL() ? gameRules.economy.overload.belt : 1);
 /* الإرهاق وضغط الذروة (قواعدهما في gameRules.economy) */
 const OVL = () => gameRules.economy.isOverload(score);
 function tGain(base){ const g = gameRules.economy.timeGain(base, score); time += g; return g; }
@@ -6201,7 +6203,7 @@ crewUnstick(liveDt);
 if(run) updateShips(dt);
 updateFreezer(dt);
 if(run && !fire.keypad){
-if(!fire.active && !STUDY.on && !jam.active && (stage>=3 || demo.truck)) updateTruck(dt);
+if(!fire.active && !STUDY.on && !jam.active && !sweepOn() && (stage>=3 || demo.truck)) updateTruck(dt);
 const sprintOn = !held && !!(key.ShiftLeft || key.ShiftRight);
 const sprintK = (dashT > 0 ? dashCfg().k : 1) * (feverT > 0 ? FEVER_BOOST : 1) * (sprintOn ? 1.35 : 1);
 const spd = liftAnim.active ? 0 : (held ? PLAYER_SPD.held : PLAYER_SPD.walk) * gameRules.movementMultiplier(fearT) * sprintK * (window.Prog ? Prog.walkK() : 1);
@@ -6245,7 +6247,7 @@ if(!FD.on) anim(dt, liftAnim.active ? 0 : animSpd, vx, vz);
 FD.near = !FD.on && FD.left > 0 && Math.hypot(px.x - fk.position.x, px.z - fk.position.z) < 4.2;
 uldStationTick(dt);
 /* المراجعة أمام اللوحة تجمّد ساعة الوردية والأحداث كلها */
-if(!fire.keypad && !STUDY.on && !jam.active && !(window.SmallFire && SmallFire.clockFrozen && SmallFire.clockFrozen())){ time -= dt; evt.t += dt; }   // الإنذار لا يجمّد الوقت؛ يتوقف فقط أثناء إدخال الرقم
+if(!fire.keypad && !STUDY.on && !jam.active && !sweepOn() && !(window.SmallFire && SmallFire.clockFrozen && SmallFire.clockFrozen())){ time -= dt; evt.t += dt; }   // الإنذار لا يجمّد الوقت؛ يتوقف فقط أثناء إدخال الرقم
 if(time <= 20){
 warnTicker += dt;
 if(warnTicker > 1){ snd('warn'); warnTicker = 0; }
@@ -6253,20 +6255,20 @@ if(warnTicker > 1){ snd('warn'); warnTicker = 0; }
 if(time <= 0){ time = 0; hud(); end(); }
 if(!fire.active && !fire.done && evt.t >= evt.fireAt && fireSafe()) startFireDrill();
 if(quizDue() && quizSafe()) quizOpen();
-if(stage===1){
+if(stage===1 && !sweepOn()){
 if(!demo.inspDone){ if(!demo.insp && (score >= 20 || time <= SHIFT_TIME - 10) && !fire.active && !caoQ.active && !inspector.active && !items.some(i => i.data.cao && !i.caoChecked)) startInspDemo(); }
 else if(!demo.truckDone && !demo.truck){
 demo.truckIn = Math.max(0, demo.truckIn - dt);
 if(demo.truckIn <= 0) startTruckDemo();
 }
 }
-if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.active && !fire.keypad && !STUDY.on && !jam.active && !(window.SmallFire && SmallFire.active)){   // لا طرود جديدة أثناء الحريق الصغير
+if(stage<4 && score >= STAGE_AT[stage+1]) setStage(gameRules.layout.stageForScore(stage, score));if(!fire.active && !fire.keypad && !STUDY.on && !sweepOn() && !jam.active && !(window.SmallFire && SmallFire.active)){   // لا طرود جديدة أثناء الحريق الصغير
 spawnT -= dt;
 if(spawnT <= 0){
 if(spawn() === false) spawnT = .25; else spawnT = BREATH_SPAWN[stage] * (OVL() ? gameRules.economy.overload.spawn : 1);
 }
 }
-if(stage >= 2 && !fire.active && !STUDY.on && !jam.active){
+if(stage >= 2 && !fire.active && !STUDY.on && !jam.active && !sweepOn()){
 rushT -= dt;
 if(rushT <= 0){
 rushT = RUSH_EVERY; rushN = RUSH_COUNT; rushDelay = 0;

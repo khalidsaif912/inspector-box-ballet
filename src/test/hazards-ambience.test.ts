@@ -29,8 +29,9 @@ describe("spot the violation", () => {
   it("never deducts more than the player has and does not punish wrong taps", () => {
     expect(hz).toContain("Math.min(score, MISS)");
     expect(hz).toContain("Math.min(score, INSP_FINE)");
-    // خصمان فقط: فوات المخالفة، وغرامة المفتش — لا خصم على النقر الخاطئ
-    expect(hz.match(/score -=/g)).toHaveLength(2);
+    expect(hz).toContain("Math.min(score, SWEEP.MISS)");
+    // ثلاثة خصومات فقط: فوات المخالفة، وغرامة المفتش، وفوات مخالفة في جولة التفتيش — لا خصم على النقر الخاطئ
+    expect(hz.match(/score -=/g)).toHaveLength(3);
   });
 
   it("checks the tap before the pickup click and only while the game runs", () => {
@@ -40,6 +41,59 @@ describe("spot the violation", () => {
 
   it("shows its chip in the notice lane", () => {
     expect(lane).toContain('{ sel: "#hazard-chip" }');
+  });
+});
+
+describe("pre-shift safety walk", () => {
+  const NEW = [
+    "dgmix",
+    "nolabel",
+    "lithium",
+    "caopax",
+    "forks",
+    "brokenpallet",
+    "nonet",
+    "jack",
+    "exit",
+    "panel",
+    "heater",
+    "cable",
+    "knife",
+    "ppe",
+    "reefer",
+  ];
+
+  it("adds fifteen new violations, each with an Arabic and English lesson and a short name", () => {
+    for (const k of NEW) expect(hz, k).toContain("    " + k + ": {");
+    expect(hz.match(/\bar: "/g)!.length).toBeGreaterThanOrEqual(21);
+    expect(hz.match(/\ben: "/g)!.length).toBeGreaterThanOrEqual(21);
+    expect(hz.split("short: [").length - 1).toBeGreaterThanOrEqual(21);
+  });
+
+  it("uses the agreed rules: 5 random different violations, 60s, +100 for all, −10 per miss", () => {
+    expect(hz).toContain(
+      "const SWEEP = { N: 5, DUR: 60, HINT: 40, MISS: 10, ALL: 100, REVEAL: 4 };",
+    );
+    expect(hz).toContain("const kinds = shuffle(ORDER.slice());"); // كل نوع مرة واحدة فقط في الجولة
+  });
+
+  it("does not count against the shift: belt, parcels, rush, clock and the small fire wait", () => {
+    expect(game).toContain("const sweepOn = () => !!(window.Hazards && Hazards.sweeping);");
+    expect(game).toContain("const beltSpeed=()=> sweepOn() ? 0 :");
+    expect(game).toMatch(/!sweepOn\(\) && !\(window\.SmallFire && SmallFire\.clockFrozen/);
+    expect(game).toContain(
+      "!STUDY.on && !sweepOn() && !jam.active && !(window.SmallFire && SmallFire.active)){",
+    );
+    expect(game).toContain("!jam.active && !sweepOn()){\nrushT -= dt;");
+    expect(game).toContain("!sweepOn() && (stage>=3 || demo.truck)) updateTruck(dt);");
+    expect(game).toContain("if(stage===1 && !sweepOn()){");
+    const fire = readFileSync("public/game/small-fire.js", "utf8");
+    expect(fire).toContain("if (!(window.Hazards && Hazards.sweeping)) F.clock += dt;");
+  });
+
+  it("lets the player skip the walk with no penalty", () => {
+    expect(hz).toContain('if (SW.on) finishSweep("skip");');
+    expect(hz).toContain('if (why === "skip") missed.forEach(drop);');
   });
 });
 
@@ -84,6 +138,7 @@ describe("wiring", () => {
       "Hazards.inspectorSaw",
       "Hazards.near",
       "Hazards.reset",
+      "Hazards.sweeping",
       "Hazards.update",
     ]);
     // Ambience.cover: day/night of the warehouse behind the cover only (never during a shift)

@@ -751,7 +751,7 @@
     animate(dt, now);
     if (V && F.on && !F.out) V.smoke.material.opacity = 0.8;
     if (dt <= 0) return;
-    F.clock += dt;
+    if (!(window.Hazards && Hazards.sweeping)) F.clock += dt; // موعد الحريق لا يمضي أثناء جولة التفتيش
     bell(F.on && !F.out, dt);
 
     // الموعد: مرة واحدة في الوردية باحتمال CHANCE
