@@ -1004,3 +1004,4 @@ text-shadow:0 0 14px rgba(255,90,200,.9),0 3px 0 rgba(80,0,60,.7);display:flex;f
 #rules.ov{justify-content:flex-start}
 #rules.ov>:first-child{margin-top:auto}
 #rules.ov>:last-child{margin-bottom:auto}
+#tmbox.crit{background:linear-gradient(180deg,#e53935,#8e1111);border-color:#fff;animation:pulse .5s infinite alternate}

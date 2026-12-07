@@ -72,9 +72,9 @@ describe("pre-shift safety walk", () => {
 
   it("uses the agreed rules: 5 random different violations, 60s, +100 for all, −10 per miss", () => {
     expect(hz).toContain(
-      "const SWEEP = { N: 5, DUR: 60, HINT: 40, MISS: 10, ALL: 100, REVEAL: 4 };",
+      "const SWEEP = { N: 5, DUR: 60, HINT: 40, MISS: 10, ALL: 100, REVEAL: 4, LOW: 10 };",
     );
-    expect(hz).toContain("const kinds = shuffle(ORDER.slice());"); // كل نوع مرة واحدة فقط في الجولة
+    expect(hz).toContain("const kinds = shuffle(ORDER.slice())"); // كل نوع مرة واحدة فقط في الجولة
   });
 
   it("does not count against the shift: belt, parcels, rush, clock and the small fire wait", () => {
@@ -192,5 +192,32 @@ describe("forklift lesson and bulletin freeze (v269)", () => {
   });
   it("the player stands still (idle) while a safety bulletin is open", () => {
     expect(g).toContain("if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) animVel = 0;");
+  });
+});
+
+describe("sweep variety: fewer parcels, animals, muster point, red countdown (v270)", () => {
+  const h = readFileSync("public/game/hazards.js", "utf8");
+  const g = readFileSync("public/game/game.js", "utf8");
+  it("caps parcel violations at two per walk and weights the new kinds", () => {
+    expect(h).toContain("const PARCEL_MAX = 2;");
+    expect(h).toContain("if (PARCEL[kind] && parcels >= PARCEL_MAX) continue;");
+    expect(h).toContain("const WEIGHT = { avi: 2, stray: 2, muster: 1.5, dgmix: 1.5 };");
+  });
+  it("adds a misplaced AVI kennel, a sitting stray cat/dog and a blocked muster point", () => {
+    for (const k of ["avi: {", "stray: {", "muster: {"]) expect(h).toContain(k);
+    expect(h).toContain("/Sit$/.test(c.name)");
+    expect(h).toContain('const MUSTER = { id: "muster", x: 31, z: 3.2 };');
+  });
+  it("hides the incompatible DG pair inside one of the three DG containers or the muster point", () => {
+    expect(h).toContain(
+      'const DG_ZONES = [{ id: "dg1", x: 9.5 }, { id: "dg2", x: 14.1 }, { id: "dg3", x: 18.7 }];',
+    );
+    expect(h).toContain('lane: "dg",');
+  });
+  it("turns the walk timer and the shift clock red with a tick in the last 10 seconds", () => {
+    expect(h).toContain('snd(left <= 5 ? "crit" : "warn");');
+    expect(h).toContain('class="sw-low"');
+    expect(g).toContain("$('tmbox').classList.toggle('crit', time > 0 && time <= 10);");
+    expect(g).toContain("snd(ts <= 5 ? 'crit' : 'warn');");
   });
 });

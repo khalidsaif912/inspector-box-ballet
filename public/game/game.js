@@ -268,6 +268,7 @@ crit:[[1200,.05],[900,.05],[1200,.05]],
 gate:[[392,.1],[523,.1],[659,.1],[784,.18],[1047,.24]],
 warp:[[1047,.05],[784,.05],[1047,.05],[1319,.06],[1568,.08],[2093,.26]]
 };
+let lowTick = 0;   // آخر ثانية دُقّ لها في العدّ التنازلي للوردية
 function snd(type, pitch=1){
 if(!soundEnabled || !actx || !retroCues[type] || document.hidden) return;
 let at = actx.currentTime;
@@ -2839,6 +2840,7 @@ if(stkOn) $('stkbar').style.width = Math.max(0, Math.min(100, (streakT / streakW
 const tsec = Math.max(0, Math.ceil(time));
 $('tm').textContent = String(Math.floor(tsec/60)).padStart(2,'0') + ':' + String(tsec%60).padStart(2,'0');
 $('tmbox').classList.toggle('urgent', time <= 20);
+$('tmbox').classList.toggle('crit', time > 0 && time <= 10);   // آخر 10 ثوانٍ: أحمر صريح نابض
 { const per = gameRules.economy.timeGain(3, score), b = $('tmbox');
   b.dataset.fat = per < 3 ? '+' + per : ''; b.classList.toggle('fat', per < 3); b.classList.toggle('ovl', OVL());
   b.title = per < 3 ? I18N.T('الإرهاق: كل طرد صحيح يضيف +' + per + ' ث', 'Fatigue: each correct parcel adds +' + per + 's') : '';
@@ -6308,6 +6310,8 @@ FD.near = !FD.on && FD.left > 0 && Math.hypot(px.x - fk.position.x, px.z - fk.po
 uldStationTick(dt);
 /* المراجعة أمام اللوحة تجمّد ساعة الوردية والأحداث كلها */
 if(!fire.keypad && !STUDY.on && !jam.active && !sweepOn() && !(window.SmallFire && SmallFire.clockFrozen && SmallFire.clockFrozen())){ time -= dt; evt.t += dt; }   // الإنذار لا يجمّد الوقت؛ يتوقف فقط أثناء إدخال الرقم
+/* آخر 10 ثوانٍ من الوردية: الساعة حمراء نابضة (hud) مع دقّة كل ثانية، أحدّ في آخر 5 */
+if(time > 0 && time <= 10){ const ts = Math.ceil(time); if(ts !== lowTick){ lowTick = ts; snd(ts <= 5 ? 'crit' : 'warn'); } } else lowTick = 0;
 if(time <= 20){
 warnTicker += dt;
 if(warnTicker > 1){ snd('warn'); warnTicker = 0; }

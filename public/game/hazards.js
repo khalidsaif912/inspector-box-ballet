@@ -483,6 +483,19 @@
     { id: "h-belt3", x: 15.5, z: 9.3 },
     { id: "h-frontR", x: 20.2, z: 8.4 },
   ];
+  /* المواد الخطرة المتعارضة تُخفى داخل إحدى حاويات المواد الخطرة الثلاث (حيث «يُتوقع» وجودها فلا تلفت النظر)،
+     أو في منطقة التجمع — لا على منصة ظاهرة وسط الأرض */
+  const DG_ZONES = [{ id: "dg1", x: 9.5 }, { id: "dg2", x: 14.1 }, { id: "dg3", x: 18.7 }];
+  const MUSTER = { id: "muster", x: 31, z: 3.2 };
+  function dgSpot(used) {
+    const opts = DG_ZONES.filter((d) => !used.has(d.id)).map((d) => ({ id: d.id, x: d.x + rnd(-1.1, 1.1), z: rnd(-10.1, -7.6), ry: rnd(-0.25, 0.25) }));
+    if (!used.has(MUSTER.id)) opts.push({ id: MUSTER.id, x: MUSTER.x + rnd(-0.9, 0.9), z: MUSTER.z + rnd(-0.7, 0.7), ry: rnd(-0.4, 0.4) });
+    return opts.length ? opts[Math.floor(Math.random() * opts.length)] : null;
+  }
+  /* قفص الحيوانات الحية في مكان خاطئ: أمام حاويات المواد الخطرة أو في ممر الرافعة */
+  function aviSpot() {
+    return Math.random() < 0.5 ? { x: rnd(9, 19), z: rnd(-4.9, -4.3), ry: rnd(-0.3, 0.3) } : null;
+  }
   const HIDE_CHANCE = 0.6; // للأنواع القابلة للإخفاء (hide: true): نسبة ظهورها في مكان غير مألوف
   const WALL_SPOTS = [
     { id: "R", x: 34.68, z: 1.5, ry: -Math.PI / 2, wall: true },
@@ -703,12 +716,13 @@
       ar: "مواد خطرة متعارضة متلاصقة: سائل قابل للاشتعال (الفئة 3) بجانب مادة مؤكسدة (5.1). المؤكسد يغذّي النار، فيجب فصلهما حسب جدول الفصل.",
       en: "Incompatible dangerous goods side by side: a flammable liquid (Class 3) next to an oxidiser (5.1). The oxidiser feeds a fire, so segregate them per the chart.",
       short: ["مواد خطرة متعارضة", "Incompatible DG"],
+      lane: "dg",
       build(g) {
         const M = mats();
-        palletBase(g);
-        mesh(BOX(), lbl(M.flam), -0.34, 0.43, 0, g);
-        mesh(BOX(), lbl(M.oxi), 0.34, 0.43, 0.03, g).rotation.y = -0.06;
-        return 1.2;
+        // طردان عاديان متلاصقان على الأرض كأي تخزين — لا منصة ولا ما يلفت النظر؛ الخطأ في الملصقين فقط
+        mesh(BOX(), lbl(M.flam), -0.34, 0.25, 0, g).rotation.y = 0.05;
+        mesh(BOX(), lbl(M.oxi), 0.34, 0.25, 0.03, g).rotation.y = -0.06;
+        return 1.1;
       },
     },
     nolabel: {
@@ -1037,7 +1051,89 @@
         return 1.6;
       },
     },
+
+    /* ===== v270: أقل طروداً وأكثر تنوعاً — حيوانات · منطقة التجمع ===== */
+    avi: {
+      fix: "move",
+      lane: "avi",
+      ar: "قفص حيوان حي (AVI) متروك في مكان خاطئ: بجانب المواد الخطرة أو في طريق الرافعة. الحيوانات الحية تُحفظ في منطقة هادئة مهوّاة بعيداً عن المواد الخطرة والضجيج.",
+      en: "A live-animal (AVI) kennel left in the wrong place: beside dangerous goods or in the forklift route. Live animals are kept in a quiet, ventilated area away from dangerous goods and noise.",
+      short: ["قفص حيوان في مكان خاطئ", "Animal kennel misplaced"],
+      build(g) {
+        const M = mats();
+        if (!M.avi) {
+          M.avi = std({ map: tex(256, 128, (c, w, h) => { c.fillStyle = "#f57c00"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = "900 34px system-ui,sans-serif"; c.textAlign = "center"; c.fillText("LIVE ANIMALS", w / 2, 48); c.font = "900 40px system-ui,sans-serif"; c.fillText("🐾 AVI", w / 2, 104); }) });
+          M.kennel = std({ color: 0xd8cfb8, roughness: 0.55 });
+          M.kgrid = std({ map: tex(128, 128, (c, w, h) => { c.fillStyle = "#1b1f24"; c.fillRect(0, 0, w, h); c.strokeStyle = "#cfd8dc"; c.lineWidth = 7; for (let i = 8; i < w; i += 20) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } }), metalness: 0.4 });
+        }
+        const k = M.kennel;
+        mesh(new THREE.BoxGeometry(1.05, 0.78, 0.8), [k, k, k, k, M.kgrid, k], 0, 0.42, 0, g);
+        mesh(new THREE.BoxGeometry(1.12, 0.06, 0.86), k, 0, 0.84, 0, g);
+        mesh(new THREE.BoxGeometry(0.34, 0.06, 0.06), M.dark, 0, 0.92, 0, g);
+        const tag = mesh(new THREE.PlaneGeometry(0.5, 0.25), M.avi, 0.53, 0.5, 0, g);
+        tag.rotation.y = Math.PI / 2;
+        const top = mesh(new THREE.PlaneGeometry(0.5, 0.25), M.avi, 0, 0.875, 0.1, g);
+        top.rotation.x = -Math.PI / 2;
+        return 1.2;
+      },
+    },
+    stray: {
+      fix: "auto",
+      hide: true,
+      ar: "حيوان سائب جالس في المستودع: قد يعبر أمام الرافعة أو يعضّ أحداً أو يلوّث الشحنات. أبلغ ليُمسك ويُوضع في قفص.",
+      en: "A stray animal sitting in the warehouse: it could dart in front of the forklift, bite someone or soil the cargo. Report it so it is caught and caged.",
+      short: ["حيوان سائب", "Stray animal"],
+      build(g) {
+        const pick = STRAYS[Math.floor(Math.random() * STRAYS.length)];
+        if (THREE.GLTFLoader)
+          new THREE.GLTFLoader().load("game/models/" + pick[0] + ".glb", (gl) => {
+            const m = gl.scene;
+            m.updateMatrixWorld(true);
+            const bb = new THREE.Box3().setFromObject(m);
+            m.scale.setScalar(pick[1] / Math.max(0.01, bb.max.y - bb.min.y));
+            m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+            g.add(m);
+            const clip = (gl.animations || []).find((c) => /Sit$/.test(c.name)) || (gl.animations || []).find((c) => /Idle$/.test(c.name));
+            if (clip) {
+              const mix = new THREE.AnimationMixer(m);
+              mix.clipAction(clip).play();
+              g.userData.mix = mix;
+            }
+          });
+        return 0.9;
+      },
+    },
+    muster: {
+      fix: "auto",
+      lane: "muster",
+      ar: "منطقة التجمع مسدودة: منصات فارغة وعربة متروكة فوق نقطة التجمع. في حالات الطوارئ يجب أن تبقى خالية ليتجمع فيها العاملون ويُعدّوا.",
+      en: "Muster point blocked: empty pallets and an abandoned trolley on the assembly point. In an emergency it must be clear so staff can gather and be counted.",
+      short: ["منطقة التجمع مسدودة", "Muster point blocked"],
+      build(g) {
+        const M = mats();
+        for (let i = 0; i < 4; i++) {
+          const p = new THREE.Group();
+          p.position.set(-0.55, i * 0.2, 0);
+          p.rotation.y = (i % 2 ? 0.12 : -0.08);
+          g.add(p);
+          palletBase(p);
+        }
+        mesh(new THREE.BoxGeometry(1.1, 0.06, 0.7), M.metal, 0.9, 0.32, 0.4, g);
+        mesh(new THREE.BoxGeometry(0.05, 0.9, 0.7), M.metal, 1.42, 0.75, 0.4, g);
+        wheel(0.09, 0.05, 0.5, 0.09, 0.1, g);
+        wheel(0.09, 0.05, 0.5, 0.09, 0.7, g);
+        wheel(0.09, 0.05, 1.3, 0.09, 0.1, g);
+        wheel(0.09, 0.05, 1.3, 0.09, 0.7, g);
+        return 1.7;
+      },
+    },
   };
+  /* القطط والكلاب الحقيقية (مجسّمات progress-game) بارتفاع موحّد */
+  const STRAYS = [["cats/orange-tabby", 0.62], ["cats/black-cat", 0.62], ["cats/tuxedo", 0.62], ["dogs/golden-retriever", 1.05], ["dogs/corgi", 0.8], ["dogs/dalmatian", 1.05]];
+  /* الطرود (صناديق كرتون) لا تتجاوز اثنين من مخالفات الجولة الخمس — والباقي معدات وحيوانات وطوارئ */
+  const PARCEL = { stack: 1, upside: 1, leak: 1, walkway: 1, ext: 1, dgmix: 1, nolabel: 1, lithium: 1, caopax: 1 };
+  const PARCEL_MAX = 2;
+  const WEIGHT = { avi: 2, stray: 2, muster: 1.5, dgmix: 1.5 }; // ما طلبه المستخدم يظهر أكثر قليلاً
   const ORDER = Object.keys(KINDS);
 
   /* ---------- الحالة ---------- */
@@ -1069,6 +1165,14 @@
       const s = WALL_SPOTS.filter((w) => K.walls.indexOf(w.id) >= 0 && Math.abs(w.x - px.x) < 14);
       return s.length ? s[Math.floor(Math.random() * s.length)] : null;
     }
+    if (K.lane === "dg" || K.lane === "muster") {
+      const p = K.lane === "dg" ? dgSpot(new Set()) : { x: MUSTER.x + rnd(-0.6, 0.6), z: MUSTER.z + rnd(-0.5, 0.5), ry: rnd(-0.4, 0.4) };
+      return p && Math.abs(p.x - px.x) < 14 && Math.hypot(p.x - px.x, p.z - px.z) > 3 ? p : null;
+    }
+    if (K.lane === "avi") {
+      const p = aviSpot();
+      if (p) return Math.abs(p.x - px.x) < 14 && Math.hypot(p.x - px.x, p.z - px.z) > 3 ? p : null;
+    }
     if (K.lane === "ext") {
       if (window.ExtClear) return null; // درس «ممر الطفاية المسدود» في ext-clear.js يحل محل هذه المخالفة: لا صناديق أخرى فوق المنطقة المخططة
       const s = EXT_SPOTS.filter((p) => Math.abs(p.x - px.x) < 12);
@@ -1078,7 +1182,7 @@
     }
     for (let tries = 0; tries < 24; tries++) {
       const x = Math.max(-28, Math.min(28, px.x + rnd(-11, 11)));
-      const z = K.lane === "zebra" ? rnd(1.9, 3.1) : K.lane === "fork" ? rnd(5.4, 6.4) : rnd(-3.4, 5.6);
+      const z = K.lane === "zebra" ? rnd(1.9, 3.1) : K.lane === "fork" || K.lane === "avi" ? rnd(5.4, 6.4) : rnd(-3.4, 5.6);
       if (Math.hypot(x - px.x, z - px.z) < 4) continue;
       if (z - px.z > 3.4 || px.z - z > 7) continue; // داخل الكادر: الكاميرا خلف اللاعب وتنظر إلى الأمام
       if (typeof fk !== "undefined" && Math.hypot(x - fk.position.x, z - fk.position.z) < 4.5) continue;
@@ -1220,8 +1324,8 @@
   }
 
   /* ---------- جولة التفتيش قبل تشغيل الحزام ---------- */
-  const SWEEP = { N: 5, DUR: 60, HINT: 40, MISS: 10, ALL: 100, REVEAL: 4 };
-  const SW = { pending: true, on: false, t: 0, wait: 0, items: [], reveal: null, revealT: 0, ui: null };
+  const SWEEP = { N: 5, DUR: 60, HINT: 40, MISS: 10, ALL: 100, REVEAL: 4, LOW: 10 };
+  const SW = { pending: true, on: false, t: 0, wait: 0, items: [], reveal: null, revealT: 0, ui: null, tick: 0 };
   let checkMat = null;
   const checkSprite = () => {
     if (!checkMat)
@@ -1268,6 +1372,15 @@
       return w;
     }
     if (K.lane === "ext") return spotFor(kind);
+    if (K.lane === "dg" || K.lane === "muster") {
+      const p = K.lane === "dg" ? dgSpot(walls) : walls.has(MUSTER.id) ? null : { id: MUSTER.id, x: MUSTER.x + rnd(-0.6, 0.6), z: MUSTER.z + rnd(-0.5, 0.5), ry: rnd(-0.4, 0.4) };
+      if (p) walls.add(p.id);
+      return p;
+    }
+    if (K.lane === "avi") {
+      const p = aviSpot();
+      if (p && !placed.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 4.5)) return p;
+    }
     // مكان غير مألوف: دائماً لـ FOD، وبنسبة HIDE_CHANCE للأنواع القابلة للإخفاء (لا كلها في أماكن سهلة)
     if (K.lane === "hidden" || (K.hide && Math.random() < HIDE_CHANCE)) {
       const s = HIDDEN_SPOTS.filter((h) => !walls.has(h.id) && !placed.some((q) => Math.hypot(h.x - q.x, h.z - q.z) < 4.5));
@@ -1280,7 +1393,7 @@
     }
     for (let tries = 0; tries < 40; tries++) {
       const x = rnd(-23, 25.5);
-      const z = K.lane === "zebra" ? rnd(1.9, 3.1) : K.lane === "fork" ? rnd(5.4, 6.4) : rnd(-3.4, 5.6);
+      const z = K.lane === "zebra" ? rnd(1.9, 3.1) : K.lane === "fork" || K.lane === "avi" ? rnd(5.4, 6.4) : rnd(-3.4, 5.6);
       if (Math.hypot(x - px.x, z - px.z) < 4) continue;
       if (placed.some((q) => Math.hypot(x - q.x, z - q.z) < 5.5)) continue;
       if (typeof fk !== "undefined" && Math.hypot(x - fk.position.x, z - fk.position.z) < 4.5) continue;
@@ -1311,20 +1424,37 @@
   function sweepText() {
     if (!SW.ui) return;
     const n = SW.items.filter((c) => c.found).length;
+    const left = Math.max(0, Math.ceil(SWEEP.DUR - SW.t));
     SW.ui.innerHTML =
       "🔦 " + T("جولة تفتيش قبل تشغيل الحزام — المخالفات: ", "Pre-shift safety walk — violations: ") +
-      "<b>" + n + "/" + SW.items.length + "</b> · <b>" + Math.max(0, Math.ceil(SWEEP.DUR - SW.t)) + T(" ث", "s") + "</b>";
+      "<b>" + n + "/" + SW.items.length + "</b> · " +
+      (left <= SWEEP.LOW
+        ? '<b class="sw-low" style="color:#fff;background:#e53935;padding:0 7px;border-radius:7px;display:inline-block;animation:pulse .5s infinite alternate">⏱ ' + left + T(" ث", "s") + "</b>"
+        : "<b>" + left + T(" ث", "s") + "</b>");
+    // آخر 10 ثوانٍ: الوقت بالأحمر مع دقّة كل ثانية (أحدّ في آخر 5)
+    if (left <= SWEEP.LOW && left > 0 && left !== SW.tick) {
+      SW.tick = left;
+      snd(left <= 5 ? "crit" : "warn");
+    }
   }
   function startSweep() {
     SW.pending = false;
+    SW.tick = 0;
     const placed = [];
     const walls = new Set();
-    const kinds = shuffle(ORDER.slice());
+    // ترتيب عشوائي موزون (Efraimidis–Spirakis): الأوزان الأعلى تتقدم غالباً
+    const kinds = shuffle(ORDER.slice())
+      .map((k) => [k, Math.pow(Math.random(), 1 / (WEIGHT[k] || 1))])
+      .sort((a, b) => b[1] - a[1])
+      .map((e) => e[0]);
+    let parcels = 0;
     for (const kind of kinds) {
       if (SW.items.length >= SWEEP.N) break;
+      if (PARCEL[kind] && parcels >= PARCEL_MAX) continue;
       const p = sweepSpot(kind, placed, walls);
       if (!p) continue;
       placed.push(p);
+      if (PARCEL[kind]) parcels++;
       SW.items.push(make(kind, p));
     }
     if (!SW.items.length) return;
@@ -1495,6 +1625,8 @@
   function update(dt) {
     if (typeof S === "undefined") return;
     buildExtinguishers();
+    // الحيوان السائب الجالس: يتنفس ويتلفت بمقطع Sit (يتوقف مع تجميد اللعبة)
+    if (dt > 0) for (const c of SW.items.concat(H.cur ? [H.cur] : [], SW.reveal || [])) if (c.g.userData.mix) c.g.userData.mix.update(Math.min(dt, 0.05));
     if (!run) {
       if (H.cur) clear();
       return;

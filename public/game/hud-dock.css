@@ -499,3 +499,8 @@ html.hud-dock #fod-col.hd-alert { border-color: rgba(239, 68, 68, 0.75) !importa
   html.hud-dock #fod-col .fc-slots { gap: 2px; }
   html.hud-dock #mhud { padding: 0 8px !important; }
 }
+
+/* آخر 10 ثوانٍ (الوردية): أحمر صريح نابض بدل الوردي الباهت */
+html.hud-dock #tmbox.crit { background: linear-gradient(180deg, #e53935, #8e1111) !important; border-color: #fff !important; animation: pulse 0.5s infinite alternate; }
+html.hud-dock #tmbox.crit b { color: #fff !important; }
+html.hud-dock #tmbox.crit .hd-tbar b { background: #fff; }
