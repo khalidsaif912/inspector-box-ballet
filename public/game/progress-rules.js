@@ -71,7 +71,7 @@
     { id: "blackout", icon: "🌙", dur: 22, ar: "انقطاع الكهرباء", en: "Power cut" },
     { id: "peak", icon: "⏩", dur: 25, belt: 1.3, mult: 2, ar: "ذروة الشحن", en: "Peak hour" },
     { id: "vip", icon: "📦", dur: 20, reward: 120, penalty: 30, ar: "شحنة VIP", en: "VIP shipment" },
-    { id: "pet", icon: "🐈", dur: 45, reward: 80, ar: "حيوان أليف هارب", en: "Loose pet" },
+    { id: "pet", icon: "🐈", dur: 45, reward: 80, weight: 2.5, ar: "حيوان أليف هارب", en: "Loose pet" },
     /* طقس: موجة الحر تُسرّع فساد الطرود المبرّدة (chill) وتكافئ فرزها (bonus)،
        والعاصفة تُبطئ الرافعة على الأرض المبتلة (drive) وتُبطئ المشي قليلاً (walk) */
     { id: "heat", icon: "🌡️", dur: 30, chill: 1.7, bonus: 40, ar: "موجة حر", en: "Heatwave" },
@@ -213,7 +213,11 @@
       rng = rng || Math.random;
       const need = (state && state.missions || []).filter((m) => !m.done).map((m) => (missionById(m.id) || {}).event).filter(Boolean);
       if (need.length && rng() < 0.6) return need[Math.floor(rng() * need.length)];
-      return SHIFT_EVENTS[Math.floor(rng() * SHIFT_EVENTS.length)].id;
+      /* سحب موزون: weight الافتراضي 1؛ الحيوان الهارب 2.5 ⇒ ≈33٪ من الورديات (كلب أو قطة بالتساوي) */
+      const total = SHIFT_EVENTS.reduce((t, e) => t + (e.weight || 1), 0);
+      let r = rng() * total;
+      for (const e of SHIFT_EVENTS) { r -= e.weight || 1; if (r < 0) return e.id; }
+      return SHIFT_EVENTS[SHIFT_EVENTS.length - 1].id;
     },
     eventStartAt(rng) { rng = rng || Math.random; return EVENT_WINDOW[0] + rng() * (EVENT_WINDOW[1] - EVENT_WINDOW[0]); },
 

@@ -319,6 +319,15 @@ describe("Shift events", () => {
     for (let i = 0; i < 200; i++) seen.add(P.pickShiftEvent(rng, s));
     expect(seen.size).toBe(P.SHIFT_EVENTS.length);
   });
+  it("shows the loose pet in about a third of shifts when no mission needs it", () => {
+    const s = withMissions(["fever2", "sort30", "fod_safe"]);
+    let pet = 0;
+    let seed = 11;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3000; i++) if (P.pickShiftEvent(rng, s) === "pet") pet++;
+    expect(pet / 3000).toBeGreaterThan(0.29);
+    expect(pet / 3000).toBeLessThan(0.38);
+  });
 });
 
 describe("Online sync", () => {
