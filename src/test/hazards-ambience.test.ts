@@ -179,3 +179,18 @@ describe("wiring", () => {
     ]);
   });
 });
+
+describe("forklift lesson and bulletin freeze (v269)", () => {
+  const g = readFileSync("public/game/game.js", "utf8");
+  it("shows no lesson message on mounting; only after the forklift was really moved", () => {
+    expect(g).not.toContain("انقل الرافعة وأوقفها");
+    expect(g).toContain("FD.mountAt = performance.now();");
+    expect(g).toContain("performance.now() - (FD.mountAt || 0) < 600");
+    expect(g).toContain(
+      "Math.hypot(fk.position.x - FKB.spot.x, fk.position.z - FKB.spot.z) < 1.5) return;",
+    );
+  });
+  it("the player stands still (idle) while a safety bulletin is open", () => {
+    expect(g).toContain("if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) animVel = 0;");
+  });
+});

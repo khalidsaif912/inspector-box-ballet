@@ -246,7 +246,10 @@ describe("Game assets and shared rules", () => {
     expect(game).toContain("function forkCargo");
     expect(game).toContain("function forkLoad");
     expect(game).toContain("function forkUnload");
-    expect(game).toMatch(/if\(FD\.on\)\{\s*\n\s*if\(held\) forkUnload\(\)/);
+    expect(game).toContain("if(FD.on){\nif(performance.now() - (FD.mountAt || 0) < 600) return;");
+    expect(game).toContain(
+      "return;   // ضغطة الركوب نفسها (لمس/فأرة مزدوجة) لا تُنزل السائق فوراً\nif(held) forkUnload();",
+    );
     expect(game).toContain("gameRules.forklift.forkX");
     expect(game).toContain("gameRules.forklift.nearest");
     expect(html).not.toMatch(/الرافعة[^<]*تنقل|نقل الطرود بالرافعة/);

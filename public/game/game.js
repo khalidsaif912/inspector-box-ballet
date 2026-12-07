@@ -1351,6 +1351,8 @@ FKB.bay = (() => {
 /* بعد النزول من الرافعة: هل أوقفها في الموقف؟ */
 function fkbCheck(){
   if(!FKB.on) return;
+  /* نزول دون تحريك الرافعة (ضغطة مزدوجة أو نزول فوري): لا رسالة إطلاقاً */
+  if(Math.hypot(fk.position.x - FKB.spot.x, fk.position.z - FKB.spot.z) < 1.5) return;
   if(fkbAtBay()){
     FKB.on = false;
     score += FKB.reward; hud(); snd('ship');
@@ -2019,6 +2021,8 @@ if(animPrevX !== null) moved = Math.hypot(px.x - animPrevX, px.z - animPrevZ);
 animPrevX = px.x; animPrevZ = px.z;
 if(moved > 1.5) moved = 0;                                  // انتقال فوري (إعادة تموضع) لا يُحسب خطوات
 if(dt > 0) animVel += (moved / dt - animVel) * Math.min(1, dt * 14);
+/* نشرة السلامة مفتوحة (dt=0): الموظف يقف ساكناً — وإلا يكمل الهيكل مقطع المشي (pose يعامل dt=0 كـ0.016) فتظل رجلاه تتحركان */
+if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) animVel = 0;
 const isMoving = spd > 0.08 && animVel > 0.6;
 const ac0 = activeCharRig();
 if(isMoving){
@@ -4318,7 +4322,9 @@ if(sc && sc.sitCfg && sc.root.visible){ FD.seated = sc; forkDriver.visible = fal
 else { FD.seated = null; crewShow(false); forkDriver.visible = true; }
 px.set(fk.position.x, 0, fk.position.z);
 snd('horn');
-toast(FKB.on ? I18N.T('🚜 انقل الرافعة وأوقفها في «موقف المعدات» الأصفر 🅿️ عند رصيف التحميل', '🚜 Move the forklift and park it in the yellow equipment bay 🅿️ by the loading dock') : I18N.T('🚜 قُد الرافعة الشوكية','🚜 Driving the forklift'), '#ffd54a', FKB.on ? 4200 : undefined);
+FD.mountAt = performance.now();
+/* لا رسالة درس عند الركوب: نشرة «مواقف المعدات» تظهر فقط بعد نقل الرافعة فعلاً وإيقافها في موقفها */
+toast(I18N.T('🚜 قُد الرافعة الشوكية','🚜 Driving the forklift'), '#ffd54a');
 if(FKB.on && FKB.bay) FKB.bay.material.opacity = 1;
 hud();
 }
@@ -4382,6 +4388,7 @@ initAudio();
 if(!run || liftAnim.active || caoQ.active || frzP.active || cardP.active || uldP.active) return;
 if(window.ExtClear && ExtClear.frozen && ExtClear.frozen()) return;   // نشرة السلامة مفتوحة: لا تفاعل حتى الإقرار
 if(FD.on){
+if(performance.now() - (FD.mountAt || 0) < 600) return;   // ضغطة الركوب نفسها (لمس/فأرة مزدوجة) لا تُنزل السائق فوراً
 if(held) forkUnload();
 else { const it = forkCargo(); if(it) forkLoad(it); else stopDrive(); }
 return;
