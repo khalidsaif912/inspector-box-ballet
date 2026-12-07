@@ -418,6 +418,7 @@
       reefer: std({ map: reeferTex, roughness: 0.45 }),
       temp: std({ map: tempTex, emissive: 0xffffff, emissiveMap: tempTex, emissiveIntensity: 0.8 }),
       metal: std({ color: 0x8a939c, roughness: 0.4, metalness: 0.7 }),
+      glove: std({ color: 0x5d6d7e, roughness: 0.9 }),
       dark: std({ color: 0x23272c, roughness: 0.6, metalness: 0.2 }),
       yellow: std({ color: 0xf2a900, roughness: 0.45, metalness: 0.2 }),
       orange: std({ color: 0xe65100, roughness: 0.5, metalness: 0.15 }),
@@ -469,6 +470,20 @@
   };
   /* أماكن ثابتة على الجدران والأعمدة (المحور المحلي +z يتجه إلى داخل المستودع):
      الجداران الجانبيان في المقاطع الخالية بين المنصات والأبواب، وواجهة العمود x = 24 */
+  /* أماكن غير مألوفة يقلّ المرور بها أو تقع خارج الكادر المعتاد (الكاميرا خلف اللاعب وتنظر إلى الأمام):
+     الزاويتان الخلفيتان خلف الحاويات، الفراغ بين FOD ولوحة الفرز، وحافة الحزام الأمامية التي تقع خلف الكاميرا */
+  const HIDDEN_SPOTS = [
+    { id: "h-backR", x: 29.5, z: -9.2 },
+    { id: "h-backR2", x: 23.2, z: -8.6 },
+    { id: "h-gapFod", x: 5.4, z: -7.6 },
+    { id: "h-belt0", x: -18.5, z: 9.3 },
+    { id: "h-frontL2", x: -24.6, z: 8.4 },
+    { id: "h-belt1", x: -12.5, z: 9.3 },
+    { id: "h-belt2", x: 2.5, z: 9.3 },
+    { id: "h-belt3", x: 15.5, z: 9.3 },
+    { id: "h-frontR", x: 20.2, z: 8.4 },
+  ];
+  const HIDE_CHANCE = 0.6; // للأنواع القابلة للإخفاء (hide: true): نسبة ظهورها في مكان غير مألوف
   const WALL_SPOTS = [
     { id: "R", x: 34.68, z: 1.5, ry: -Math.PI / 2, wall: true },
     { id: "L", x: -34.68, z: 0.5, ry: Math.PI / 2, wall: true },
@@ -589,6 +604,7 @@
   /* ---------- أنواع المخالفات ---------- */
   const KINDS = {
     stack: {
+      hide: true,
       fix: "move",
       ar: "تكديس غير مستقر: الصناديق العلوية مائلة وقد تسقط على العاملين. أعد التكديس بشكل مستوٍ.",
       en: "Unstable stack: the top boxes lean and could fall on staff. Restack them level.",
@@ -652,6 +668,7 @@
       },
     },
     walkway: {
+      hide: true,
       fix: "move",
       ar: "عائق في ممر المشاة: الممر المخطط يجب أن يبقى خالياً دائماً حتى لا يضطر العاملون للسير في مسار الرافعة.",
       en: "Pedestrian walkway blocked: the marked walkway must stay clear so staff never step into the forklift route.",
@@ -695,6 +712,7 @@
       },
     },
     nolabel: {
+      hide: true,
       fix: "move",
       ar: "طرد مواد خطرة بملصق ممزق لا يُقرأ: لا يُعرف محتواه ولا خطره. أوقفه حتى يعيد الشاحن تعريفه ووسمه.",
       en: "Dangerous-goods parcel with a torn, unreadable label: nobody knows what it holds or how it's dangerous. Hold it until the shipper re-marks and re-labels it.",
@@ -764,6 +782,7 @@
       },
     },
     brokenpallet: {
+      hide: true,
       fix: "move",
       ar: "منصة خشبية مكسورة تحت حمولة: الألواح المحطمة قد تنهار أثناء الرفع. انقل الحمولة إلى منصة سليمة وأخرج المكسورة من الخدمة.",
       en: "Broken wooden pallet under a load: the snapped boards can give way when lifted. Move the load to a sound pallet and take the broken one out of service.",
@@ -815,6 +834,7 @@
       },
     },
     jack: {
+      hide: true,
       fix: "auto",
       ar: "رافعة منصات يدوية متروكة في ممر المشاة: خطر تعثّر، ويضطر الناس للالتفاف إلى مسار الرافعة. أعدها إلى مكان الوقوف المخصص.",
       en: "Pallet jack left in the pedestrian walkway: a trip hazard that pushes people into the forklift route. Return it to its parking bay.",
@@ -899,6 +919,7 @@
       },
     },
     cable: {
+      hide: true,
       fix: "auto",
       ar: "سلك كهرباء ممدود على أرض الممر: خطر تعثّر وقد تدهسه الرافعة. يُرفع السلك أو يُغطّى بغطاء كابلات.",
       en: "Power cable stretched across the walkway floor: a trip hazard the forklift can run over. Lift it or put a cable cover over it.",
@@ -917,6 +938,7 @@
       },
     },
     knife: {
+      hide: true,
       fix: "auto",
       ar: "سكين قطع مفتوحة متروكة فوق طرد: قد تجرح من يرفع الطرد. تُغلق الشفرة بعد كل استعمال وتُحفظ في الجيب.",
       en: "Open box cutter left on top of a parcel: it can cut whoever lifts the box. Retract the blade after every use and pocket it.",
@@ -937,6 +959,7 @@
       },
     },
     ppe: {
+      hide: true,
       fix: "auto",
       ar: "معدات الوقاية مرمية على الأرض: السترة العاكسة والخوذة تُلبسان طوال الوجود في المستودع، ولا تُتركان على الأرض.",
       en: "Protective gear dumped on the floor: the hi-vis vest and helmet are worn the whole time you're in the warehouse, never left lying around.",
@@ -954,6 +977,39 @@
         g.add(hm);
         mesh(new THREE.SphereGeometry(0.17, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.helmet, 0, 0, 0, hm);
         mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 18), M.helmet, 0, 0.005, 0.03, hm);
+        // قفازا عمل مرميان
+        for (const [x, z, r] of [[-0.6, 0.35, 0.6], [-0.42, 0.62, -0.4]]) {
+          const gl = mesh(new THREE.BoxGeometry(0.12, 0.04, 0.2), M.glove, x, 0.02, z, g);
+          gl.rotation.y = r;
+          mesh(new THREE.BoxGeometry(0.035, 0.035, 0.08), M.glove, x + 0.08, 0.02, z - 0.05, g).rotation.y = r + 0.6;
+        }
+        return 1.0;
+      },
+    },
+    fod: {
+      fix: "auto",
+      ar: "جسم غريب (FOD) في مكان لا يمر به أحد: صامولة أو مفتاح أو قطعة إطار قد تُسحب إلى محرك طائرة أو تثقب إطاراً. التقطه وضعه في صندوق FOD.",
+      en: "Foreign object debris (FOD) in a spot nobody walks past: a nut, a spanner or a tyre scrap can be sucked into an engine or puncture a tyre. Pick it up and put it in the FOD bin.",
+      short: ["جسم غريب FOD", "FOD debris"],
+      lane: "hidden",
+      build(g) {
+        const M = mats();
+        const kind = Math.floor(Math.random() * 3);
+        if (kind === 0) {
+          // صامولة وبرغي
+          mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), M.metal, 0, 0.05, 0, g).rotation.z = Math.PI / 2;
+          const n = mesh(new THREE.TorusGeometry(0.09, 0.04, 6, 6), M.metal, 0.32, 0.05, 0.15, g);
+          n.rotation.x = Math.PI / 2;
+        } else if (kind === 1) {
+          // مفتاح ربط
+          mesh(new THREE.BoxGeometry(0.62, 0.05, 0.1), M.metal, 0, 0.03, 0, g).rotation.y = 0.6;
+          const h = mesh(new THREE.TorusGeometry(0.1, 0.04, 6, 12, Math.PI * 1.5), M.metal, 0.27, 0.03, -0.2, g);
+          h.rotation.x = Math.PI / 2;
+        } else {
+          // قطعة إطار ممزقة
+          const t = mesh(new THREE.BoxGeometry(0.6, 0.12, 0.3), M.dark, 0, 0.06, 0, g);
+          t.rotation.set(0, 0.4, 0.15);
+        }
         return 1.0;
       },
     },
@@ -1003,6 +1059,12 @@
   // مكان ظاهر قرب اللاعب، بعيد عنه قليلاً وعن الرافعة
   function spotFor(kind) {
     const K = KINDS[kind];
+    if (K.lane === "hidden") {
+      const s = HIDDEN_SPOTS.filter((h) => Math.abs(h.x - px.x) < 14 && Math.hypot(h.x - px.x, h.z - px.z) > 4);
+      if (!s.length) return null;
+      const h = s[Math.floor(Math.random() * s.length)];
+      return { x: h.x, z: h.z, ry: rnd(-0.6, 0.6) };
+    }
     if (K.lane === "wall") {
       const s = WALL_SPOTS.filter((w) => K.walls.indexOf(w.id) >= 0 && Math.abs(w.x - px.x) < 14);
       return s.length ? s[Math.floor(Math.random() * s.length)] : null;
@@ -1206,6 +1268,16 @@
       return w;
     }
     if (K.lane === "ext") return spotFor(kind);
+    // مكان غير مألوف: دائماً لـ FOD، وبنسبة HIDE_CHANCE للأنواع القابلة للإخفاء (لا كلها في أماكن سهلة)
+    if (K.lane === "hidden" || (K.hide && Math.random() < HIDE_CHANCE)) {
+      const s = HIDDEN_SPOTS.filter((h) => !walls.has(h.id) && !placed.some((q) => Math.hypot(h.x - q.x, h.z - q.z) < 4.5));
+      if (s.length) {
+        const h = s[Math.floor(Math.random() * s.length)];
+        walls.add(h.id);
+        return { x: h.x, z: h.z, ry: rnd(-0.6, 0.6) };
+      }
+      if (K.lane === "hidden") return null;
+    }
     for (let tries = 0; tries < 40; tries++) {
       const x = rnd(-23, 25.5);
       const z = K.lane === "zebra" ? rnd(1.9, 3.1) : K.lane === "fork" ? rnd(5.4, 6.4) : rnd(-3.4, 5.6);

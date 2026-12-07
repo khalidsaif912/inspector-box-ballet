@@ -91,6 +91,36 @@ describe("pre-shift safety walk", () => {
     expect(fire).toContain("if (!(window.Hazards && Hazards.sweeping)) F.clock += dt;");
   });
 
+  it("puts FOD and some easy-to-see violations in unusual spots", () => {
+    expect(hz).toContain("    fod: {");
+    expect(hz).toContain('lane: "hidden",');
+    expect(hz).toContain("const HIDE_CHANCE = 0.6;");
+    for (const k of [
+      "stack",
+      "walkway",
+      "brokenpallet",
+      "jack",
+      "knife",
+      "ppe",
+      "nolabel",
+      "cable",
+    ]) {
+      expect(hz, k).toContain("    " + k + ": {\n      hide: true,");
+    }
+  });
+
+  it("parks the forklift in front of the freezer room; parking it in its bay gives +50 and a bulletin", () => {
+    expect(game).toContain(
+      "const FKB = { on: true, spot: { x: FRZ.x, z: FRZ.zFront + 1.25 }, reward: 50",
+    );
+    expect(game).toContain("fkbPark();");
+    expect(game).toContain("if(!FD.unlocked && !FKB.on){ cardsOpen(); return; }");
+    expect(game).toContain("fkbCheck();\n}");
+    expect(game).toContain("ExtClear.bulletin({");
+    const ext = readFileSync("public/game/ext-clear.js", "utf8");
+    expect(ext).toContain("bulletin: (o) => warn(o),");
+  });
+
   it("lets the player skip the walk with no penalty", () => {
     expect(hz).toContain('if (SW.on) finishSweep("skip");');
     expect(hz).toContain('if (why === "skip") missed.forEach(drop);');

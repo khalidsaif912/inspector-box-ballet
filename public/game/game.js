@@ -1325,6 +1325,57 @@ const cardP = { active: false, deck: [], open: [], matched: new Set(), t: 0, loc
 const jam = { active: false, siren: 0 };
 const hv = { done: false, failed: false, item: null };
 const FRZ = { x: -28.2, w: 5.8, hw: 2.9, zBack: -11.9, zFront: -6.2, doorW: 2.5, doorH: 3.7, open: false, openAmt: 0, closeT: 0, pending: null, items: [], door: null, lamp: null, lampMat: null, glow: null, solved: 0 };
+/* «معدة تسدّ غرفة التجميد» (2026-12-07): تبدأ كل وردية والرافعة الشوكية متوقفة أمام باب غرفة التجميد.
+   نقلها وإيقافها في «موقف المعدات» (FD.home عند رصيف التحميل) = نشرة سلامة بأسلوب نشرة الطفاية (ExtClear.bulletin) و +50.
+   قيادتها لهذا النقل لا تحتاج لغز البطاقات؛ بعد إيقافها في الموقف تعود القيادة كما كانت (تحتاج اللغز). */
+const FKB = { on: true, spot: { x: FRZ.x, z: FRZ.zFront + 1.25 }, reward: 50, bayR: 3.2, bay: null };
+const fkbAtBay = () => Math.hypot(fk.position.x - FD.home.x, fk.position.z - FD.home.z) < FKB.bayR;
+const fkbBlocking = () => Math.abs(fk.position.x - FRZ.x) < FRZ.hw + 2.6 && fk.position.z < FRZ.zFront + 4.5;
+function fkbPark(){   // بداية الوردية: الرافعة أمام باب غرفة التجميد، موازية للجدار
+  FKB.on = true;
+  fk.position.set(FKB.spot.x, 0, FKB.spot.z); fk.rotation.y = -Math.PI/2;
+  if(FKB.bay) FKB.bay.material.opacity = 0.55;
+}
+/* موقف المعدات: مستطيل أصفر مخطط وحرف P على الأرض عند FD.home */
+FKB.bay = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.strokeStyle = '#ffc400'; g.lineWidth = 18; g.strokeRect(10, 10, 492, 236);
+  g.fillStyle = 'rgba(255,196,0,.16)'; g.fillRect(19, 19, 474, 218);
+  g.fillStyle = '#ffc400'; g.font = '900 120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 96, 132);
+  g.font = '900 46px "Cairo","Segoe UI",sans-serif'; g.fillText('موقف المعدات', 318, 100); g.font = '900 34px sans-serif'; g.fillText('EQUIPMENT PARKING', 318, 168);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 3.0), new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }));
+  m.rotation.x = -Math.PI/2; m.position.set(FD.home.x, 0.014, FD.home.z); m.receiveShadow = true; S.add(m);
+  return m;
+})();
+/* بعد النزول من الرافعة: هل أوقفها في الموقف؟ */
+function fkbCheck(){
+  if(!FKB.on) return;
+  if(fkbAtBay()){
+    FKB.on = false;
+    score += FKB.reward; hud(); snd('ship');
+    spawnFloatTag('+' + FKB.reward + ' 🚜', '#ffd54a', 'big');
+    FKB.bay.material.opacity = 0.55;
+    if(window.ExtClear && ExtClear.bulletin) ExtClear.bulletin({
+      title: ['تنبيه سلامة — معدة تسدّ مدخل غرفة التجميد!', 'SAFETY ALERT — equipment blocking the freezer room!'],
+      hint: ['نشرة SOP-07 · مواقف المعدات', 'Bulletin SOP-07 · Equipment parking'],
+      steps: {
+        ar: [
+          { k: 'bad', ic: '❌', tag: 'الخطأ', c: '#e03127', seg: [['رافعة شوكية ', 0], ['متوقفة أمام باب غرفة التجميد', 1], ['.', 0]] },
+          { k: 'warn', ic: '⏱️', tag: 'الخطر', c: '#f08a00', seg: [['المعدة المتوقفة تسدّ الطريق إلى ', 0], ['غرف التبريد والتجميد وأجهزة التفتيش', 1], [' فتتأخر الشحنات المبرّدة ', 0], ['ويتعطّل العمل', 1], ['.', 0]] },
+          { k: 'good', ic: '✅', tag: 'الصحيح', c: '#1ea34a', seg: [['أوقف كل معدة في ', 0], ['الموقف المخصص لها', 1], [' فقط، وأبقِ مداخل الغرف والأجهزة ', 0], ['خالية دائماً', 1], ['.', 0]] },
+        ],
+        en: [
+          { k: 'bad', ic: '❌', tag: 'The error', c: '#e03127', seg: [['A forklift ', 0], ['parked in front of the freezer room door', 1], ['.', 0]] },
+          { k: 'warn', ic: '⏱️', tag: 'The danger', c: '#f08a00', seg: [['Parked equipment blocks the way to ', 0], ['the cold rooms, freezer and screening machines', 1], [' — chilled cargo waits and ', 0], ['work stops', 1], ['.', 0]] },
+          { k: 'good', ic: '✅', tag: 'The right way', c: '#1ea34a', seg: [['Park every piece of equipment ', 0], ['in its marked bay', 1], [' only, and keep room and machine entrances ', 0], ['clear at all times', 1], ['.', 0]] },
+        ],
+      },
+    });
+    else toast(I18N.T('✅ نقلت المعدة وأوقفتها في موقفها +' + FKB.reward, '✅ Equipment moved and parked in its bay +' + FKB.reward), '#69f0ae', 3600);
+  } else if(fkbBlocking()) toast(I18N.T('🚜 الرافعة ما زالت تسدّ غرفة التجميد', '🚜 The forklift is still blocking the freezer room'), '#ffb74d', 2600);
+  else toast(I18N.T('🅿️ أوقفها في «موقف المعدات» الأصفر عند رصيف التحميل (+' + FKB.reward + ')', '🅿️ Park it in the yellow equipment bay by the loading dock (+' + FKB.reward + ')'), '#ffd54a', 3200);
+}
 (() => {
 const g = new THREE.Group(); S.add(g);
 const wallC = 0xdde9ef, trimC = 0x3b8fb5, depth = FRZ.zFront - FRZ.zBack, cz = (FRZ.zFront + FRZ.zBack) / 2, H = 5.3;
@@ -4258,7 +4309,7 @@ hud();
 }
 function mountDrive(){
 if(FD.on || FD.left <= 0 || held || liftAnim.active) return;
-if(!FD.unlocked){ cardsOpen(); return; }   // التشغيل يتطلب حل لغز البطاقات أولاً
+if(!FD.unlocked && !FKB.on){ cardsOpen(); return; }   // التشغيل يتطلب حل لغز البطاقات أولاً (عدا نقل الرافعة من أمام غرفة التجميد)
 FD.on = true; FD.near = false;
 fk.visible = true;
 /* السائق هو الشخصية المختارة نفسها جالسة على المقعد (شخصيات Mixamo)؛ غيرها تبقى على المجسّم الاحتياطي */
@@ -4267,7 +4318,8 @@ if(sc && sc.sitCfg && sc.root.visible){ FD.seated = sc; forkDriver.visible = fal
 else { FD.seated = null; crewShow(false); forkDriver.visible = true; }
 px.set(fk.position.x, 0, fk.position.z);
 snd('horn');
-toast(I18N.T('🚜 قُد الرافعة الشوكية','🚜 Driving the forklift'), '#ffd54a');
+toast(FKB.on ? I18N.T('🚜 انقل الرافعة وأوقفها في «موقف المعدات» الأصفر 🅿️ عند رصيف التحميل', '🚜 Move the forklift and park it in the yellow equipment bay 🅿️ by the loading dock') : I18N.T('🚜 قُد الرافعة الشوكية','🚜 Driving the forklift'), '#ffd54a', FKB.on ? 4200 : undefined);
+if(FKB.on && FKB.bay) FKB.bay.material.opacity = 1;
 hud();
 }
 function stopDrive(msg){
@@ -4289,6 +4341,7 @@ h.m.position.set(gameRules.forklift.forkX(fk.position.x, fk.rotation.y), gameRul
 clearMovement(); snd('ok');
 if(msg) toast(msg, '#ffd54a');
 hud();
+fkbCheck();
 }
 // سر اللعبة: بضائع الرافعة — بلا أي تلميح أو رسالة تعليمية
 function forkCargo(){
@@ -4570,7 +4623,7 @@ $('rules').style.display = 'none';
 resetExitGate();
 resetFire();
 px.set(SAFE_SPAWN.x, 0, SAFE_SPAWN.z); curRotY = 0; liftAnim.active = false; resetInspector(); resetTruck(); if(window.AmbientStaff) AmbientStaff.reset(); if(window.Reporter) Reporter.reset(); if(window.Janitor) Janitor.reset(); if(window.Hazards) Hazards.reset(); if(window.SmallFire) SmallFire.reset(); if(window.HudDock) HudDock.reset(); if(window.Ambience) Ambience.reset();
-FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fk.position.set(FD.home.x, 0, FD.home.z); fk.rotation.y = -Math.PI/2;
+FD.on = false; if(FD.seated){ FD.seated.root.position.set(0, 0, 0); FD.seated.root.scale.setScalar(FD.seated.baseScale || 1); FD.seated = null; } FD.left = 60; FD.near = false; crewShow(true); forkDriver.visible = false; fkbPark();
 STUDY.left = STUDY.total; STUDY.on = false; closeStudy();
 clearMovement(); last = performance.now();
 run = true; document.body.classList.add('ingame'); $('ov').style.display = 'none'; R.domElement.focus({preventScroll:true});

@@ -417,7 +417,9 @@
       tick(0, true);
     }
 
-    function warn() {
+    /* o (اختياري): نشرة سلامة أخرى بالأسلوب نفسه — { steps: { ar, en }, title: [ar, en], hint: [ar, en] }
+       (مثلاً «معدة متوقفة أمام غرفة التجميد» في fork-park.js). بدونها: نشرة ممر الطفاية */
+    function warn(o) {
       css();
       if (W.open) return;
       let el = document.getElementById("extw");
@@ -432,7 +434,9 @@
       const en = window.I18N && I18N.lang === "en";
       el.dir = en ? "ltr" : "rtl";
       /* كل خطوة: وسم ملوّن + مقاطع النص (1 = كلمة مهمة بالأحمر) */
-      const STEPS = en
+      const STEPS = o
+        ? o.steps[en ? "en" : "ar"]
+        : en
         ? [
             { k: "bad", ic: "❌", tag: "The error", c: "#e03127", seg: [["Boxes stacked on the ", 0], ["striped area", 1], [" in front of the extinguisher.", 0]] },
             { k: "warn", ic: "⏱️", tag: "The danger", c: "#f08a00", seg: [["Every second of delay ", 0], ["doubles the fire", 1], [" and puts ", 0], ["lives at risk", 1], [".", 0]] },
@@ -445,11 +449,11 @@
           ];
       el.innerHTML = `<div class="card">
   <div class="stripe"></div>
-  <div class="h"><span class="sir">⚠️</span><span class="ttl">${T("تنبيه سلامة عاجل — ممر الطفاية مسدود!", "URGENT SAFETY ALERT — extinguisher path blocked!")}</span>
+  <div class="h"><span class="sir">⚠️</span><span class="ttl">${o ? T(o.title[0], o.title[1]) : T("تنبيه سلامة عاجل — ممر الطفاية مسدود!", "URGENT SAFETY ALERT — extinguisher path blocked!")}</span>
   <span class="to">${T("إلى جميع الموظفين", "TO ALL STAFF")}</span></div>
   <div class="b"><span class="tag"><i></i><span></span></span><div class="tx"></div></div>
   <div class="f"><span class="dots"><b></b><b></b><b></b></span>
-  <span class="hint">${T("نشرة SOP-04 · معدات الإطفاء", "Bulletin SOP-04 · Firefighting equipment")}</span>
+  <span class="hint">${o ? T(o.hint[0], o.hint[1]) : T("نشرة SOP-04 · معدات الإطفاء", "Bulletin SOP-04 · Firefighting equipment")}</span>
   <button class="ok" type="button">${T("صحيح", "Understood")} <span>👍</span></button></div>
   </div>`;
       const tag = el.querySelector(".tag"),
@@ -1664,6 +1668,8 @@
       act,
       // للاختبار اليدوي: ExtClear._brief() يفتح نشرة السلامة فوراً
       _brief: () => warn(),
+      // نشرة سلامة بالأسلوب نفسه لدروس أخرى (تجمّد اللعبة حتى «صحيح»)
+      bulletin: (o) => warn(o),
       // للاختبار اليدوي: ExtClear._job('deliver' | 'collect' | 'help' | 'lesson')
       _job(k) {
         ({ deliver: deliverJob, collect: collectJob, help: helpJob, lesson: lessonJob })[k]();
@@ -1683,6 +1689,7 @@
       // العامل الثاني لا يملك درساً ولا نشرة ولا بلاغاً
       delete api.act;
       delete api._brief;
+      delete api.bulletin;
       api.blocking = () => false;
     }
     window[cfg.name] = api;
